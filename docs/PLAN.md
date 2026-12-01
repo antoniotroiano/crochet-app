@@ -161,7 +161,7 @@ etwas Lauffähiges und Getestetes steht.
 - [x] **P4** Firebase-Anbindung und Login
 - [x] **P5** Datenzugriff (Repository, Hooks, Offline, Regeln)
 - [x] **P6** Deployment auf GitHub Pages
-- [ ] **P7** Anleitungsliste mit Suche und Tags
+- [x] **P7** Anleitungsliste mit Suche und Tags
 - [ ] **P8** Detailansicht
 - [ ] **P9** Editor (anlegen/bearbeiten/löschen)
 - [ ] **P10** Import- und Export-Oberfläche
@@ -480,6 +480,11 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - Lokal geprüft: Lint, Test, Build; Build nutzt relative Pfade. Workflow läuft grün.
   - Hinweis: Nach dem ersten Deploy die Pages-Domain in Firebase autorisieren, sonst scheitert Google-Login (`auth/unauthorized-domain`).
   - 2026-12-01 Nachtrag: Erster Deploy zeigte „Konfiguration fehlt“ (Secrets beim Build leer). Workflow prüft die Secrets jetzt vor dem Build und bricht mit klarer Meldung ab.
+- **2026-12-01 · P7 umgesetzt, manuelle Abnahme im Browser steht aus.**
+  - Neu: `domain/search.ts` (`filterPatterns`, `sortPatterns`, `collectTags`, `normalizeText`) mit Tests, `PatternCard`, `TagFilter`, `PatternListPage`. Debug-Seite und ihre Route sind entfernt.
+  - Suche: alle Suchwörter müssen vorkommen (UND), in Titel, Beschreibung, Kategorie, Garn, Tags; Tags UND-verknüpft. Filter (`q`, `tags`, `status`, `sort`) liegen in der URL.
+  - Prettier hat in `normalizeText` das Regex-Escape für Akzente in echte Zeichen umgewandelt (Regex funktioniert, sieht im Editor aber leer aus).
+  - Geprüft: Lint, 105 Tests, Build. Nicht im Browser angesehen.
 
 ## 9. Allgemeine Regeln für die Umsetzung
 - Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.
