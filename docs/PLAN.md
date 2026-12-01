@@ -162,7 +162,7 @@ etwas Lauffähiges und Getestetes steht.
 - [x] **P5** Datenzugriff (Repository, Hooks, Offline, Regeln)
 - [x] **P6** Deployment auf GitHub Pages
 - [x] **P7** Anleitungsliste mit Suche und Tags
-- [ ] **P8** Detailansicht
+- [x] **P8** Detailansicht
 - [ ] **P9** Editor (anlegen/bearbeiten/löschen)
 - [ ] **P10** Import- und Export-Oberfläche
 - [ ] **P11** Fotos
@@ -485,6 +485,11 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - Suche: alle Suchwörter müssen vorkommen (UND), in Titel, Beschreibung, Kategorie, Garn, Tags; Tags UND-verknüpft. Filter (`q`, `tags`, `status`, `sort`) liegen in der URL.
   - Prettier hat in `normalizeText` das Regex-Escape für Akzente in echte Zeichen umgewandelt (Regex funktioniert, sieht im Editor aber leer aus).
   - Geprüft: Lint, 105 Tests, Build. Nicht im Browser angesehen.
+- **2026-12-01 · P8 umgesetzt, manuelle Abnahme im Browser steht aus.**
+  - Neu: `lib/markdown.ts` (`renderMarkdown`, mit Tests), `Markdown`, `SectionView`, `PatternDetailPage`; Route `/pattern/:id` zeigt jetzt die Detailseite.
+  - Markdown-Sicherheit: rohes HTML wird escaped, nur `http(s):`/`mailto:`-Links (mit `rel=noopener`), Bilder werden nicht geladen (nur Alternativtext).
+  - „Häkelmodus starten“ und „Exportieren“ sind deaktiviert (P12 bzw. P10). Löschen mit Bestätigung, danach zurück zur Liste. Aktuelle Reihe ist hervorgehoben, erledigte sind durchgestrichen.
+  - Geprüft: Lint, 109 Tests, Build. Nicht im Browser angesehen. Nicht committet (Regel: nur der Mensch committet).
 
 ## 9. Allgemeine Regeln für die Umsetzung
 - Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.

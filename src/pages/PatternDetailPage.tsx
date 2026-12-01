@@ -1,0 +1,207 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import Markdown from '@/components/Markdown'
+import { STATUS_LABEL } from '@/components/PatternCard'
+import SectionView from '@/components/SectionView'
+import type { Difficulty } from '@/domain/pattern'
+import { percentDone } from '@/domain/progress'
+import { deletePattern } from '@/firebase/patternsRepo'
+import { useAuth } from '@/hooks/useAuth'
+import { usePattern } from '@/hooks/usePattern'
+import { awaitIfOnline } from '@/lib/online'
+
+const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+  anfaenger: 'Anfänger',
+  mittel: 'Mittel',
+  fortgeschritten: 'Fortgeschritten',
+}
+
+const btn = 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium'
+
+export default function PatternDetailPage() {
+  const { id } = useParams()
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const { pattern, loading, error } = usePattern(id)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  if (loading) return <p className="text-stone-500">Lade …</p>
+  if (error) {
+    return (
+      <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+        {error}
+      </p>
+    )
+  }
+  if (!pattern) {
+    return (
+      <section>
+        <h1 className="text-2xl font-bold">Nicht gefunden</h1>
+        <p className="mt-2 text-stone-600">Diese Anleitung gibt es nicht (mehr).</p>
+        <Link to="/" className={`${btn} mt-4 bg-rose-600 text-white`}>
+          Zur Liste
+        </Link>
+      </section>
+    )
+  }
+
+  async function remove() {
+    if (!user || !pattern) return
+    try {
+      await awaitIfOnline(deletePattern(user.uid, pattern.id))
+      navigate('/', { replace: true })
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Löschen fehlgeschlagen.')
+    }
+  }
+
+  const percent = Math.round(percentDone(pattern, pattern.progress))
+  const meta: [string, string | undefined][] = [
+    ['Kategorie', pattern.category],
+    ['Schwierigkeit', pattern.difficulty ? DIFFICULTY_LABEL[pattern.difficulty] : undefined],
+    ['Nadelstärke', pattern.hookSize],
+    ['Garn', pattern.yarn],
+    ['Maschenprobe', pattern.gauge],
+    ['Status', `${STATUS_LABEL[pattern.progress.status]} (${percent} %)`],
+  ]
+  const abbreviations = Object.entries(pattern.abbreviations ?? {})
+
+  return (
+    <article className="space-y-4">
+      <header>
+        <Link to="/" className="inline-flex min-h-11 items-center text-sm text-rose-700">
+          ← Alle Anleitungen
+        </Link>
+        <h1 className="break-words text-2xl font-bold">{pattern.title}</h1>
+        {pattern.tags.length > 0 && (
+          <ul className="mt-2 flex flex-wrap gap-1" aria-label="Tags">
+            {pattern.tags.map((t) => (
+              <li key={t} className="rounded-full bg-rose-50 px-2 py-0.5 text-xs text-rose-800">
+                {t}
+              </li>
+            ))}
+          </ul>
+        )}
+      </header>
+
+      <div className="flex flex-wrap gap-2">
+        <Link
+          to={`/pattern/${pattern.id}/edit`}
+          className={`${btn} border border-stone-300 bg-white text-stone-700`}
+        >
+          Bearbeiten
+        </Link>
+        <button
+          type="button"
+          disabled
+          title="Folgt in einem späteren Paket"
+          className={`${btn} bg-rose-600 text-white disabled:opacity-50`}
+        >
+          Häkelmodus starten
+        </button>
+        <button
+          type="button"
+          disabled
+          title="Folgt in einem späteren Paket"
+          className={`${btn} border border-stone-300 bg-white text-stone-700 disabled:opacity-50`}
+        >
+          Exportieren
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirmDelete(true)}
+          className={`${btn} border border-red-300 bg-white text-red-700`}
+        >
+          Löschen
+        </button>
+      </div>
+
+      {confirmDelete && (
+        <div
+          role="alertdialog"
+          aria-label="Löschen bestätigen"
+          className="rounded-lg bg-red-50 p-3"
+        >
+          <p className="text-sm text-red-900">
+            „{pattern.title}“ wirklich löschen? Das kann nicht rückgängig gemacht werden.
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={() => void remove()}
+              className={`${btn} bg-red-700 text-white`}
+            >
+              Endgültig löschen
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className={`${btn} border border-stone-300 bg-white`}
+            >
+              Abbrechen
+            </button>
+          </div>
+        </div>
+      )}
+      {actionError && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+          {actionError}
+        </p>
+      )}
+
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl border border-stone-200 bg-white p-4 text-sm">
+        {meta.map(
+          ([label, value]) =>
+            value && (
+              <div key={label} className="contents">
+                <dt className="text-stone-500">{label}</dt>
+                <dd className="break-words">{value}</dd>
+              </div>
+            ),
+        )}
+        {pattern.materials.length > 0 && (
+          <div className="contents">
+            <dt className="text-stone-500">Material</dt>
+            <dd>
+              <ul className="list-disc pl-4">
+                {pattern.materials.map((m, i) => (
+                  <li key={`${m}-${i}`}>{m}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )}
+      </dl>
+
+      {pattern.description && <Markdown source={pattern.description} />}
+
+      {abbreviations.length > 0 && (
+        <details className="rounded-xl border border-stone-200 bg-white p-4">
+          <summary className="min-h-11 cursor-pointer font-medium">Abkürzungen</summary>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+            {abbreviations.map(([short, long]) => (
+              <div key={short} className="contents">
+                <dt className="font-semibold">{short}</dt>
+                <dd>{long}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      )}
+
+      {pattern.sections.map((s) => (
+        <SectionView key={s.id} section={s} progress={pattern.progress} />
+      ))}
+
+      {pattern.notes && (
+        <section className="rounded-xl border border-stone-200 bg-white p-4">
+          <h2 className="text-lg font-semibold">Notizen</h2>
+          <div className="mt-2">
+            <Markdown source={pattern.notes} />
+          </div>
+        </section>
+      )}
+    </article>
+  )
+}

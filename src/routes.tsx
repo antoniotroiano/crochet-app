@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom'
 import Layout from '@/components/Layout'
 import RequireAuth from '@/components/RequireAuth'
 import LoginPage from '@/pages/LoginPage'
+import PatternDetailPage from '@/pages/PatternDetailPage'
 import PatternListPage from '@/pages/PatternListPage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
 
@@ -12,7 +13,7 @@ export default function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/" element={<PatternListPage />} />
-          <Route path="/pattern/:id" element={<PlaceholderPage title="Anleitung" />} />
+          <Route path="/pattern/:id" element={<PatternDetailPage />} />
           <Route
             path="/pattern/:id/edit"
             element={<PlaceholderPage title="Anleitung bearbeiten" />}
