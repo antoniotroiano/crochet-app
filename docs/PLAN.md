@@ -156,7 +156,7 @@ etwas Lauffähiges und Getestetes steht.
 
 - [x] **P0** Firebase-Projekt einrichten (macht der Mensch, Anleitung unten)
 - [x] **P1** Projektgerüst
-- [ ] **P2** Domänenmodell und Schemas
+- [x] **P2** Domänenmodell und Schemas
 - [ ] **P3** Import/Export-Logik (ohne UI) + Importformat-Doku
 - [ ] **P4** Firebase-Anbindung und Login
 - [ ] **P5** Datenzugriff (Repository, Hooks, Offline, Regeln)
@@ -437,6 +437,14 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - Zusätzlich: `@testing-library/dom` (Peer von testing-library/react), `src/test/setup.ts`, `.prettierrc`.
   - Platzhalterseiten teilen sich `PlaceholderPage.tsx`; werden in P4/P7–P10 durch echte Seiten ersetzt.
   - **`.env.local` fehlt noch:** Firebase-Web-Config wurde nicht übergeben, nur `.env.example` ist angelegt.
+- **2026-12-01 · P2 erledigt.** Abweichungen/offen:
+  - Zeitstempel im Domänenmodell als `number` (ms). `progress.ts` nimmt `Pick<Pattern, 'sections'>`, funktioniert also auch mit `PatternDraft`.
+  - Semantik: `nextRow` zählt eine Wiederholung; nach der letzten wird die Reihe abgehakt und die nächste aktuell (leere Abschnitte werden übersprungen).
+    Nach der letzten Reihe: Status `fertig`, Cursor bleibt dort (`repeatDone == repeat`). `prevRow` macht genau einen Schritt rückgängig.
+    `incrementRepeat` zählt hoch (max. `repeat`), wechselt nie die Reihe. `percentDone` gewichtet nach Wiederholungen.
+  - Status wird aus dem Fortschritt abgeleitet (`offen` / `in_arbeit` / `fertig`).
+  - Für P12 („Reihe antippen → aktuell“) fehlt noch eine `setCurrentRow`-Funktion; dort ergänzen.
+  - Titel-Schema verlangt nicht-leeren Titel (trim) – gilt auch für Importe.
 
 ## 9. Allgemeine Regeln für die Umsetzung
 - Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.

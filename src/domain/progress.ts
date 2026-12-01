@@ -1,0 +1,124 @@
+import type { Pattern, Progress, Row } from './pattern'
+
+type PatternRows = Pick<Pattern, 'sections'>
+
+interface FlatRow {
+  sectionId: string
+  row: Row
+}
+
+const repeatOf = (row: Row): number => row.repeat ?? 1
+
+function flatten(pattern: PatternRows): FlatRow[] {
+  return pattern.sections.flatMap((s) => s.rows.map((row) => ({ sectionId: s.id, row })))
+}
+
+/** Index der aktuellen Reihe; fehlt/ungültig → erste nicht erledigte Reihe, sonst 0. */
+function currentIndex(flat: FlatRow[], progress: Progress): number {
+  const byId = flat.findIndex((f) => f.row.id === progress.rowId)
+  if (byId >= 0) return byId
+  const firstOpen = flat.findIndex((f) => !progress.doneRowIds.includes(f.row.id))
+  return firstOpen >= 0 ? firstOpen : 0
+}
+
+function deriveStatus(flat: FlatRow[], progress: Progress): Progress['status'] {
+  const done = flat.filter((f) => progress.doneRowIds.includes(f.row.id)).length
+  if (flat.length > 0 && done === flat.length) return 'fertig'
+  if (done > 0 || progress.repeatDone > 0 || progress.rowId !== undefined) return 'in_arbeit'
+  return 'offen'
+}
+
+function withCursor(progress: Progress, f: FlatRow, repeatDone: number): Progress {
+  return { ...progress, sectionId: f.sectionId, rowId: f.row.id, repeatDone }
+}
+
+/** Eine Wiederholung der aktuellen Reihe zählen; wechselt nie die Reihe. */
+export function incrementRepeat(pattern: PatternRows, progress: Progress): Progress {
+  const flat = flatten(pattern)
+  if (flat.length === 0) return progress
+  const cur = flat[currentIndex(flat, progress)]
+  const repeatDone = Math.min(repeatOf(cur.row), progress.repeatDone + 1)
+  const next = withCursor(progress, cur, repeatDone)
+  return { ...next, status: deriveStatus(flat, next) }
+}
+
+/**
+ * „Fertig / Weiter“: zählt eine Wiederholung. Sind alle Wiederholungen der Reihe erledigt,
+ * wird sie abgehakt und die nächste Reihe wird aktuell. Nach der letzten Reihe: Status „fertig“.
+ */
+export function nextRow(pattern: PatternRows, progress: Progress): Progress {
+  const flat = flatten(pattern)
+  if (flat.length === 0) return progress
+  const idx = currentIndex(flat, progress)
+  const cur = flat[idx]
+  const repeat = repeatOf(cur.row)
+  if (progress.repeatDone >= repeat && progress.doneRowIds.includes(cur.row.id)) {
+    return progress // letzte Reihe bereits abgeschlossen
+  }
+  const counted = Math.min(repeat, progress.repeatDone + 1)
+  if (counted < repeat) {
+    const next = withCursor(progress, cur, counted)
+    return { ...next, status: deriveStatus(flat, next) }
+  }
+  const doneRowIds = progress.doneRowIds.includes(cur.row.id)
+    ? progress.doneRowIds
+    : [...progress.doneRowIds, cur.row.id]
+  const following = flat[idx + 1]
+  const next = following
+    ? withCursor({ ...progress, doneRowIds }, following, 0)
+    : withCursor({ ...progress, doneRowIds }, cur, repeat)
+  return { ...next, status: deriveStatus(flat, next) }
+}
+
+/** „Zurück“/„Rückgängig“: macht den letzten Schritt von `nextRow` rückgängig. */
+export function prevRow(pattern: PatternRows, progress: Progress): Progress {
+  const flat = flatten(pattern)
+  if (flat.length === 0) return progress
+  const idx = currentIndex(flat, progress)
+  const cur = flat[idx]
+  if (progress.repeatDone > 0) {
+    const next = withCursor(
+      { ...progress, doneRowIds: progress.doneRowIds.filter((id) => id !== cur.row.id) },
+      cur,
+      progress.repeatDone - 1,
+    )
+    return { ...next, status: deriveStatus(flat, next) }
+  }
+  const prev = flat[idx - 1]
+  if (!prev) return progress
+  const next = withCursor(
+    { ...progress, doneRowIds: progress.doneRowIds.filter((id) => id !== prev.row.id) },
+    prev,
+    repeatOf(prev.row) - 1,
+  )
+  return { ...next, status: deriveStatus(flat, next) }
+}
+
+/** Reihe abhaken bzw. Haken entfernen (z. B. in der Detailansicht). */
+export function toggleRowDone(pattern: PatternRows, progress: Progress, rowId: string): Progress {
+  const flat = flatten(pattern)
+  const target = flat.find((f) => f.row.id === rowId)
+  if (!target) return progress
+  const isDone = progress.doneRowIds.includes(rowId)
+  const doneRowIds = isDone
+    ? progress.doneRowIds.filter((id) => id !== rowId)
+    : [...progress.doneRowIds, rowId]
+  let next: Progress = { ...progress, doneRowIds }
+  if (progress.rowId === rowId) {
+    next = { ...next, repeatDone: isDone ? 0 : repeatOf(target.row) }
+  }
+  return { ...next, status: deriveStatus(flat, next) }
+}
+
+/** Fortschritt in ganzen Prozent (0–100), gewichtet nach Wiederholungen. */
+export function percentDone(pattern: PatternRows, progress: Progress): number {
+  const flat = flatten(pattern)
+  const total = flat.reduce((sum, f) => sum + repeatOf(f.row), 0)
+  if (total === 0) return 0
+  let done = 0
+  for (const f of flat) {
+    if (progress.doneRowIds.includes(f.row.id)) done += repeatOf(f.row)
+    else if (f.row.id === progress.rowId) done += Math.min(progress.repeatDone, repeatOf(f.row))
+  }
+  return Math.round((done / total) * 100)
+}
