@@ -11,7 +11,7 @@ interface Props {
 export default function ListInput({ label, itemLabel, items, onChange }: Props) {
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-stone-700">{label}</legend>
+      <legend className="text-sm font-medium text-stone-700 dark:text-stone-300">{label}</legend>
       <ul className="mt-1 space-y-2">
         {items.map((item, i) => (
           <li key={i} className="flex gap-2">

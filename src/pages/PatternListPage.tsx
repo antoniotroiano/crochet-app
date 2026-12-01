@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PatternCard, { STATUS_LABEL } from '@/components/PatternCard'
+import ErrorNotice from '@/components/ui/ErrorNotice'
+import Loading from '@/components/ui/Loading'
 import TagFilter from '@/components/TagFilter'
 import { progressStatusSchema, type ProgressStatus } from '@/domain/pattern'
 import { collectTags, filterPatterns, sortPatterns, type SortKey } from '@/domain/search'
@@ -8,7 +10,8 @@ import { usePatterns } from '@/hooks/usePatterns'
 
 const buttonClass =
   'inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium'
-const fieldClass = 'min-h-11 rounded-lg border border-stone-300 bg-white px-3 text-sm'
+const fieldClass =
+  'min-h-11 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-3 text-sm'
 
 export default function PatternListPage() {
   const { patterns, loading, error } = usePatterns()
@@ -55,17 +58,13 @@ export default function PatternListPage() {
         </Link>
       </div>
 
-      {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </p>
-      )}
-      {loading && <p className="mt-4 text-stone-500">Lade …</p>}
+      {error && <ErrorNotice className="mt-3">{error}</ErrorNotice>}
+      {loading && <Loading />}
 
       {!loading && !error && patterns.length === 0 && (
-        <div className="mt-6 rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center">
-          <p className="text-stone-700">Noch keine Anleitungen.</p>
-          <p className="mt-1 text-sm text-stone-500">
+        <div className="mt-6 rounded-xl border border-dashed border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 p-6 text-center">
+          <p className="text-stone-700 dark:text-stone-300">Noch keine Anleitungen.</p>
+          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
             Schreibe eine eigene oder importiere eine Datei.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -74,7 +73,7 @@ export default function PatternListPage() {
             </Link>
             <Link
               to="/import"
-              className={`${buttonClass} border border-stone-300 bg-white text-stone-700`}
+              className={`${buttonClass} border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300`}
             >
               Importieren
             </Link>
@@ -120,14 +119,14 @@ export default function PatternListPage() {
             <TagFilter tags={allTags} selected={selectedTags} onToggle={toggleTag} />
           </div>
 
-          <p className="mt-3 text-sm text-stone-500" role="status">
+          <p className="mt-3 text-sm text-stone-500 dark:text-stone-400" role="status">
             {visible.length} von {patterns.length} Anleitungen
             {hasFilter && (
               <>
                 {' · '}
                 <button
                   type="button"
-                  className="min-h-11 text-rose-700 underline"
+                  className="min-h-11 text-rose-700 dark:text-rose-300 underline"
                   onClick={() => setParams({}, { replace: true })}
                 >
                   Filter zurücksetzen
@@ -137,7 +136,9 @@ export default function PatternListPage() {
           </p>
 
           {visible.length === 0 ? (
-            <p className="mt-4 text-stone-600">Keine Anleitung passt zu den Filtern.</p>
+            <p className="mt-4 text-stone-600 dark:text-stone-400">
+              Keine Anleitung passt zu den Filtern.
+            </p>
           ) : (
             <ul className="mt-2 space-y-3">
               {visible.map((p) => (

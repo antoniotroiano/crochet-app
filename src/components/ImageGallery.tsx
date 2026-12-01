@@ -6,6 +6,9 @@ import { useAuth } from '@/hooks/useAuth'
 import { usePatternImages } from '@/hooks/usePatternImages'
 import { compressImage } from '@/lib/imageCompress'
 import { awaitIfOnline } from '@/lib/online'
+import ErrorNotice from '@/components/ui/ErrorNotice'
+import Loading from '@/components/ui/Loading'
+import { useToast } from '@/components/ui/toast-context'
 
 interface Props {
   patternId: string
@@ -19,19 +22,18 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
   const { images, loading, error } = usePatternImages(patternId)
   const [viewing, setViewing] = useState<number | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [problem, setProblem] = useState<string | null>(null)
+  const toast = useToast()
 
   const full = images.length >= MAX_IMAGES_PER_PATTERN
 
   async function upload(files: File[]) {
     if (!user) return
-    setProblem(null)
     // Fotos von Kamera/Galerie nacheinander verarbeiten (Speicher schonen), Grenze beachten.
     let count = images.length
     let hasCover = Boolean(coverImageId)
     for (const file of files) {
       if (count >= MAX_IMAGES_PER_PATTERN) {
-        setProblem(`Es sind höchstens ${MAX_IMAGES_PER_PATTERN} Fotos pro Anleitung möglich.`)
+        toast.error(`Es sind höchstens ${MAX_IMAGES_PER_PATTERN} Fotos pro Anleitung möglich.`)
         break
       }
       try {
@@ -45,7 +47,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
         count += 1
         hasCover = true
       } catch (e) {
-        setProblem(e instanceof Error ? e.message : 'Das Foto konnte nicht gespeichert werden.')
+        toast.error(e instanceof Error ? e.message : 'Das Foto konnte nicht gespeichert werden.')
         break
       }
     }
@@ -53,11 +55,10 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
   }
 
   async function run(action: () => Promise<void>) {
-    setProblem(null)
     try {
       await awaitIfOnline(action())
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : 'Das hat nicht geklappt.')
+      toast.error(e instanceof Error ? e.message : 'Das hat nicht geklappt.')
     }
   }
 
@@ -71,21 +72,17 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
   return (
     <section
       aria-label="Fotos"
-      className="space-y-3 rounded-xl border border-stone-200 bg-white p-4"
+      className="space-y-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Fotos</h2>
-        <span className="text-sm text-stone-500">
+        <span className="text-sm text-stone-500 dark:text-stone-400">
           {images.length} von {MAX_IMAGES_PER_PATTERN}
         </span>
       </div>
 
-      {error && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </p>
-      )}
-      {loading && <p className="text-sm text-stone-500">Lade Fotos …</p>}
+      {error && <ErrorNotice>{error}</ErrorNotice>}
+      {loading && <Loading label="Lade Fotos …" />}
 
       {images.length > 0 && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -95,7 +92,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
                 type="button"
                 onClick={() => setViewing(i)}
                 aria-label={`Foto ${i + 1} vergrößern`}
-                className="relative block w-full overflow-hidden rounded-lg bg-stone-100"
+                className="relative block w-full overflow-hidden rounded-lg bg-stone-100 dark:bg-stone-800"
               >
                 <img
                   src={image.thumb}
@@ -158,21 +155,16 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
             />
           </label>
           {full && (
-            <p className="text-sm text-stone-500">
+            <p className="text-sm text-stone-500 dark:text-stone-400">
               Mehr als {MAX_IMAGES_PER_PATTERN} Fotos sind nicht möglich. Lösche erst eins.
             </p>
           )}
           {busy && (
-            <p role="status" className="text-sm text-stone-600">
+            <p role="status" className="text-sm text-stone-600 dark:text-stone-400">
               {busy}
             </p>
           )}
         </div>
-      )}
-      {problem && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {problem}
-        </p>
       )}
 
       {viewing !== null && images[viewing] && (

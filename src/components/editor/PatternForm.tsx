@@ -14,6 +14,7 @@ import ListInput from './ListInput'
 import SectionEditor from './SectionEditor'
 import { btnGhost, btnPrimary, inputClass } from './styles'
 import TagInput from './TagInput'
+import ErrorNotice from '@/components/ui/ErrorNotice'
 
 const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   anfaenger: 'Anfänger',
@@ -73,7 +74,7 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-4">
-      <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
+      <div className="space-y-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
         <Field label="Titel" error={errors.title}>
           <input
             value={draft.title}
@@ -154,7 +155,7 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
 
       <h2 className="text-lg font-semibold">Abschnitte</h2>
       {draft.sections.length === 0 && (
-        <p className="text-sm text-stone-500">Noch keine Abschnitte.</p>
+        <p className="text-sm text-stone-500 dark:text-stone-400">Noch keine Abschnitte.</p>
       )}
       {draft.sections.map((s, i) => (
         <SectionEditor
@@ -176,7 +177,7 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
         + Abschnitt hinzufügen
       </button>
 
-      <div className="rounded-xl border border-stone-200 bg-white p-4">
+      <div className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
         <Field label="Notizen (Markdown)">
           <textarea
             rows={4}
@@ -187,11 +188,7 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
         </Field>
       </div>
 
-      {saveError && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {saveError}
-        </p>
-      )}
+      {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
       <div className="flex gap-2">
         <button type="submit" disabled={saving} className={btnPrimary}>
           {saving ? 'Speichere …' : 'Speichern'}
@@ -205,9 +202,9 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
         <div
           role="alertdialog"
           aria-label="Ungespeicherte Änderungen"
-          className="rounded-lg bg-amber-50 p-3"
+          className="rounded-lg bg-amber-50 dark:bg-amber-950 p-3"
         >
-          <p className="text-sm text-amber-900">
+          <p className="text-sm text-amber-900 dark:text-amber-100">
             Es gibt ungespeicherte Änderungen. Seite wirklich verlassen?
           </p>
           <div className="mt-2 flex gap-2">

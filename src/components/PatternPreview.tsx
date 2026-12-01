@@ -12,14 +12,17 @@ export default function PatternPreview({ draft }: { draft: PatternDraft }) {
     <div className="space-y-3">
       <div>
         <h3 className="break-words text-lg font-semibold">{draft.title}</h3>
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-stone-600 dark:text-stone-400">
           {draft.sections.length} Abschnitt(e), {countRows(draft)} Reihe(n)
           {facts.length > 0 && ` · ${facts.join(' · ')}`}
         </p>
         {draft.tags.length > 0 && (
           <ul className="mt-1 flex flex-wrap gap-1" aria-label="Tags">
             {draft.tags.map((t) => (
-              <li key={t} className="rounded-full bg-rose-50 px-2 py-0.5 text-xs text-rose-800">
+              <li
+                key={t}
+                className="rounded-full bg-rose-50 dark:bg-rose-950 px-2 py-0.5 text-xs text-rose-800 dark:text-rose-200"
+              >
                 {t}
               </li>
             ))}

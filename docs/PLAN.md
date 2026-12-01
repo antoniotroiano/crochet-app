@@ -167,7 +167,7 @@ etwas Lauffähiges und Getestetes steht.
 - [x] **P10** Import- und Export-Oberfläche
 - [x] **P11** Fotos
 - [x] **P12** Häkelmodus mit Reihenzähler
-- [ ] **P13** PWA und Feinschliff
+- [x] **P13** PWA und Feinschliff
 
 Abhängigkeiten: P1 → P2 → P3; P1 → P4 → P5 → P6; P7–P13 brauchen P5.
 P3 und P4 können getauscht werden.
@@ -523,6 +523,15 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - Status: erste Aktion → `in_arbeit`, letzte Reihe erledigt → `fertig` (aus `progress.ts`). Der freie Zähler allein ändert den Status nicht.
   - Detailansicht: Reihe antippen setzt sie als aktuelle Reihe (`setCurrentRow`): **alle Reihen davor gelten dann als erledigt, die Reihe und alle danach als offen** (auch beim Zurückspringen). „Häkelmodus starten“ führt zur neuen Seite („Weiter häkeln“ bei Status „in Arbeit“); ohne Reihen ist der Button deaktiviert.
   - Geprüft: Lint, tsc, 198 Tests, Build. Nicht im Browser/auf dem Handy ausprobiert (Layout, Tippflächen, Wake Lock, Offline-Verhalten). Nicht committet.
+- **2026-12-01 · P13 umgesetzt. Manuell offen: Lighthouse auf der GitHub-Pages-URL und Installation auf dem Handy (Android Chrome, iOS Safari).**
+  - **PWA:** `vite-plugin-pwa` (Vite 8 kompatibel, Version 2) in `vite.config.ts`: Manifest (Name „Maschenwerk – Häkelanleitungen“, `display: standalone`, `start_url`/`scope` `./`, Themenfarbe Rose, Icons 192/512 + maskable), Service Worker mit `registerType: 'autoUpdate'` und `navigateFallback: index.html` (HashRouter). `injectRegister: false`: Registrierung und Hinweis kommen aus `src/pwa/PwaUpdateNotice.tsx`. Der Hinweis „Neue Version verfügbar“ (mit „Neu laden“) bleibt stehen, bis man tippt – kein Zwangs-Reload mitten in einer Reihe. Update-Prüfung stündlich.
+  - **Icons:** Motiv Wollknäuel mit Häkelnadel in `scripts/icon.svg`; `npm run icons` (Dev-Abhängigkeit `sharp`) erzeugt `pwa-192x192.png`, `pwa-512x512.png`, `maskable-icon-512x512.png`, `apple-touch-icon.png` und `favicon.svg` (ersetzt das Vite-Logo). `index.html` hat Theme-Color (hell/dunkel), Apple-Meta-Tags, Beschreibung.
+  - **Toast/Einheitlichkeit:** `components/ui/` mit `ToastProvider` + `useToast` (Fehler als `role="alert"`, sonst `status`; 4 s bzw. 8 s; Aktions-Toasts bleiben), `Loading`, `ErrorNotice`. Der Provider sitzt in `App.tsx`; Tests, die Seiten direkt rendern, brauchen ihn als Wrapper (`useToast` wirft sonst). Toasts statt Inline-Meldungen bei: Detailansicht (Löschen/Reihe setzen), Foto-Galerie, Export, KI-Prompt-Kopieren, Update-Hinweis. Feldfehler im Editor/Login bleiben am Feld.
+  - **Dunkelmodus:** nach Systemeinstellung (`prefers-color-scheme`, Tailwind `dark:`); per Skript `dark:`-Gegenstücke zu allen hellen Klassen ergänzt, `color-scheme: light dark`, Body-Hintergrund. Gepinnte Farbpaare stehen jetzt doppelt im Code (z. B. `bg-white dark:bg-stone-900`).
+  - **Barrierefreiheit:** sichtbarer Fokus (`:focus-visible`, Rose), `prefers-reduced-motion` berücksichtigt, Tippflächen ≥ 44 px nachgezogen (Tag-Entfernen, Kopfzeilen-Logo, Zurück-Link im Häkelmodus), Spinner ohne Animation bei reduzierter Bewegung. Eingabefelder hatten bereits Labels/aria-labels.
+  - **Im Browser geprüft** (Produktions-Build über `vite preview`): Manifest und Icons laden (200), Service Worker aktiviert und steuert die Seite, Precache enthält `index.html`; mit gestopptem Server lädt die App weiter (Offline-Hülle); Dunkelmodus der Anmeldeseite gesichtet; Toast „offline nutzbar“ erscheint. **Nicht** gesichtet: Dunkelmodus der Seiten hinter der Anmeldung (Liste, Detail, Editor, Häkelmodus), Lighthouse, Installation auf echten Geräten.
+  - Bekannt: Das JS-Bundle ist ~1,4 MB (414 KB gzip, Firebase + marked) und wird komplett vorab gecacht; Code-Splitting wäre eine spätere Optimierung.
+  - Geprüft: Lint, tsc, 204 Tests, Build. Nicht committet. **Damit sind alle Pakete P0–P13 abgehakt.**
 
 ## 9. Allgemeine Regeln für die Umsetzung
 - Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.

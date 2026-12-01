@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import ErrorNotice from '@/components/ui/ErrorNotice'
+import Loading from '@/components/ui/Loading'
 import type { Pattern, Progress } from '@/domain/pattern'
 import { adjustFreeCounter, locateCurrent, nextRow, percentDone, prevRow } from '@/domain/progress'
 import { emptyProgress } from '@/domain/pattern'
@@ -15,13 +17,16 @@ export default function CrochetModePage() {
   const { id } = useParams()
   const { pattern, loading, error } = usePattern(id)
 
-  if (loading) return <Screen>Lade …</Screen>
+  if (loading)
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    )
   if (error) {
     return (
       <Screen>
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {error}
-        </p>
+        <ErrorNotice>{error}</ErrorNotice>
       </Screen>
     )
   }
@@ -29,7 +34,9 @@ export default function CrochetModePage() {
     return (
       <Screen>
         <h1 className="text-2xl font-bold">Nicht gefunden</h1>
-        <p className="mt-2 text-stone-600">Diese Anleitung gibt es nicht (mehr).</p>
+        <p className="mt-2 text-stone-600 dark:text-stone-400">
+          Diese Anleitung gibt es nicht (mehr).
+        </p>
         <Link to="/" className={`${big} mt-4 min-h-14 bg-rose-600 px-6 text-white`}>
           Zur Liste
         </Link>
@@ -41,7 +48,9 @@ export default function CrochetModePage() {
 
 function Screen({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto min-h-dvh max-w-xl bg-stone-50 p-4 text-stone-900">{children}</main>
+    <main className="mx-auto min-h-dvh max-w-xl bg-stone-50 dark:bg-stone-950 p-4 text-stone-900 dark:text-stone-100">
+      {children}
+    </main>
   )
 }
 
@@ -77,11 +86,16 @@ function Counter({ pattern }: { pattern: Pattern }) {
   if (!position) {
     return (
       <Screen>
-        <Link to={`/pattern/${pattern.id}`} className="text-sm text-rose-700">
+        <Link
+          to={`/pattern/${pattern.id}`}
+          className="inline-flex min-h-11 items-center text-sm text-rose-700 dark:text-rose-300"
+        >
           ← Zurück zur Anleitung
         </Link>
         <h1 className="mt-4 text-2xl font-bold">{pattern.title}</h1>
-        <p className="mt-2 text-stone-600">Diese Anleitung hat noch keine Reihen.</p>
+        <p className="mt-2 text-stone-600 dark:text-stone-400">
+          Diese Anleitung hat noch keine Reihen.
+        </p>
         <Link
           to={`/pattern/${pattern.id}/edit`}
           className={`${big} mt-4 min-h-14 bg-rose-600 px-6 text-white`}
@@ -96,12 +110,12 @@ function Counter({ pattern }: { pattern: Pattern }) {
   const repeatShown = Math.min(repeatDone + 1, repeat)
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-stone-50 text-stone-900">
-      <header className="space-y-2 border-b border-stone-200 bg-white p-3">
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100">
+      <header className="space-y-2 border-b border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-3">
         <div className="flex items-center justify-between gap-2">
           <Link
             to={`/pattern/${pattern.id}`}
-            className="inline-flex min-h-11 items-center text-sm text-rose-700"
+            className="inline-flex min-h-11 items-center text-sm text-rose-700 dark:text-rose-300"
           >
             ← Beenden
           </Link>
@@ -109,19 +123,19 @@ function Counter({ pattern }: { pattern: Pattern }) {
           <button
             type="button"
             onClick={() => setConfirmReset(true)}
-            className="inline-flex min-h-11 items-center text-sm text-stone-600"
+            className="inline-flex min-h-11 items-center text-sm text-stone-600 dark:text-stone-400"
           >
             Zurücksetzen
           </button>
         </div>
-        <div className="flex items-center gap-3 text-xs text-stone-500">
+        <div className="flex items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
           <div
             role="progressbar"
             aria-label="Fortschritt"
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
-            className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200"
+            className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700"
           >
             <div className="h-full bg-rose-500" style={{ width: `${percent}%` }} />
           </div>
@@ -131,12 +145,18 @@ function Counter({ pattern }: { pattern: Pattern }) {
           </span>
         </div>
         {!online && (
-          <p role="status" className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-900">
+          <p
+            role="status"
+            className="rounded bg-amber-100 dark:bg-amber-900 px-2 py-1 text-xs text-amber-900 dark:text-amber-100"
+          >
             Offline – dein Stand wird synchronisiert, sobald wieder Netz da ist.
           </p>
         )}
         {error && (
-          <p role="alert" className="rounded bg-red-50 px-2 py-1 text-xs text-red-800">
+          <p
+            role="alert"
+            className="rounded bg-red-50 dark:bg-red-950 px-2 py-1 text-xs text-red-800 dark:text-red-200"
+          >
             {error}
           </p>
         )}
@@ -146,9 +166,9 @@ function Counter({ pattern }: { pattern: Pattern }) {
         <div
           role="alertdialog"
           aria-label="Zurücksetzen bestätigen"
-          className="m-3 rounded-xl bg-red-50 p-4"
+          className="m-3 rounded-xl bg-red-50 dark:bg-red-950 p-4"
         >
-          <p className="text-sm text-red-900">
+          <p className="text-sm text-red-900 dark:text-red-100">
             Fortschritt wirklich zurücksetzen? Alle Reihen und der Zähler beginnen von vorn.
           </p>
           <div className="mt-3 flex gap-2">
@@ -162,7 +182,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
             <button
               type="button"
               onClick={() => setConfirmReset(false)}
-              className={`${big} min-h-12 flex-1 border border-stone-300 bg-white px-4`}
+              className={`${big} min-h-12 flex-1 border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-4`}
             >
               Abbrechen
             </button>
@@ -174,7 +194,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
         {finished && (
           <p
             role="status"
-            className="rounded-xl bg-emerald-100 p-4 text-center text-lg font-semibold text-emerald-900"
+            className="rounded-xl bg-emerald-100 dark:bg-emerald-900 p-4 text-center text-lg font-semibold text-emerald-900 dark:text-emerald-100"
           >
             Geschafft! Die Anleitung ist fertig.
           </p>
@@ -182,38 +202,46 @@ function Counter({ pattern }: { pattern: Pattern }) {
 
         <section
           aria-label="Aktuelle Reihe"
-          className="rounded-2xl border border-stone-200 bg-white p-5 text-center"
+          className="rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-5 text-center"
         >
-          <p className="text-sm text-stone-500">{section.title || 'Ohne Titel'}</p>
-          <p className="mt-2 text-4xl font-bold text-rose-700">{row.label}</p>
+          <p className="text-sm text-stone-500 dark:text-stone-400">
+            {section.title || 'Ohne Titel'}
+          </p>
+          <p className="mt-2 text-4xl font-bold text-rose-700 dark:text-rose-300">{row.label}</p>
           <p className="mt-3 break-words text-2xl leading-snug">{row.instruction}</p>
           {row.stitchCount !== undefined && (
-            <p className="mt-3 text-lg text-stone-600">= {row.stitchCount} Maschen</p>
+            <p className="mt-3 text-lg text-stone-600 dark:text-stone-400">
+              = {row.stitchCount} Maschen
+            </p>
           )}
           {repeat > 1 && (
-            <p className="mt-3 inline-block rounded-full bg-rose-50 px-4 py-1 text-lg font-medium text-rose-800">
+            <p className="mt-3 inline-block rounded-full bg-rose-50 dark:bg-rose-950 px-4 py-1 text-lg font-medium text-rose-800 dark:text-rose-200">
               Wiederholung {repeatShown} von {repeat}
             </p>
           )}
         </section>
 
         {next && !finished && (
-          <p className="text-center text-sm text-stone-500">
-            Danach: <span className="font-medium text-stone-700">{next.row.label}</span> –{' '}
-            {next.row.instruction}
+          <p className="text-center text-sm text-stone-500 dark:text-stone-400">
+            Danach:{' '}
+            <span className="font-medium text-stone-700 dark:text-stone-300">{next.row.label}</span>{' '}
+            – {next.row.instruction}
             {next.section.id !== section.id && ` (${next.section.title || 'nächster Abschnitt'})`}
           </p>
         )}
 
-        <section aria-label="Zähler" className="rounded-2xl border border-stone-200 bg-white p-4">
-          <p className="text-center text-sm text-stone-500">Maschen zählen</p>
+        <section
+          aria-label="Zähler"
+          className="rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4"
+        >
+          <p className="text-center text-sm text-stone-500 dark:text-stone-400">Maschen zählen</p>
           <div className="mt-2 flex items-center justify-between gap-3">
             <button
               type="button"
               aria-label="Zähler minus eins"
               disabled={progress.freeCounter === 0}
               onClick={() => setProgress(adjustFreeCounter(progress, -1))}
-              className={`${big} size-16 border border-stone-300 bg-white text-3xl`}
+              className={`${big} size-16 border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-3xl`}
             >
               −
             </button>
@@ -224,7 +252,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
               type="button"
               aria-label="Zähler plus eins"
               onClick={() => setProgress(adjustFreeCounter(progress, 1))}
-              className={`${big} size-16 bg-stone-800 text-3xl text-white`}
+              className={`${big} size-16 bg-stone-800 dark:bg-stone-600 text-3xl text-white`}
             >
               +
             </button>
@@ -233,14 +261,14 @@ function Counter({ pattern }: { pattern: Pattern }) {
             type="button"
             disabled={progress.freeCounter === 0}
             onClick={() => setProgress({ ...progress, freeCounter: 0 })}
-            className="mt-2 inline-flex min-h-11 w-full items-center justify-center text-sm text-stone-600 disabled:opacity-40"
+            className="mt-2 inline-flex min-h-11 w-full items-center justify-center text-sm text-stone-600 dark:text-stone-400 disabled:opacity-40"
           >
             Zähler zurücksetzen
           </button>
         </section>
       </main>
 
-      <footer className="sticky bottom-0 space-y-2 border-t border-stone-200 bg-white p-3">
+      <footer className="sticky bottom-0 space-y-2 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-3">
         <button
           type="button"
           disabled={finished}
@@ -253,7 +281,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
           <button
             type="button"
             onClick={() => act(prevRow(pattern, progress))}
-            className={`${big} min-h-14 flex-1 border border-stone-300 bg-white text-base`}
+            className={`${big} min-h-14 flex-1 border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-base`}
           >
             Zurück
           </button>
@@ -261,12 +289,12 @@ function Counter({ pattern }: { pattern: Pattern }) {
             type="button"
             disabled={history.length === 0}
             onClick={undo}
-            className={`${big} min-h-14 flex-1 border border-stone-300 bg-white text-base`}
+            className={`${big} min-h-14 flex-1 border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-base`}
           >
             Rückgängig
           </button>
         </div>
-        <p className="text-center text-xs text-stone-400" aria-live="polite">
+        <p className="text-center text-xs text-stone-400 dark:text-stone-500" aria-live="polite">
           {saving ? 'Speichere …' : 'Gespeichert'}
         </p>
       </footer>

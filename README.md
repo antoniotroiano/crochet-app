@@ -11,7 +11,7 @@ cp .env.example .env.local   # Firebase-Werte eintragen
 npm run dev
 ```
 
-Weitere Skripte: `npm run build`, `npm test`, `npm run lint`, `npm run format`.
+Weitere Skripte: `npm run build`, `npm test`, `npm run lint`, `npm run format`, `npm run icons` (erzeugt die App-Icons in `public/` neu aus `scripts/icon.svg`).
 
 ## Deployment (GitHub Pages)
 
@@ -30,3 +30,13 @@ Einmalig einrichten:
 
 Die Firebase-Web-Konfiguration ist kein Geheimnis (Schutz kommt aus den Firestore-Regeln, siehe `firestore.rules`);
 die Secrets dienen nur dazu, das Firebase-Projekt wechseln zu können.
+
+## App installieren (PWA)
+
+Die App ist installierbar und startet offline mit den zuletzt geladenen Anleitungen.
+
+- **Android (Chrome):** Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm“.
+- **iPhone/iPad (Safari):** Teilen-Symbol → „Zum Home-Bildschirm“.
+- **Neue Version:** Die App aktualisiert sich im Hintergrund; danach erscheint „Neue Version verfügbar“ mit „Neu laden“.
+
+Anzeige: Hell/Dunkel folgt der Systemeinstellung.

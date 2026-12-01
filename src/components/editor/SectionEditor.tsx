@@ -46,10 +46,10 @@ export default function SectionEditor({
   return (
     <section
       aria-label={`Abschnitt ${n}`}
-      className="space-y-3 rounded-xl border border-stone-200 bg-white p-4"
+      className="space-y-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4"
     >
       <div className="flex items-end gap-2">
-        <label className="min-w-0 flex-1 text-sm font-medium text-stone-700">
+        <label className="min-w-0 flex-1 text-sm font-medium text-stone-700 dark:text-stone-300">
           {`Abschnitt ${n} Titel`}
           <input
             value={section.title}
@@ -86,7 +86,7 @@ export default function SectionEditor({
         </button>
       </div>
 
-      <label className="block text-sm font-medium text-stone-700">
+      <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
         {`Abschnitt ${n} Notizen (Markdown)`}
         <textarea
           rows={2}
@@ -97,7 +97,7 @@ export default function SectionEditor({
       </label>
 
       {rows.length === 0 ? (
-        <p className="text-sm text-stone-500">Noch keine Reihen.</p>
+        <p className="text-sm text-stone-500 dark:text-stone-400">Noch keine Reihen.</p>
       ) : (
         <ol className="space-y-2">
           {rows.map((row, ri) => (
@@ -126,11 +126,11 @@ export default function SectionEditor({
         + Reihe hinzufügen
       </button>
 
-      <details className="rounded-lg border border-dashed border-stone-300 p-3">
-        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-stone-700">
+      <details className="rounded-lg border border-dashed border-stone-300 dark:border-stone-600 p-3">
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-stone-700 dark:text-stone-300">
           Schnell-Eingabe
         </summary>
-        <label className="block text-xs text-stone-600">
+        <label className="block text-xs text-stone-600 dark:text-stone-400">
           {`Abschnitt ${n} Schnell-Eingabe`}
           <textarea
             rows={4}
@@ -140,7 +140,7 @@ export default function SectionEditor({
             className={inputClass}
           />
         </label>
-        <p className="mt-1 text-xs text-stone-500">
+        <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
           Eine Reihe pro Zeile: „Label: Anweisung (Maschen) x3“.
         </p>
         <button

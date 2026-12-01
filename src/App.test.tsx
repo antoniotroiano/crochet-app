@@ -3,6 +3,7 @@ import type { User } from 'firebase/auth'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as authApi from '@/firebase/auth'
+import { ToastProvider } from '@/components/ui/Toast'
 import { AuthContext, type AuthState } from '@/hooks/useAuth'
 import AppRoutes from '@/routes'
 
@@ -26,9 +27,11 @@ function renderAt(path: string, auth: AuthState) {
     initialEntries: [path],
   })
   return render(
-    <AuthContext.Provider value={auth}>
-      <RouterProvider router={router} />
-    </AuthContext.Provider>,
+    <ToastProvider>
+      <AuthContext.Provider value={auth}>
+        <RouterProvider router={router} />
+      </AuthContext.Provider>
+    </ToastProvider>,
   )
 }
 

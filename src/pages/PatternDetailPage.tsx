@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ImageGallery from '@/components/ImageGallery'
 import ExportMenu from '@/components/ExportMenu'
+import ErrorNotice from '@/components/ui/ErrorNotice'
+import Loading from '@/components/ui/Loading'
+import { useToast } from '@/components/ui/toast-context'
 import Markdown from '@/components/Markdown'
 import { STATUS_LABEL } from '@/components/PatternCard'
 import SectionView from '@/components/SectionView'
@@ -26,21 +29,19 @@ export default function PatternDetailPage() {
   const navigate = useNavigate()
   const { pattern, loading, error } = usePattern(id)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [actionError, setActionError] = useState<string | null>(null)
+  const toast = useToast()
 
-  if (loading) return <p className="text-stone-500">Lade …</p>
+  if (loading) return <Loading />
   if (error) {
-    return (
-      <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-        {error}
-      </p>
-    )
+    return <ErrorNotice>{error}</ErrorNotice>
   }
   if (!pattern) {
     return (
       <section>
         <h1 className="text-2xl font-bold">Nicht gefunden</h1>
-        <p className="mt-2 text-stone-600">Diese Anleitung gibt es nicht (mehr).</p>
+        <p className="mt-2 text-stone-600 dark:text-stone-400">
+          Diese Anleitung gibt es nicht (mehr).
+        </p>
         <Link to="/" className={`${btn} mt-4 bg-rose-600 text-white`}>
           Zur Liste
         </Link>
@@ -54,19 +55,18 @@ export default function PatternDetailPage() {
       await awaitIfOnline(deletePattern(user.uid, pattern.id))
       navigate('/', { replace: true })
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Löschen fehlgeschlagen.')
+      toast.error(e instanceof Error ? e.message : 'Löschen fehlgeschlagen.')
     }
   }
 
   async function selectRow(rowId: string) {
     if (!user || !pattern) return
-    setActionError(null)
     try {
       await awaitIfOnline(
         updateProgress(user.uid, pattern.id, setCurrentRow(pattern, pattern.progress, rowId)),
       )
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
+      toast.error(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
     }
   }
 
@@ -84,14 +84,20 @@ export default function PatternDetailPage() {
   return (
     <article className="space-y-4">
       <header>
-        <Link to="/" className="inline-flex min-h-11 items-center text-sm text-rose-700">
+        <Link
+          to="/"
+          className="inline-flex min-h-11 items-center text-sm text-rose-700 dark:text-rose-300"
+        >
           ← Alle Anleitungen
         </Link>
         <h1 className="break-words text-2xl font-bold">{pattern.title}</h1>
         {pattern.tags.length > 0 && (
           <ul className="mt-2 flex flex-wrap gap-1" aria-label="Tags">
             {pattern.tags.map((t) => (
-              <li key={t} className="rounded-full bg-rose-50 px-2 py-0.5 text-xs text-rose-800">
+              <li
+                key={t}
+                className="rounded-full bg-rose-50 dark:bg-rose-950 px-2 py-0.5 text-xs text-rose-800 dark:text-rose-200"
+              >
                 {t}
               </li>
             ))}
@@ -102,7 +108,7 @@ export default function PatternDetailPage() {
       <div className="flex flex-wrap gap-2">
         <Link
           to={`/pattern/${pattern.id}/edit`}
-          className={`${btn} border border-stone-300 bg-white text-stone-700`}
+          className={`${btn} border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300`}
         >
           Bearbeiten
         </Link>
@@ -124,7 +130,7 @@ export default function PatternDetailPage() {
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}
-          className={`${btn} border border-red-300 bg-white text-red-700`}
+          className={`${btn} border border-red-300 dark:border-red-700 bg-white dark:bg-stone-900 text-red-700 dark:text-red-300`}
         >
           Löschen
         </button>
@@ -134,9 +140,9 @@ export default function PatternDetailPage() {
         <div
           role="alertdialog"
           aria-label="Löschen bestätigen"
-          className="rounded-lg bg-red-50 p-3"
+          className="rounded-lg bg-red-50 dark:bg-red-950 p-3"
         >
-          <p className="text-sm text-red-900">
+          <p className="text-sm text-red-900 dark:text-red-100">
             „{pattern.title}“ wirklich löschen? Das kann nicht rückgängig gemacht werden.
           </p>
           <div className="mt-2 flex gap-2">
@@ -150,32 +156,27 @@ export default function PatternDetailPage() {
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
-              className={`${btn} border border-stone-300 bg-white`}
+              className={`${btn} border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900`}
             >
               Abbrechen
             </button>
           </div>
         </div>
       )}
-      {actionError && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {actionError}
-        </p>
-      )}
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl border border-stone-200 bg-white p-4 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4 text-sm">
         {meta.map(
           ([label, value]) =>
             value && (
               <div key={label} className="contents">
-                <dt className="text-stone-500">{label}</dt>
+                <dt className="text-stone-500 dark:text-stone-400">{label}</dt>
                 <dd className="break-words">{value}</dd>
               </div>
             ),
         )}
         {pattern.materials.length > 0 && (
           <div className="contents">
-            <dt className="text-stone-500">Material</dt>
+            <dt className="text-stone-500 dark:text-stone-400">Material</dt>
             <dd>
               <ul className="list-disc pl-4">
                 {pattern.materials.map((m, i) => (
@@ -192,7 +193,7 @@ export default function PatternDetailPage() {
       {pattern.description && <Markdown source={pattern.description} />}
 
       {abbreviations.length > 0 && (
-        <details className="rounded-xl border border-stone-200 bg-white p-4">
+        <details className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
           <summary className="min-h-11 cursor-pointer font-medium">Abkürzungen</summary>
           <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             {abbreviations.map(([short, long]) => (
@@ -215,7 +216,7 @@ export default function PatternDetailPage() {
       ))}
 
       {pattern.notes && (
-        <section className="rounded-xl border border-stone-200 bg-white p-4">
+        <section className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
           <h2 className="text-lg font-semibold">Notizen</h2>
           <div className="mt-2">
             <Markdown source={pattern.notes} />

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ExportMenu from '@/components/ExportMenu'
 import { createEmptyPattern, type PatternDraft } from '@/domain/pattern'
 import { createPattern } from '@/firebase/patternsRepo'
+import { ToastProvider } from '@/components/ui/Toast'
 import { AuthContext } from '@/hooks/useAuth'
 import { exportCollection } from '@/io/exportCollection'
 import { downloadTextFile } from '@/lib/download'
@@ -48,9 +49,11 @@ function renderPage(element: React.ReactNode) {
     { initialEntries: ['/'] },
   )
   render(
-    <AuthContext.Provider value={auth}>
-      <RouterProvider router={router} />
-    </AuthContext.Provider>,
+    <ToastProvider>
+      <AuthContext.Provider value={auth}>
+        <RouterProvider router={router} />
+      </AuthContext.Provider>
+    </ToastProvider>,
   )
   return router
 }

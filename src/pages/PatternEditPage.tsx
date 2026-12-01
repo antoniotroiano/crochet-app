@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import ImageGallery from '@/components/ImageGallery'
+import ErrorNotice from '@/components/ui/ErrorNotice'
+import Loading from '@/components/ui/Loading'
 import PatternForm from '@/components/editor/PatternForm'
 import { draftFromPattern } from '@/domain/editor'
 import {
@@ -61,19 +63,17 @@ function NewPattern() {
 
 function EditExisting({ id }: { id: string }) {
   const { pattern, loading, error } = usePattern(id)
-  if (loading) return <p className="text-stone-500">Lade …</p>
+  if (loading) return <Loading />
   if (error) {
-    return (
-      <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-        {error}
-      </p>
-    )
+    return <ErrorNotice>{error}</ErrorNotice>
   }
   if (!pattern) {
     return (
       <section>
         <h1 className="text-2xl font-bold">Nicht gefunden</h1>
-        <p className="mt-2 text-stone-600">Diese Anleitung gibt es nicht (mehr).</p>
+        <p className="mt-2 text-stone-600 dark:text-stone-400">
+          Diese Anleitung gibt es nicht (mehr).
+        </p>
         <Link
           to="/"
           className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-rose-600 px-4 text-sm font-medium text-white"
@@ -106,7 +106,7 @@ function EditForm({ pattern }: { pattern: Pattern }) {
       <h1 className="mb-4 text-2xl font-bold">Anleitung bearbeiten</h1>
       <div className="mb-4">
         <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} editable />
-        <p className="mt-1 text-xs text-stone-500">
+        <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
           Änderungen an Fotos werden sofort gespeichert, nicht erst mit „Speichern“.
         </p>
       </div>

@@ -1,1 +1,30 @@
 @import 'tailwindcss';
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+  body {
+    @apply bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100;
+  }
+  /* Sichtbarer Fokus für Tastatur und Screenreader-Nutzung */
+  :focus-visible {
+    outline: 3px solid var(--color-rose-600);
+    outline-offset: 2px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :focus-visible {
+      outline-color: var(--color-rose-400);
+    }
+  }
+  /* Bewegung reduzieren, wenn das System es wünscht */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

@@ -105,11 +105,13 @@ export default function ImportPage() {
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={`space-y-2 rounded-xl border-2 border-dashed p-4 ${
-          dragging ? 'border-rose-500 bg-rose-50' : 'border-stone-300 bg-white'
+          dragging
+            ? 'border-rose-500 bg-rose-50 dark:bg-rose-950'
+            : 'border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900'
         }`}
       >
         <h2 className="text-lg font-semibold">Datei wählen</h2>
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-stone-600 dark:text-stone-400">
           JSON- oder Markdown-Dateien auswählen oder hierher ziehen. Mehrere Dateien sind möglich.
         </p>
         <input
@@ -125,9 +127,9 @@ export default function ImportPage() {
         />
       </div>
 
-      <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-4">
+      <div className="space-y-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
         <h2 className="text-lg font-semibold">Text einfügen</h2>
-        <label className="block text-sm font-medium text-stone-700">
+        <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
           Anleitung als JSON oder Markdown
           <textarea
             rows={6}
@@ -197,19 +199,19 @@ function EntryCard({ entry, open, onSave, onEdit, onRemove }: CardProps) {
   const name = result.ok ? result.value.title : (entry.label ?? entry.source)
   const where = entry.label ? `${entry.source} · ${entry.label}` : entry.source
   return (
-    <li className="rounded-xl border border-stone-200 bg-white p-4">
+    <li className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="break-words font-medium">{name}</p>
-          <p className="text-xs text-stone-500">{where}</p>
+          <p className="text-xs text-stone-500 dark:text-stone-400">{where}</p>
         </div>
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
             entry.savedId
-              ? 'bg-emerald-100 text-emerald-800'
+              ? 'bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200'
               : result.ok
-                ? 'bg-stone-100 text-stone-700'
-                : 'bg-red-100 text-red-800'
+                ? 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
+                : 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200'
           }`}
         >
           {entry.savedId ? 'Gespeichert' : result.ok ? 'Bereit' : 'Fehler'}
@@ -217,21 +219,27 @@ function EntryCard({ entry, open, onSave, onEdit, onRemove }: CardProps) {
       </div>
 
       {!result.ok && (
-        <ul role="alert" className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-800">
+        <ul
+          role="alert"
+          className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-800 dark:text-red-200"
+        >
           {result.error.map((e, i) => (
             <li key={i}>{formatImportError(e)}</li>
           ))}
         </ul>
       )}
       {entry.error && (
-        <p role="alert" className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-800">
+        <p
+          role="alert"
+          className="mt-2 rounded-lg bg-red-50 dark:bg-red-950 p-2 text-sm text-red-800 dark:text-red-200"
+        >
           {entry.error}
         </p>
       )}
 
       {result.ok && (
         <details open={open} className="mt-2">
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-rose-700">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-rose-700 dark:text-rose-300">
             Vorschau
           </summary>
           <PatternPreview draft={result.value} />

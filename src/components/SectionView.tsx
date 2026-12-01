@@ -10,17 +10,17 @@ interface Props {
 
 export default function SectionView({ section, progress, onSelectRow }: Props) {
   return (
-    <section className="rounded-xl border border-stone-200 bg-white p-4">
+    <section className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
       <h2 className="text-lg font-semibold">{section.title || 'Ohne Titel'}</h2>
       {section.notes && (
-        <div className="mt-2 text-sm text-stone-700">
+        <div className="mt-2 text-sm text-stone-700 dark:text-stone-300">
           <Markdown source={section.notes} />
         </div>
       )}
       {section.rows.length === 0 ? (
-        <p className="mt-2 text-sm text-stone-500">Keine Reihen.</p>
+        <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Keine Reihen.</p>
       ) : (
-        <ol className="mt-3 divide-y divide-stone-100">
+        <ol className="mt-3 divide-y divide-stone-100 dark:divide-stone-800">
           {section.rows.map((row) => {
             const done = progress.doneRowIds.includes(row.id)
             const current = progress.rowId === row.id && !done
@@ -33,7 +33,7 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
                   <span className={`break-words ${done ? 'line-through' : ''}`}>
                     {row.instruction}
                   </span>
-                  <span className="mt-0.5 block text-xs text-stone-500">
+                  <span className="mt-0.5 block text-xs text-stone-500 dark:text-stone-400">
                     {row.repeat && row.repeat > 1 && <span>{row.repeat}× wiederholen</span>}
                     {row.repeat && row.repeat > 1 && row.stitchCount !== undefined && ' · '}
                     {row.stitchCount !== undefined && <span>{row.stitchCount} Maschen</span>}
@@ -46,8 +46,8 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
               <li
                 key={row.id}
                 aria-current={current ? 'step' : undefined}
-                className={`py-1 ${done ? 'text-stone-400' : ''} ${
-                  current ? 'rounded-lg bg-rose-50 px-2' : ''
+                className={`py-1 ${done ? 'text-stone-400 dark:text-stone-500' : ''} ${
+                  current ? 'rounded-lg bg-rose-50 dark:bg-rose-950 px-2' : ''
                 }`}
               >
                 {onSelectRow ? (

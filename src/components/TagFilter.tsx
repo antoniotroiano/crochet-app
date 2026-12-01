@@ -19,7 +19,7 @@ export default function TagFilter({ tags, selected, onToggle }: Props) {
             className={`inline-flex min-h-11 items-center rounded-full border px-3 text-sm ${
               active
                 ? 'border-rose-600 bg-rose-600 text-white'
-                : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+                : 'border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800'
             }`}
           >
             {tag}

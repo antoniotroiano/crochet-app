@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { User } from 'firebase/auth'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PatternImage } from '@/domain/image'
+import { ToastProvider } from '@/components/ui/Toast'
 import { AuthContext } from '@/hooks/useAuth'
 import { addImage, deleteImage, setCoverImage } from '@/firebase/imagesRepo'
 import { compressImage } from '@/lib/imageCompress'
@@ -39,9 +40,11 @@ const img = (id: string): PatternImage => ({
 
 function renderGallery(props: Partial<React.ComponentProps<typeof ImageGallery>> = {}) {
   render(
-    <AuthContext.Provider value={auth}>
-      <ImageGallery patternId="p1" {...props} />
-    </AuthContext.Provider>,
+    <ToastProvider>
+      <AuthContext.Provider value={auth}>
+        <ImageGallery patternId="p1" {...props} />
+      </AuthContext.Provider>
+    </ToastProvider>,
   )
 }
 const file = (name = 'a.jpg') => new File(['x'], name, { type: 'image/jpeg' })

@@ -31,7 +31,7 @@ export default function TagInput({ tags, suggestions, onChange }: Props) {
 
   return (
     <div>
-      <label className="block text-sm font-medium text-stone-700">
+      <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
         Tags
         <input
           value={text}
@@ -60,14 +60,14 @@ export default function TagInput({ tags, suggestions, onChange }: Props) {
           {tags.map((t) => (
             <li
               key={t}
-              className="inline-flex items-center gap-1 rounded-full bg-rose-50 py-1 pl-3 pr-1 text-sm text-rose-800"
+              className="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-950 py-1 pl-3 pr-1 text-sm text-rose-800 dark:text-rose-200"
             >
               {t}
               <button
                 type="button"
                 aria-label={`Tag ${t} entfernen`}
                 onClick={() => onChange(tags.filter((x) => x !== t))}
-                className="inline-flex size-8 items-center justify-center rounded-full hover:bg-rose-100"
+                className="-my-1.5 inline-flex size-11 items-center justify-center rounded-full hover:bg-rose-100 dark:hover:bg-rose-900"
               >
                 ×
               </button>

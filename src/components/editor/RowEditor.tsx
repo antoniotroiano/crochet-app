@@ -27,7 +27,7 @@ export default function RowEditor(props: Props) {
   const repeatError = errors[`${errorPrefix}.repeat`]
   const stitchError = errors[`${errorPrefix}.stitchCount`]
   return (
-    <li className="rounded-lg border border-stone-200 bg-stone-50 p-3">
+    <li className="rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 p-3">
       <div className="grid grid-cols-[5rem_1fr] gap-2">
         <input
           aria-label={`Reihe ${number} Label`}
@@ -45,12 +45,12 @@ export default function RowEditor(props: Props) {
         />
       </div>
       {instructionError && (
-        <p role="alert" className="mt-1 text-xs text-red-700">
+        <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">
           {instructionError}
         </p>
       )}
       <div className="mt-2 flex flex-wrap items-end gap-2">
-        <label className="text-xs text-stone-600">
+        <label className="text-xs text-stone-600 dark:text-stone-400">
           Maschen
           <input
             type="number"
@@ -62,7 +62,7 @@ export default function RowEditor(props: Props) {
             className={`${inputClass} mt-0 w-24`}
           />
         </label>
-        <label className="text-xs text-stone-600">
+        <label className="text-xs text-stone-600 dark:text-stone-400">
           Wiederholen
           <input
             type="number"
@@ -113,7 +113,7 @@ export default function RowEditor(props: Props) {
         </div>
       </div>
       {(repeatError || stitchError) && (
-        <p role="alert" className="mt-1 text-xs text-red-700">
+        <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">
           {repeatError ? 'Wiederholungen: ganze Zahl ab 1.' : 'Maschen: ganze Zahl ab 0.'}
         </p>
       )}
