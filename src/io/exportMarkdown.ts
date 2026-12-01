@@ -1,0 +1,49 @@
+import type { PatternDraft, Row } from '@/domain/pattern'
+
+const RESERVED = new Set(['true', 'false', 'null', 'yes', 'no', 'on', 'off', 'y', 'n'])
+const PLAIN = /^\p{L}[\p{L}\p{N} .\-–_()/+]*$/u
+
+/** YAML-Skalar: einfach, wenn sicher, sonst in doppelten Anführungszeichen. */
+function yamlStr(value: string): string {
+  const v = value.replace(/\s*\n\s*/g, ' ').trim()
+  return PLAIN.test(v) && !RESERVED.has(v.toLowerCase()) ? v : JSON.stringify(v)
+}
+
+const yamlList = (items: readonly string[]) => `[${items.map(yamlStr).join(', ')}]`
+
+function rowLine(r: Row): string {
+  const label = r.label.trim()
+  const text = r.instruction.replace(/\s*\n\s*/g, ' ').trim()
+  let line = `- ${label ? `${label}: ` : ''}${text}`
+  if (r.stitchCount !== undefined) line += ` (${r.stitchCount})`
+  if (r.repeat !== undefined && r.repeat > 1) line += ` x${r.repeat}`
+  return line
+}
+
+/** Pattern als Markdown-Importformat (ohne ids, ownerId, progress, Bilder). */
+export function exportMarkdown(p: PatternDraft): string {
+  const fmLines: string[] = [`title: ${yamlStr(p.title)}`]
+  if (p.category) fmLines.push(`category: ${yamlStr(p.category)}`)
+  if (p.tags.length > 0) fmLines.push(`tags: ${yamlList(p.tags)}`)
+  if (p.difficulty) fmLines.push(`difficulty: ${p.difficulty}`)
+  if (p.hookSize) fmLines.push(`hookSize: ${yamlStr(p.hookSize)}`)
+  if (p.yarn) fmLines.push(`yarn: ${yamlStr(p.yarn)}`)
+  if (p.materials.length > 0) fmLines.push(`materials: ${yamlList(p.materials)}`)
+  if (p.gauge) fmLines.push(`gauge: ${yamlStr(p.gauge)}`)
+  const abbr = Object.entries(p.abbreviations ?? {})
+  if (abbr.length > 0) {
+    fmLines.push('abbreviations:')
+    for (const [k, v] of abbr) fmLines.push(`  ${yamlStr(k)}: ${yamlStr(v)}`)
+  }
+
+  const blocks: string[] = [`---\n${fmLines.join('\n')}\n---`]
+  if (p.description?.trim()) blocks.push(p.description.trim())
+  for (const s of p.sections) {
+    const parts = [`## ${s.title.trim() || 'Abschnitt'}`]
+    if (s.notes?.trim()) parts.push(s.notes.trim())
+    if (s.rows.length > 0) parts.push(s.rows.map(rowLine).join('\n'))
+    blocks.push(parts.join('\n\n'))
+  }
+  if (p.notes?.trim()) blocks.push(`## Notizen\n\n${p.notes.trim()}`)
+  return blocks.join('\n\n') + '\n'
+}

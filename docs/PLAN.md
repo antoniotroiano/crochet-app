@@ -157,7 +157,7 @@ etwas Lauffähiges und Getestetes steht.
 - [x] **P0** Firebase-Projekt einrichten (macht der Mensch, Anleitung unten)
 - [x] **P1** Projektgerüst
 - [x] **P2** Domänenmodell und Schemas
-- [ ] **P3** Import/Export-Logik (ohne UI) + Importformat-Doku
+- [x] **P3** Import/Export-Logik (ohne UI) + Importformat-Doku
 - [ ] **P4** Firebase-Anbindung und Login
 - [ ] **P5** Datenzugriff (Repository, Hooks, Offline, Regeln)
 - [ ] **P6** Deployment auf GitHub Pages
@@ -445,6 +445,15 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - Status wird aus dem Fortschritt abgeleitet (`offen` / `in_arbeit` / `fertig`).
   - Für P12 („Reihe antippen → aktuell“) fehlt noch eine `setCurrentRow`-Funktion; dort ergänzen.
   - Titel-Schema verlangt nicht-leeren Titel (trim) – gilt auch für Importe.
+- **2026-12-01 · P3 erledigt.** Abweichungen/offen:
+  - Gemeinsame Hilfen: `result.ts` (`Result`, `ImportError {path, message}`, `formatImportError`), `build.ts` (Zwischenformat → `PatternDraft`, vergibt IDs/Labels), `text.ts`, `zodErrors.ts`, `shared.ts`.
+  - Toleranter als im Plan: `format`/`version` im JSON optional (wenn angegeben, müssen sie stimmen); `null`-Felder, „Anfänger“ statt `anfaenger`,
+    Code-Zaun/Text drumherum (KI-Chat), BOM, CRLF, `**R1:**`, `1.`-Listen, eingerückte Folgezeilen. Fehlendes Label → `R<n>` (Position im Abschnitt).
+  - Markdown: Listeneinträge vor der ersten `##` landen in Abschnitt „Anleitung“; Labelerkennung ist heuristisch (siehe `docs/import-format.md`).
+  - `repeat: 1` wird beim Import weggelassen. Export nimmt keine ids, ownerId, progress, source, coverImageId mit.
+  - Tests prüfen, dass `docs/import-format.md` die Fixtures und `AI_PROMPT_TEMPLATE` unverändert enthält → bei Änderungen an Prompt/Fixtures die Doku nachziehen.
+  - Das Sammlungsformat (`crochet-pattern-collection`) kommt wie geplant in P10.
+  - Hinweis: Prettier wandelte `/^\uFEFF/` in ein echtes BOM-Zeichen um (ESLint-Fehler); deshalb Prüfung per `charCodeAt`.
 
 ## 9. Allgemeine Regeln für die Umsetzung
 - Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.

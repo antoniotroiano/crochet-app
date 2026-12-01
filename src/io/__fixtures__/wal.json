@@ -1,0 +1,24 @@
+{
+  "format": "crochet-pattern",
+  "version": 1,
+  "title": "Kleiner Wal",
+  "description": "Ein Amigurumi-Wal, ca. 12 cm.",
+  "category": "Amigurumi",
+  "tags": ["tier", "meer"],
+  "difficulty": "anfaenger",
+  "hookSize": "3 mm",
+  "yarn": "Baumwolle, Lauflänge 125 m/50 g",
+  "materials": ["Füllwatte", "Sicherheitsaugen 8 mm"],
+  "abbreviations": { "fM": "feste Masche", "zun": "Zunahme" },
+  "sections": [
+    {
+      "title": "Körper",
+      "rows": [
+        { "label": "R1", "instruction": "6 fM in Fadenring", "stitchCount": 6 },
+        { "label": "R2", "instruction": "6 zun", "stitchCount": 12 },
+        { "label": "R3–5", "instruction": "12 fM", "stitchCount": 12, "repeat": 3 }
+      ]
+    }
+  ],
+  "notes": "Optional, Markdown erlaubt."
+}
