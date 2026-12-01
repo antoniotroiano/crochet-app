@@ -4,7 +4,10 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import type { Row, Section } from '@/domain/pattern'
 import { parseQuickRows } from '@/io/quickRows'
 import RowEditor from './RowEditor'
-import { btnGhost, iconBtn, inputClass } from './styles'
+import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
+import { Button, IconButton } from '@/components/ui/Button'
+import Card from '@/components/ui/Card'
+import { Input, Textarea } from '@/components/ui/Input'
 
 interface Props {
   section: Section
@@ -45,46 +48,34 @@ export default function SectionEditor({
   }
 
   return (
-    <section
-      aria-label={`Abschnitt ${n}`}
-      className="space-y-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4"
-    >
+    <Card as="section" aria-label={`Abschnitt ${n}`} className="space-y-3">
       <div className="flex items-end gap-2">
         <label className="min-w-0 flex-1 text-sm font-medium text-stone-700 dark:text-stone-300">
           {`Abschnitt ${n} Titel`}
-          <input
+          <Input
             value={section.title}
             onChange={(e) => onChange({ ...section, title: e.target.value })}
             placeholder="z. B. Kopf, Arme (2x)"
-            className={inputClass}
+            className="mt-1"
           />
         </label>
-        <button
-          type="button"
+        <IconButton
           aria-label={`Abschnitt ${n} nach oben`}
           disabled={index === 0}
           onClick={() => onMove(-1)}
-          className={iconBtn}
         >
-          ↑
-        </button>
-        <button
-          type="button"
+          <ArrowUp size={18} aria-hidden="true" />
+        </IconButton>
+        <IconButton
           aria-label={`Abschnitt ${n} nach unten`}
           disabled={index === count - 1}
           onClick={() => onMove(1)}
-          className={iconBtn}
         >
-          ↓
-        </button>
-        <button
-          type="button"
-          aria-label={`Abschnitt ${n} löschen`}
-          onClick={remove}
-          className={iconBtn}
-        >
-          ×
-        </button>
+          <ArrowDown size={18} aria-hidden="true" />
+        </IconButton>
+        <IconButton aria-label={`Abschnitt ${n} löschen`} onClick={remove}>
+          <X size={18} aria-hidden="true" />
+        </IconButton>
       </div>
 
       <ConfirmDialog
@@ -102,11 +93,11 @@ export default function SectionEditor({
 
       <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
         {`Abschnitt ${n} Notizen (Markdown)`}
-        <textarea
+        <Textarea
           rows={2}
           value={section.notes ?? ''}
           onChange={(e) => onChange({ ...section, notes: e.target.value })}
-          className={inputClass}
+          className="mt-1"
         />
       </label>
 
@@ -132,13 +123,10 @@ export default function SectionEditor({
         </ol>
       )}
 
-      <button
-        type="button"
-        onClick={() => setRows([...rows, emptyRow(rows.length)])}
-        className={btnGhost}
-      >
-        + Reihe hinzufügen
-      </button>
+      <Button onClick={() => setRows([...rows, emptyRow(rows.length)])}>
+        <Plus size={18} aria-hidden="true" />
+        Reihe hinzufügen
+      </Button>
 
       <details className="rounded-lg border border-dashed border-stone-300 dark:border-stone-600 p-3">
         <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-stone-700 dark:text-stone-300">
@@ -146,26 +134,21 @@ export default function SectionEditor({
         </summary>
         <label className="block text-xs text-stone-600 dark:text-stone-400">
           {`Abschnitt ${n} Schnell-Eingabe`}
-          <textarea
+          <Textarea
             rows={4}
             value={quick}
             onChange={(e) => setQuick(e.target.value)}
             placeholder={'R1: 6 fM in Fadenring (6)\nR2: 6 zun (12)\nR3–5: 12 fM (12) x3'}
-            className={inputClass}
+            className="mt-1"
           />
         </label>
         <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
           Eine Reihe pro Zeile: „Label: Anweisung (Maschen) x3“.
         </p>
-        <button
-          type="button"
-          disabled={quick.trim() === ''}
-          onClick={addQuickRows}
-          className={`${btnGhost} mt-2`}
-        >
+        <Button disabled={quick.trim() === ''} onClick={addQuickRows} className="mt-2">
           Reihen übernehmen
-        </button>
+        </Button>
       </details>
-    </section>
+    </Card>
   )
 }

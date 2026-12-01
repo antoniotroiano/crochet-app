@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { btnGhost, btnPrimary } from '@/components/editor/styles'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { buttonClass } from '@/components/ui/button-styles'
+import Card from '@/components/ui/Card'
 import { MAX_IMAGES_PER_PATTERN, type PatternImage } from '@/domain/image'
 import { addImage, deleteImage, setCoverImage } from '@/firebase/imagesRepo'
 import { useAuth } from '@/hooks/useAuth'
@@ -76,10 +79,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
   if (!editable && !loading && images.length === 0 && !error) return null
 
   return (
-    <section
-      aria-label="Fotos"
-      className="space-y-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4"
-    >
+    <Card as="section" aria-label="Fotos" className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Fotos</h2>
         <span className="text-sm text-stone-500 dark:text-stone-400">
@@ -114,25 +114,23 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
               {editable && (
                 <div className="flex flex-wrap gap-1">
                   {image.id !== coverImageId && (
-                    <button
-                      type="button"
+                    <Button
                       onClick={() =>
                         user && void run(() => setCoverImage(user.uid, patternId, image))
                       }
-                      className={`${btnGhost} px-2 text-xs`}
+                      className="px-2 text-xs"
                       aria-label={`Foto ${i + 1} als Titelbild setzen`}
                     >
                       Als Titelbild
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    type="button"
+                  <Button
                     onClick={() => setPendingRemove({ image, index: i })}
-                    className={`${btnGhost} px-2 text-xs`}
+                    className="px-2 text-xs"
                     aria-label={`Foto ${i + 1} löschen`}
                   >
                     Löschen
-                  </button>
+                  </Button>
                 </div>
               )}
             </li>
@@ -143,7 +141,10 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
       {editable && (
         <div className="space-y-2">
           <label
-            className={`${btnPrimary} cursor-pointer ${full || busy ? 'pointer-events-none opacity-50' : ''}`}
+            className={buttonClass({
+              variant: 'primary',
+              className: `cursor-pointer ${full || busy ? 'pointer-events-none opacity-50' : ''}`,
+            })}
           >
             Foto hinzufügen
             <input
@@ -191,7 +192,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
           onClose={() => setViewing(null)}
         />
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -219,7 +220,7 @@ function Lightbox({ images, index, onIndex, onClose }: LightboxProps) {
   }, [index, images.length, onIndex, onClose])
 
   const nav =
-    'absolute top-1/2 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-2xl text-white disabled:hidden'
+    'absolute top-1/2 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-white disabled:hidden'
   return (
     <div
       role="dialog"
@@ -238,9 +239,9 @@ function Lightbox({ images, index, onIndex, onClose }: LightboxProps) {
         type="button"
         aria-label="Schließen"
         onClick={onClose}
-        className="absolute right-3 top-3 inline-flex size-12 items-center justify-center rounded-full bg-black/50 text-2xl text-white"
+        className="absolute right-3 top-3 inline-flex size-12 items-center justify-center rounded-full bg-black/50 text-white"
       >
-        ×
+        <X size={24} aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -252,7 +253,7 @@ function Lightbox({ images, index, onIndex, onClose }: LightboxProps) {
         }}
         className={`${nav} left-3`}
       >
-        ‹
+        <ChevronLeft size={28} aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -264,7 +265,7 @@ function Lightbox({ images, index, onIndex, onClose }: LightboxProps) {
         }}
         className={`${nav} right-3`}
       >
-        ›
+        <ChevronRight size={28} aria-hidden="true" />
       </button>
     </div>
   )

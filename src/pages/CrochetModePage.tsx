@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeftIcon } from '@/components/ui/icons'
+import { ArrowLeft, ChevronLeft, Minus, Plus, Undo2 } from 'lucide-react'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 import Loading from '@/components/ui/Loading'
@@ -13,7 +14,6 @@ import { useProgressSync } from '@/hooks/useProgressSync'
 import { useWakeLock } from '@/hooks/useWakeLock'
 
 const MAX_UNDO = 50
-const big = 'inline-flex items-center justify-center rounded-2xl font-semibold disabled:opacity-40'
 
 export default function CrochetModePage() {
   const { id } = useParams()
@@ -39,9 +39,9 @@ export default function CrochetModePage() {
         <p className="mt-2 text-stone-600 dark:text-stone-400">
           Diese Anleitung gibt es nicht (mehr).
         </p>
-        <Link to="/" className={`${big} mt-4 min-h-14 bg-rose-600 px-6 text-white`}>
+        <ButtonLink to="/" variant="primary" size="lg" className="mt-4">
           Zur Liste
-        </Link>
+        </ButtonLink>
       </Screen>
     )
   }
@@ -50,7 +50,7 @@ export default function CrochetModePage() {
 
 function Screen({ children }: { children: React.ReactNode }) {
   return (
-    <main className="mx-auto min-h-dvh max-w-xl bg-stone-50 dark:bg-stone-950 p-4 text-stone-900 dark:text-stone-100">
+    <main className="mx-auto min-h-dvh max-w-xl bg-paper dark:bg-stone-950 p-4 text-stone-900 dark:text-stone-100">
       {children}
     </main>
   )
@@ -96,20 +96,18 @@ function Counter({ pattern }: { pattern: Pattern }) {
       <Screen>
         <Link
           to={`/pattern/${pattern.id}`}
-          className="inline-flex min-h-11 items-center text-sm text-rose-700 dark:text-rose-300"
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-rose-700 dark:text-rose-300"
         >
-          ← Zurück zur Anleitung
+          <ArrowLeft size={18} aria-hidden="true" />
+          Zurück zur Anleitung
         </Link>
         <h1 className="mt-4 text-2xl font-bold">{pattern.title}</h1>
         <p className="mt-2 text-stone-600 dark:text-stone-400">
           Diese Anleitung hat noch keine Reihen.
         </p>
-        <Link
-          to={`/pattern/${pattern.id}/edit`}
-          className={`${big} mt-4 min-h-14 bg-rose-600 px-6 text-white`}
-        >
+        <ButtonLink to={`/pattern/${pattern.id}/edit`} variant="primary" size="lg" className="mt-4">
           Im Editor bearbeiten
-        </Link>
+        </ButtonLink>
       </Screen>
     )
   }
@@ -118,7 +116,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
   const repeatShown = Math.min(repeatDone + 1, repeat)
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100">
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-paper dark:bg-stone-950 text-stone-900 dark:text-stone-100">
       <header className="space-y-2 border-b border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-3">
         <div className="flex items-center justify-between gap-2">
           <Link
@@ -126,16 +124,12 @@ function Counter({ pattern }: { pattern: Pattern }) {
             aria-label="Beenden"
             className="inline-flex size-11 items-center justify-center rounded-lg text-rose-700 dark:text-rose-300"
           >
-            <ArrowLeftIcon width={22} height={22} />
+            <ArrowLeft size={22} aria-hidden="true" />
           </Link>
           <p className="min-w-0 truncate text-sm font-medium">{pattern.title}</p>
-          <button
-            type="button"
-            onClick={() => setConfirmReset(true)}
-            className="inline-flex min-h-11 items-center text-sm text-stone-600 dark:text-stone-400"
-          >
+          <Button variant="ghost" onClick={() => setConfirmReset(true)}>
             Zurücksetzen
-          </button>
+          </Button>
         </div>
         <div className="flex items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
           <div
@@ -146,7 +140,10 @@ function Counter({ pattern }: { pattern: Pattern }) {
             aria-valuemax={100}
             className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700"
           >
-            <div className="h-full bg-rose-500" style={{ width: `${percent}%` }} />
+            <div
+              className="h-full bg-rose-500 transition-[width] duration-300"
+              style={{ width: `${percent}%` }}
+            />
           </div>
           <span>{percent} %</span>
           <span>
@@ -227,64 +224,64 @@ function Counter({ pattern }: { pattern: Pattern }) {
         >
           <p className="text-center text-sm text-stone-500 dark:text-stone-400">Maschen zählen</p>
           <div className="mt-2 flex items-center justify-between gap-3">
-            <button
-              type="button"
+            <Button
               aria-label="Zähler minus eins"
+              size="lg"
+              className="size-16 rounded-2xl px-0"
               disabled={progress.freeCounter === 0}
               onClick={() => setProgress(adjustFreeCounter(progress, -1))}
-              className={`${big} size-16 border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-3xl`}
             >
-              −
-            </button>
+              <Minus size={28} aria-hidden="true" />
+            </Button>
             <output aria-label="Zählerstand" className="text-5xl font-bold tabular-nums">
               {progress.freeCounter}
             </output>
-            <button
-              type="button"
+            <Button
               aria-label="Zähler plus eins"
+              variant="primary"
+              size="lg"
+              className="size-16 rounded-2xl px-0"
               onClick={() => setProgress(adjustFreeCounter(progress, 1))}
-              className={`${big} size-16 bg-stone-800 dark:bg-stone-600 text-3xl text-white`}
             >
-              +
-            </button>
+              <Plus size={28} aria-hidden="true" />
+            </Button>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            block
+            className="mt-2"
             disabled={progress.freeCounter === 0}
             onClick={() => setProgress({ ...progress, freeCounter: 0 })}
-            className="mt-2 inline-flex min-h-11 w-full items-center justify-center text-sm text-stone-600 dark:text-stone-400 disabled:opacity-40"
           >
             Zähler zurücksetzen
-          </button>
+          </Button>
         </section>
       </main>
 
       <footer className="sticky bottom-0 space-y-2 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="xl"
+          block
           disabled={finished}
           onClick={() => act(nextRow(pattern, progress))}
-          className={`${big} min-h-20 w-full bg-rose-600 text-2xl text-white`}
         >
           Fertig / Weiter
-        </button>
+        </Button>
         <div className="flex gap-2">
-          <button
-            type="button"
+          <Button
+            size="lg"
+            className="flex-1"
             disabled={prevRow(pattern, progress) === progress}
             onClick={() => act(prevRow(pattern, progress))}
-            className={`${big} min-h-14 flex-1 border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-base`}
           >
+            <ChevronLeft size={20} aria-hidden="true" />
             Zurück
-          </button>
-          <button
-            type="button"
-            disabled={history.length === 0}
-            onClick={undo}
-            className={`${big} min-h-14 flex-1 border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-base`}
-          >
+          </Button>
+          <Button size="lg" className="flex-1" disabled={history.length === 0} onClick={undo}>
+            <Undo2 size={20} aria-hidden="true" />
             Rückgängig
-          </button>
+          </Button>
         </div>
         <p className="text-center text-xs text-stone-400 dark:text-stone-500" aria-live="polite">
           {saving ? 'Speichere …' : 'Gespeichert'}

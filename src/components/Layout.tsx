@@ -1,6 +1,5 @@
-import type { ComponentType, SVGProps } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
-import { BookOpenIcon, DownloadIcon, SlidersIcon } from '@/components/ui/icons'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { BookOpen, Download, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnline } from '@/hooks/useOnline'
 
@@ -20,20 +19,21 @@ const ITEMS: {
   to: string
   label: string
   end?: boolean
-  icon: ComponentType<SVGProps<SVGSVGElement>>
+  icon: LucideIcon
 }[] = [
-  { to: '/', label: 'Anleitungen', end: true, icon: BookOpenIcon },
-  { to: '/import', label: 'Import', icon: DownloadIcon },
-  { to: '/settings', label: 'Einstellungen', icon: SlidersIcon },
+  { to: '/', label: 'Anleitungen', end: true, icon: BookOpen },
+  { to: '/import', label: 'Import', icon: Download },
+  { to: '/settings', label: 'Einstellungen', icon: SlidersHorizontal },
 ]
 
 export default function Layout() {
   const { user } = useAuth()
   const online = useOnline()
+  const { pathname } = useLocation()
   return (
-    <div className="min-h-screen bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100">
+    <div className="min-h-screen bg-paper dark:bg-stone-950 text-stone-900 dark:text-stone-100">
       <header className="border-b border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-2">
+        <div className="mx-auto flex max-w-3xl lg:max-w-5xl items-center justify-between gap-2 px-4 py-2">
           <Link
             to="/"
             className="inline-flex min-h-11 items-center text-lg font-bold text-rose-700 dark:text-rose-300"
@@ -61,7 +61,8 @@ export default function Layout() {
       )}
       {/* Unter sm Platz für die Tab-Leiste, damit nichts darunter verschwindet. */}
       <main
-        className={`mx-auto max-w-3xl px-4 py-6 sm:pb-6 ${
+        key={pathname}
+        className={`animate-fade-in mx-auto max-w-3xl px-4 lg:max-w-5xl py-6 sm:pb-6 ${
           user ? 'pb-[calc(5rem+env(safe-area-inset-bottom))]' : ''
         }`}
       >
@@ -74,7 +75,7 @@ export default function Layout() {
         >
           {ITEMS.map(({ to, label, end, icon: Icon }) => (
             <NavLink key={to} to={to} end={end} className={tabClass}>
-              <Icon width={22} height={22} />
+              <Icon size={22} aria-hidden="true" />
               {label}
             </NavLink>
           ))}

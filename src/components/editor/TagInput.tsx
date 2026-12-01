@@ -1,6 +1,8 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 import { normalizeTags } from '@/domain/pattern'
-import { inputClass } from './styles'
+import { X } from 'lucide-react'
+import { Input } from '@/components/ui/Input'
+import { Chip } from '@/components/ui/Chip'
 
 interface Props {
   tags: string[]
@@ -33,7 +35,7 @@ export default function TagInput({ tags, suggestions, onChange }: Props) {
     <div>
       <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
         Tags
-        <input
+        <Input
           value={text}
           list={listId}
           onChange={(e) => {
@@ -45,7 +47,7 @@ export default function TagInput({ tags, suggestions, onChange }: Props) {
           onKeyDown={onKeyDown}
           onBlur={() => text.trim() && commit(text)}
           placeholder="Tag eingeben, Enter drücken"
-          className={inputClass}
+          className="mt-1"
         />
       </label>
       <datalist id={listId}>
@@ -58,19 +60,18 @@ export default function TagInput({ tags, suggestions, onChange }: Props) {
       {tags.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-2" aria-label="Gewählte Tags">
           {tags.map((t) => (
-            <li
-              key={t}
-              className="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-950 py-1 pl-3 pr-1 text-sm text-rose-800 dark:text-rose-200"
-            >
-              {t}
-              <button
-                type="button"
-                aria-label={`Tag ${t} entfernen`}
-                onClick={() => onChange(tags.filter((x) => x !== t))}
-                className="-my-1.5 inline-flex size-11 items-center justify-center rounded-full hover:bg-rose-100 dark:hover:bg-rose-900"
-              >
-                ×
-              </button>
+            <li key={t}>
+              <Chip className="inline-flex items-center gap-1 py-1 pl-3 pr-1 text-sm">
+                {t}
+                <button
+                  type="button"
+                  aria-label={`Tag ${t} entfernen`}
+                  onClick={() => onChange(tags.filter((x) => x !== t))}
+                  className="-my-1.5 inline-flex size-11 items-center justify-center rounded-full hover:bg-rose-100 dark:hover:bg-rose-900"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </Chip>
             </li>
           ))}
         </ul>

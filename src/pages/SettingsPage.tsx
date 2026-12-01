@@ -1,4 +1,6 @@
-import { btnGhost, btnPrimary } from '@/components/editor/styles'
+import { Download, LogOut } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import Card from '@/components/ui/Card'
 import { signOut } from '@/firebase/auth'
 import { useAuth } from '@/hooks/useAuth'
 import { usePatterns } from '@/hooks/usePatterns'
@@ -25,36 +27,33 @@ export default function SettingsPage() {
   return (
     <section className="space-y-4">
       <h1 className="text-2xl font-bold">Einstellungen</h1>
-      <div className="space-y-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
+      <Card className="space-y-3">
         <h2 className="text-lg font-semibold">Daten</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           Alle Anleitungen als eine JSON-Datei sichern. Auf der Importseite lässt sie sich wieder
           einlesen. Fortschritt und Fotos sind nicht enthalten.
         </p>
         {error && <ErrorNotice>{error}</ErrorNotice>}
-        <button
-          type="button"
-          disabled={loading || patterns.length === 0}
-          onClick={exportAll}
-          className={btnPrimary}
-        >
+        <Button variant="primary" disabled={loading || patterns.length === 0} onClick={exportAll}>
+          <Download size={18} aria-hidden="true" />
           Alle Anleitungen exportieren
-        </button>
+        </Button>
         {!loading && patterns.length === 0 && !error && (
           <p className="text-sm text-stone-500 dark:text-stone-400">
             Noch keine Anleitungen zum Exportieren.
           </p>
         )}
-      </div>
-      <div className="space-y-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
+      </Card>
+      <Card className="space-y-3">
         <h2 className="text-lg font-semibold">Konto</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           {user?.email ? `Angemeldet als ${user.email}.` : 'Du bist angemeldet.'}
         </p>
-        <button type="button" onClick={() => void signOut()} className={btnGhost}>
+        <Button onClick={() => void signOut()}>
+          <LogOut size={18} aria-hidden="true" />
           Abmelden
-        </button>
-      </div>
+        </Button>
+      </Card>
     </section>
   )
 }

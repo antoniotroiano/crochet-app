@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { useToast } from '@/components/ui/toast-context'
 import { buildAiPrompt } from '@/io/aiPrompt'
-import { btnGhost, inputClass } from '@/components/editor/styles'
+import { Copy } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import Card from '@/components/ui/Card'
+import { Input, Textarea } from '@/components/ui/Input'
 
 /** „Anleitung mit KI erstellen“: Prompt mit eigenem Wunsch zum Kopieren. */
 export default function AiPromptBox() {
@@ -19,7 +22,7 @@ export default function AiPromptBox() {
   }
 
   return (
-    <section className="space-y-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
+    <Card as="section" className="space-y-3">
       <h2 className="text-lg font-semibold">Anleitung mit KI erstellen</h2>
       <p className="text-sm text-stone-600 dark:text-stone-400">
         Beschreibe deinen Wunsch, kopiere den fertigen Text in einen KI-Chat und importiere die
@@ -27,28 +30,29 @@ export default function AiPromptBox() {
       </p>
       <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
         Dein Wunsch
-        <input
+        <Input
           value={wish}
           onChange={(e) => setWish(e.target.value)}
           placeholder="z. B. Amigurumi-Fuchs, 15 cm"
-          className={inputClass}
+          className="mt-1"
         />
       </label>
       <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
         Prompt
-        <textarea
+        <Textarea
           readOnly
           rows={8}
           value={prompt}
           onFocus={(e) => e.currentTarget.select()}
-          className={`${inputClass} font-mono`}
+          className="mt-1 font-mono"
         />
       </label>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => void copy()} className={btnGhost}>
+        <Button onClick={() => void copy()}>
+          <Copy size={18} aria-hidden="true" />
           Prompt kopieren
-        </button>
+        </Button>
       </div>
-    </section>
+    </Card>
   )
 }

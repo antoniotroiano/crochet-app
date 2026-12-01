@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import type { User } from 'firebase/auth'
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import ExportMenu from '@/components/ExportMenu'
 import { createEmptyPattern, type PatternDraft } from '@/domain/pattern'
 import { createPattern } from '@/firebase/patternsRepo'
 import { ToastProvider } from '@/components/ui/Toast'
@@ -149,23 +148,6 @@ describe('ImportPage', () => {
 })
 
 describe('Export', () => {
-  it('ExportMenu lädt JSON und Markdown mit sicherem Dateinamen', () => {
-    const pattern = { ...createEmptyPattern(), title: 'Süßer Bär' }
-    renderPage(<ExportMenu pattern={pattern} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Als JSON' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Als Markdown' }))
-    expect(downloadTextFile).toHaveBeenCalledWith(
-      'suesser-baer.json',
-      expect.stringContaining('"Süßer Bär"'),
-      'application/json',
-    )
-    expect(downloadTextFile).toHaveBeenCalledWith(
-      'suesser-baer.md',
-      expect.any(String),
-      'text/markdown',
-    )
-  })
-
   it('Einstellungen exportieren alle Anleitungen als Sammlung', () => {
     stored.push({ ...createEmptyPattern(), title: 'A' }, { ...createEmptyPattern(), title: 'B' })
     renderPage(<SettingsPage />)

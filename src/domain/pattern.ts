@@ -91,7 +91,10 @@ export function normalizeTags(tags: readonly string[]): string[] {
   const seen = new Set<string>()
   const result: string[] = []
   for (const tag of tags) {
-    const t = tag.replace(/[,\s]+/g, ' ').trim().toLowerCase()
+    const t = tag
+      .replace(/[,\s]+/g, ' ')
+      .trim()
+      .toLowerCase()
     if (t && !seen.has(t)) {
       seen.add(t)
       result.push(t)

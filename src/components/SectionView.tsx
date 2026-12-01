@@ -1,4 +1,5 @@
 import type { Progress, Section } from '@/domain/pattern'
+import Card from '@/components/ui/Card'
 import Markdown from './Markdown'
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
 
 export default function SectionView({ section, progress, onSelectRow }: Props) {
   return (
-    <section className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
+    <Card as="section">
       <h2 className="text-lg font-semibold">{section.title || 'Ohne Titel'}</h2>
       {section.notes && (
         <div className="mt-2 text-sm text-stone-700 dark:text-stone-300">
@@ -67,6 +68,6 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
           })}
         </ol>
       )}
-    </section>
+    </Card>
   )
 }

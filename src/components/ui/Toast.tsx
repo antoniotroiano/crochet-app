@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ToastContext, type ToastApi, type ToastKind, type ToastOptions } from './toast-context'
 
@@ -71,7 +72,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             role={t.kind === 'error' ? 'alert' : 'status'}
-            className={`pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-xl py-2 pl-4 pr-2 text-sm shadow-lg ${KIND_CLASS[t.kind]}`}
+            className={`animate-toast pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-xl py-2 pl-4 pr-2 text-sm shadow-lg ${KIND_CLASS[t.kind]}`}
           >
             <span className="min-w-0 flex-1 break-words">{t.message}</span>
             {t.action && (
@@ -90,9 +91,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               aria-label="Meldung schließen"
               onClick={() => dismiss(t.id)}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-lg"
+              className="inline-flex size-11 items-center justify-center rounded-lg"
             >
-              ×
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
         ))}

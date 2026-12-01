@@ -2,17 +2,15 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PatternCard, { STATUS_LABEL } from '@/components/PatternCard'
 import ErrorNotice from '@/components/ui/ErrorNotice'
-import { FilterIcon, PlusIcon } from '@/components/ui/icons'
+import { ListFilter, Plus, Upload } from 'lucide-react'
+import { Button, ButtonLink } from '@/components/ui/Button'
+import Card from '@/components/ui/Card'
+import { Input, Select } from '@/components/ui/Input'
 import Loading from '@/components/ui/Loading'
 import TagFilter from '@/components/TagFilter'
 import { progressStatusSchema, type ProgressStatus } from '@/domain/pattern'
 import { collectTags, filterPatterns, sortPatterns, type SortKey } from '@/domain/search'
 import { usePatterns } from '@/hooks/usePatterns'
-
-// Ohne `display`, damit `hidden sm:inline-flex` greift; Aufrufer ergänzen `inline-flex`.
-const buttonClass = 'min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium'
-const fieldClass =
-  'min-h-11 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-3 text-base sm:text-sm'
 
 export default function PatternListPage() {
   const { patterns, loading, error } = usePatterns()
@@ -56,53 +54,52 @@ export default function PatternListPage() {
     <section className="pb-20 sm:pb-0">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Meine Anleitungen</h1>
-        <Link to="/new" className={`${buttonClass} hidden bg-rose-600 text-white sm:inline-flex`}>
+        <ButtonLink to="/new" variant="primary" className="hidden sm:inline-flex">
+          <Plus size={18} aria-hidden="true" />
           Neue Anleitung
-        </Link>
+        </ButtonLink>
       </div>
 
       {error && <ErrorNotice className="mt-3">{error}</ErrorNotice>}
       {loading && <Loading />}
 
       {!loading && !error && patterns.length === 0 && (
-        <div className="mt-6 rounded-xl border border-dashed border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 p-6 text-center">
+        <Card className="mt-6 border-dashed p-6 text-center">
           <p className="text-stone-700 dark:text-stone-300">Noch keine Anleitungen.</p>
           <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
             Schreibe eine eigene oder importiere eine Datei.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Link to="/new" className={`${buttonClass} inline-flex bg-rose-600 text-white`}>
+            <ButtonLink to="/new" variant="primary">
+              <Plus size={18} aria-hidden="true" />
               Neue Anleitung
-            </Link>
-            <Link
-              to="/import"
-              className={`${buttonClass} inline-flex border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300`}
-            >
+            </ButtonLink>
+            <ButtonLink to="/import">
+              <Upload size={18} aria-hidden="true" />
               Importieren
-            </Link>
+            </ButtonLink>
           </div>
-        </div>
+        </Card>
       )}
 
       {patterns.length > 0 && (
         <>
           <div className="mt-4 flex gap-2">
-            <input
+            <Input
               type="search"
               aria-label="Anleitungen durchsuchen"
               placeholder="Suchen …"
               value={query}
               onChange={(e) => update({ q: e.target.value || undefined })}
-              className={`${fieldClass} min-w-0 flex-1`}
+              className="min-w-0 flex-1"
             />
-            <button
-              type="button"
+            <Button
               aria-expanded={filtersOpen}
               aria-controls="list-filters"
               onClick={() => setFiltersOpen((o) => !o)}
-              className={`${fieldClass} inline-flex shrink-0 items-center gap-2 font-medium sm:hidden`}
+              className="shrink-0 sm:hidden"
             >
-              <FilterIcon width={18} height={18} />
+              <ListFilter size={18} aria-hidden="true" />
               Filter
               {activeFilters > 0 && (
                 <span
@@ -112,36 +109,43 @@ export default function PatternListPage() {
                   {activeFilters}
                 </span>
               )}
-            </button>
+            </Button>
           </div>
           {/* Unter sm einklappbar, ab sm immer sichtbar. */}
-          <div id="list-filters" className={`${filtersOpen ? 'block' : 'hidden'} sm:block`}>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <select
-                aria-label="Status filtern"
-                value={status ?? ''}
-                onChange={(e) => update({ status: e.target.value || undefined })}
-                className={fieldClass}
-              >
-                <option value="">Alle Status</option>
-                {progressStatusSchema.options.map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_LABEL[s]}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="Sortierung"
-                value={sort}
-                onChange={(e) => update({ sort: e.target.value === 'title' ? 'title' : undefined })}
-                className={fieldClass}
-              >
-                <option value="updated">Zuletzt geändert</option>
-                <option value="title">Titel</option>
-              </select>
-            </div>
-            <div className="mt-3">
-              <TagFilter tags={allTags} selected={selectedTags} onToggle={toggleTag} />
+          <div
+            id="list-filters"
+            className={`grid transition-[grid-template-rows] duration-200 sm:grid-rows-[1fr] ${
+              filtersOpen ? 'grid-rows-[1fr]' : 'max-sm:invisible grid-rows-[0fr]'
+            }`}
+          >
+            <div className="min-h-0 overflow-hidden sm:overflow-visible">
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Select
+                  aria-label="Status filtern"
+                  value={status ?? ''}
+                  onChange={(e) => update({ status: e.target.value || undefined })}
+                >
+                  <option value="">Alle Status</option>
+                  {progressStatusSchema.options.map((s) => (
+                    <option key={s} value={s}>
+                      {STATUS_LABEL[s]}
+                    </option>
+                  ))}
+                </Select>
+                <Select
+                  aria-label="Sortierung"
+                  value={sort}
+                  onChange={(e) =>
+                    update({ sort: e.target.value === 'title' ? 'title' : undefined })
+                  }
+                >
+                  <option value="updated">Zuletzt geändert</option>
+                  <option value="title">Titel</option>
+                </Select>
+              </div>
+              <div className="mt-3">
+                <TagFilter tags={allTags} selected={selectedTags} onToggle={toggleTag} />
+              </div>
             </div>
           </div>
 
@@ -166,7 +170,7 @@ export default function PatternListPage() {
               Keine Anleitung passt zu den Filtern.
             </p>
           ) : (
-            <ul className="mt-2 space-y-3">
+            <ul className="mt-2 space-y-3 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 xl:grid-cols-3">
               {visible.map((p) => (
                 <PatternCard key={p.id} pattern={p} />
               ))}
@@ -180,7 +184,7 @@ export default function PatternListPage() {
         aria-label="Neue Anleitung"
         className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg sm:hidden"
       >
-        <PlusIcon width={28} height={28} />
+        <Plus size={28} aria-hidden="true" />
       </Link>
     </section>
   )

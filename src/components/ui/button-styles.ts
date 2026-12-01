@@ -1,0 +1,39 @@
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonSize = 'md' | 'lg' | 'xl'
+
+const BASE =
+  'inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 disabled:opacity-50'
+
+const VARIANT: Record<ButtonVariant, string> = {
+  primary: 'bg-rose-600 text-white hover:bg-rose-700',
+  secondary:
+    'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800',
+  ghost: 'text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800',
+  danger: 'bg-red-700 text-white hover:bg-red-800',
+}
+
+const SIZE: Record<ButtonSize, string> = {
+  md: 'min-h-11 rounded-lg px-4 text-sm',
+  lg: 'min-h-14 rounded-xl px-5 text-base',
+  xl: 'min-h-20 rounded-2xl px-6 text-2xl font-semibold',
+}
+
+export interface ButtonStyleOptions {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  block?: boolean
+  className?: string
+}
+
+/** Klassen für Buttons und Link-Buttons; die einzige Quelle für Button-Optik. */
+export function buttonClass({
+  variant = 'secondary',
+  size = 'md',
+  block = false,
+  className = '',
+}: ButtonStyleOptions = {}): string {
+  return `${BASE} ${VARIANT[variant]} ${SIZE[size]} ${block ? 'w-full' : ''} ${className}`.trim()
+}
+
+export const FIELD_CLASS =
+  'block min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base transition-colors duration-150 sm:text-sm dark:border-stone-600 dark:bg-stone-900'

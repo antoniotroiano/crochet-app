@@ -45,7 +45,7 @@ describe('PatternForm', () => {
     const onSubmit = vi.fn((d: PatternDraft) => Promise.resolve(void d))
     setup(onSubmit)
     type('Titel', '  Wal ')
-    fireEvent.click(screen.getByRole('button', { name: '+ Reihe hinzufügen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reihe hinzufügen' }))
     type('Reihe 1 Anweisung', '6 fM in Fadenring')
     type('Reihe 1 Maschenzahl', '6')
     fireEvent.click(screen.getByRole('button', { name: 'Reihe 1 duplizieren' }))
@@ -92,7 +92,9 @@ describe('PatternForm', () => {
     const { router } = setup()
     type('Titel', 'Wal')
     fireEvent.click(screen.getByText('Weg'))
-    expect(await screen.findByRole('dialog', { name: 'Ungespeicherte Änderungen' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('dialog', { name: 'Ungespeicherte Änderungen' }),
+    ).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
     fireEvent.click(screen.getByRole('button', { name: 'Weiter bearbeiten' }))
     expect(router.state.location.pathname).toBe('/')

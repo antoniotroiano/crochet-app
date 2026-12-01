@@ -1,4 +1,7 @@
+import { Shirt } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { Chip, type ChipTone } from '@/components/ui/Chip'
+import { categoryTone } from './categoryTone'
 import type { Pattern, ProgressStatus } from '@/domain/pattern'
 import { percentDone } from '@/domain/progress'
 
@@ -8,37 +11,44 @@ const STATUS_LABEL: Record<ProgressStatus, string> = {
   fertig: 'Fertig',
 }
 
-const STATUS_CLASS: Record<ProgressStatus, string> = {
-  offen: 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300',
-  in_arbeit: 'bg-amber-100 dark:bg-amber-900 text-amber-800 dark:text-amber-200',
-  fertig: 'bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200',
+const STATUS_TONE: Record<ProgressStatus, ChipTone> = {
+  offen: 'neutral',
+  in_arbeit: 'amber',
+  fertig: 'emerald',
 }
 
 export { STATUS_LABEL }
 
 export default function PatternCard({ pattern }: { pattern: Pattern }) {
   const percent = Math.round(percentDone(pattern, pattern.progress))
+  const size =
+    'size-20 shrink-0 rounded-lg lg:aspect-video lg:h-auto lg:w-full lg:rounded-none lg:rounded-t-xl'
   return (
     <li>
       <Link
         to={`/pattern/${pattern.id}`}
-        className="flex gap-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4 hover:border-rose-300 dark:hover:border-rose-700"
+        className="flex h-full gap-3 rounded-xl border border-stone-200 bg-white p-4 transition-colors duration-150 hover:border-rose-300 lg:flex-col lg:gap-0 lg:p-0 dark:border-stone-700 dark:bg-stone-900 dark:hover:border-rose-700"
       >
-        {pattern.coverThumb && (
+        {pattern.coverThumb ? (
           <img
             src={pattern.coverThumb}
             alt=""
-            className="size-20 shrink-0 rounded-lg bg-stone-100 dark:bg-stone-800 object-cover"
+            className={`${size} bg-stone-100 object-cover dark:bg-stone-800`}
           />
+        ) : (
+          <div
+            aria-hidden="true"
+            className={`${size} flex items-center justify-center ${categoryTone(pattern.category)}`}
+          >
+            <Shirt size={32} />
+          </div>
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 lg:p-4">
           <div className="flex items-start justify-between gap-2">
             <h2 className="min-w-0 break-words text-lg font-semibold">{pattern.title}</h2>
-            <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[pattern.progress.status]}`}
-            >
+            <Chip tone={STATUS_TONE[pattern.progress.status]} className="shrink-0">
               {STATUS_LABEL[pattern.progress.status]}
-            </span>
+            </Chip>
           </div>
           {pattern.category && (
             <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-400">{pattern.category}</p>
@@ -46,11 +56,8 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
           {pattern.tags.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-1" aria-label="Tags">
               {pattern.tags.map((t) => (
-                <li
-                  key={t}
-                  className="rounded-full bg-rose-50 dark:bg-rose-950 px-2 py-0.5 text-xs text-rose-800 dark:text-rose-200"
-                >
-                  {t}
+                <li key={t}>
+                  <Chip>{t}</Chip>
                 </li>
               ))}
             </ul>
@@ -64,7 +71,10 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
               aria-valuemax={100}
               className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700"
             >
-              <div className="h-full bg-rose-500" style={{ width: `${percent}%` }} />
+              <div
+                className="h-full bg-rose-500 transition-[width] duration-300"
+                style={{ width: `${percent}%` }}
+              />
             </div>
             <span>{percent} %</span>
             <span>{new Date(pattern.updatedAt).toLocaleDateString('de-DE')}</span>

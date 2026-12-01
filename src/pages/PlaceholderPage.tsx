@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { ButtonLink } from '@/components/ui/Button'
 
 interface Props {
   title: string
@@ -15,18 +16,10 @@ export default function PlaceholderPage({ title, note }: Props) {
         {note ?? 'Platzhalter – folgt in einem späteren Paket.'}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link
-          to="/new"
-          className="inline-flex min-h-11 items-center rounded-lg bg-rose-600 px-4 text-white"
-        >
+        <ButtonLink to="/new" variant="primary">
           Neue Anleitung
-        </Link>
-        <Link
-          to="/pattern/demo"
-          className="inline-flex min-h-11 items-center rounded-lg border border-stone-300 dark:border-stone-600 px-4"
-        >
-          Beispiel-Detail
-        </Link>
+        </ButtonLink>
+        <ButtonLink to="/">Zur Liste</ButtonLink>
       </div>
     </section>
   )

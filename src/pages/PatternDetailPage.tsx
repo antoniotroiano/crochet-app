@@ -1,7 +1,11 @@
 import { useState } from 'react'
+import { ArrowLeft, Download, FileText, Pencil, Play, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ImageGallery from '@/components/ImageGallery'
-import ExportMenu from '@/components/ExportMenu'
+import { Button, ButtonLink } from '@/components/ui/Button'
+import Card from '@/components/ui/Card'
+import { Chip } from '@/components/ui/Chip'
+import Menu from '@/components/ui/Menu'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 import Loading from '@/components/ui/Loading'
@@ -14,6 +18,10 @@ import { percentDone, setCurrentRow } from '@/domain/progress'
 import { deletePattern, updateProgress } from '@/firebase/patternsRepo'
 import { useAuth } from '@/hooks/useAuth'
 import { usePattern } from '@/hooks/usePattern'
+import { usePatternImages } from '@/hooks/usePatternImages'
+import { exportJson } from '@/io/exportJson'
+import { exportMarkdown } from '@/io/exportMarkdown'
+import { downloadTextFile, safeFileName } from '@/lib/download'
 import { awaitIfOnline } from '@/lib/online'
 
 const DIFFICULTY_LABEL: Record<Difficulty, string> = {
@@ -22,13 +30,12 @@ const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   fortgeschritten: 'Fortgeschritten',
 }
 
-const btn = 'inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium'
-
 export default function PatternDetailPage() {
   const { id } = useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
   const { pattern, loading, error } = usePattern(id)
+  const { images } = usePatternImages(id)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const toast = useToast()
 
@@ -43,9 +50,9 @@ export default function PatternDetailPage() {
         <p className="mt-2 text-stone-600 dark:text-stone-400">
           Diese Anleitung gibt es nicht (mehr).
         </p>
-        <Link to="/" className={`${btn} mt-4 bg-rose-600 text-white`}>
+        <ButtonLink to="/" variant="primary" className="mt-4">
           Zur Liste
-        </Link>
+        </ButtonLink>
       </section>
     )
   }
@@ -96,59 +103,77 @@ export default function PatternDetailPage() {
   ]
   const abbreviations = Object.entries(pattern.abbreviations ?? {})
 
+  const cover = images.find((i) => i.id === pattern.coverImageId) ?? images[0]
+  const fileBase = safeFileName(pattern.title)
+
   return (
     <article className="space-y-4">
       <header>
         <Link
           to="/"
-          className="inline-flex min-h-11 items-center text-sm text-rose-700 dark:text-rose-300"
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-rose-700 dark:text-rose-300"
         >
-          ← Alle Anleitungen
+          <ArrowLeft size={18} aria-hidden="true" />
+          Alle Anleitungen
         </Link>
-        <h1 className="break-words text-2xl font-bold">{pattern.title}</h1>
+        {cover && (
+          <img
+            src={cover.data}
+            alt={cover.caption ?? 'Titelbild'}
+            className="mt-1 aspect-video w-full rounded-xl bg-stone-100 object-cover dark:bg-stone-800"
+          />
+        )}
+        <h1 className="mt-2 break-words text-2xl font-bold">{pattern.title}</h1>
         {pattern.tags.length > 0 && (
           <ul className="mt-2 flex flex-wrap gap-1" aria-label="Tags">
             {pattern.tags.map((t) => (
-              <li
-                key={t}
-                className="rounded-full bg-rose-50 dark:bg-rose-950 px-2 py-0.5 text-xs text-rose-800 dark:text-rose-200"
-              >
-                {t}
+              <li key={t}>
+                <Chip>{t}</Chip>
               </li>
             ))}
           </ul>
         )}
       </header>
 
-      <div className="flex flex-wrap gap-2">
-        <Link
-          to={`/pattern/${pattern.id}/edit`}
-          className={`${btn} border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300`}
-        >
-          Bearbeiten
-        </Link>
+      <div className="flex flex-wrap items-center gap-2">
         {countRows(pattern) > 0 ? (
-          <Link to={`/pattern/${pattern.id}/crochet`} className={`${btn} bg-rose-600 text-white`}>
+          <ButtonLink to={`/pattern/${pattern.id}/crochet`} variant="primary" size="lg">
+            <Play size={20} aria-hidden="true" />
             {pattern.progress.status === 'in_arbeit' ? 'Weiter häkeln' : 'Häkelmodus starten'}
-          </Link>
+          </ButtonLink>
         ) : (
-          <button
-            type="button"
-            disabled
-            title="Die Anleitung hat noch keine Reihen"
-            className={`${btn} bg-rose-600 text-white disabled:opacity-50`}
-          >
+          <Button variant="primary" size="lg" disabled title="Die Anleitung hat noch keine Reihen">
+            <Play size={20} aria-hidden="true" />
             Häkelmodus starten
-          </button>
+          </Button>
         )}
-        <ExportMenu pattern={pattern} />
-        <button
-          type="button"
-          onClick={() => setConfirmDelete(true)}
-          className={`${btn} border border-red-300 dark:border-red-700 bg-white dark:bg-stone-900 text-red-700 dark:text-red-300`}
-        >
-          Löschen
-        </button>
+        <ButtonLink to={`/pattern/${pattern.id}/edit`} size="lg">
+          <Pencil size={18} aria-hidden="true" />
+          Bearbeiten
+        </ButtonLink>
+        <Menu
+          label="Mehr Aktionen"
+          items={[
+            {
+              label: 'Als JSON exportieren',
+              icon: <Download size={18} aria-hidden="true" />,
+              onSelect: () =>
+                downloadTextFile(`${fileBase}.json`, exportJson(pattern), 'application/json'),
+            },
+            {
+              label: 'Als Markdown exportieren',
+              icon: <FileText size={18} aria-hidden="true" />,
+              onSelect: () =>
+                downloadTextFile(`${fileBase}.md`, exportMarkdown(pattern), 'text/markdown'),
+            },
+            {
+              label: 'Löschen',
+              icon: <Trash2 size={18} aria-hidden="true" />,
+              tone: 'danger',
+              onSelect: () => setConfirmDelete(true),
+            },
+          ]}
+        />
       </div>
 
       <ConfirmDialog
@@ -164,46 +189,50 @@ export default function PatternDetailPage() {
         „{pattern.title}“ wirklich löschen? Das kann nicht rückgängig gemacht werden.
       </ConfirmDialog>
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4 text-sm">
-        {meta.map(
-          ([label, value]) =>
-            value && (
-              <div key={label} className="contents">
-                <dt className="text-stone-500 dark:text-stone-400">{label}</dt>
-                <dd className="break-words">{value}</dd>
-              </div>
-            ),
-        )}
-        {pattern.materials.length > 0 && (
-          <div className="contents">
-            <dt className="text-stone-500 dark:text-stone-400">Material</dt>
-            <dd>
-              <ul className="list-disc pl-4">
-                {pattern.materials.map((m, i) => (
-                  <li key={`${m}-${i}`}>{m}</li>
-                ))}
-              </ul>
-            </dd>
-          </div>
-        )}
-      </dl>
+      <Card as="div" className="text-sm">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+          {meta.map(
+            ([label, value]) =>
+              value && (
+                <div key={label} className="contents">
+                  <dt className="text-stone-500 dark:text-stone-400">{label}</dt>
+                  <dd className="break-words">{value}</dd>
+                </div>
+              ),
+          )}
+          {pattern.materials.length > 0 && (
+            <div className="contents">
+              <dt className="text-stone-500 dark:text-stone-400">Material</dt>
+              <dd>
+                <ul className="list-disc pl-4">
+                  {pattern.materials.map((m, i) => (
+                    <li key={`${m}-${i}`}>{m}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+        </dl>
+      </Card>
 
       <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} />
 
       {pattern.description && <Markdown source={pattern.description} />}
 
       {abbreviations.length > 0 && (
-        <details className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
-          <summary className="min-h-11 cursor-pointer font-medium">Abkürzungen</summary>
-          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            {abbreviations.map(([short, long]) => (
-              <div key={short} className="contents">
-                <dt className="font-semibold">{short}</dt>
-                <dd>{long}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
+        <Card as="div">
+          <details>
+            <summary className="min-h-11 cursor-pointer font-medium">Abkürzungen</summary>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+              {abbreviations.map(([short, long]) => (
+                <div key={short} className="contents">
+                  <dt className="font-semibold">{short}</dt>
+                  <dd>{long}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        </Card>
       )}
 
       {pattern.sections.map((s) => (
@@ -216,12 +245,12 @@ export default function PatternDetailPage() {
       ))}
 
       {pattern.notes && (
-        <section className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
+        <Card as="section">
           <h2 className="text-lg font-semibold">Notizen</h2>
           <div className="mt-2">
             <Markdown source={pattern.notes} />
           </div>
-        </section>
+        </Card>
       )}
     </article>
   )

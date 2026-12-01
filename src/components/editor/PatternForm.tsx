@@ -12,8 +12,11 @@ import { newId } from '@/lib/ids'
 import Field from './Field'
 import ListInput from './ListInput'
 import SectionEditor from './SectionEditor'
-import { btnGhost, btnPrimary, inputClass } from './styles'
 import TagInput from './TagInput'
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import Card from '@/components/ui/Card'
+import { Input, Select, Textarea } from '@/components/ui/Input'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 
@@ -75,40 +78,40 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-4">
-      <div className="space-y-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
+      <Card className="space-y-3">
         <Field label="Titel" error={errors.title}>
-          <input
+          <Input
             value={draft.title}
             aria-invalid={errors.title ? true : undefined}
             onChange={(e) => patch({ title: e.target.value })}
-            className={inputClass}
+            className="mt-1"
           />
         </Field>
         <Field label="Beschreibung (Markdown)">
-          <textarea
+          <Textarea
             rows={3}
             value={draft.description ?? ''}
             onChange={(e) => patch({ description: orUndefined(e.target.value) })}
-            className={inputClass}
+            className="mt-1"
           />
         </Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Kategorie">
-            <input
+            <Input
               value={draft.category ?? ''}
               onChange={(e) => patch({ category: orUndefined(e.target.value) })}
               placeholder="z. B. Amigurumi, Decke"
-              className={inputClass}
+              className="mt-1"
             />
           </Field>
           <Field label="Schwierigkeit">
-            <select
+            <Select
               value={draft.difficulty ?? ''}
               onChange={(e) => {
                 const parsed = difficultySchema.safeParse(e.target.value)
                 patch({ difficulty: parsed.success ? parsed.data : undefined })
               }}
-              className={inputClass}
+              className="mt-1"
             >
               <option value="">–</option>
               {difficultySchema.options.map((d) => (
@@ -116,29 +119,29 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
                   {DIFFICULTY_LABEL[d]}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Nadelstärke">
-            <input
+            <Input
               value={draft.hookSize ?? ''}
               onChange={(e) => patch({ hookSize: orUndefined(e.target.value) })}
               placeholder="z. B. 3,5 mm"
-              className={inputClass}
+              className="mt-1"
             />
           </Field>
           <Field label="Garn">
-            <input
+            <Input
               value={draft.yarn ?? ''}
               onChange={(e) => patch({ yarn: orUndefined(e.target.value) })}
-              className={inputClass}
+              className="mt-1"
             />
           </Field>
         </div>
         <Field label="Maschenprobe">
-          <input
+          <Input
             value={draft.gauge ?? ''}
             onChange={(e) => patch({ gauge: orUndefined(e.target.value) })}
-            className={inputClass}
+            className="mt-1"
           />
         </Field>
         <TagInput
@@ -152,7 +155,7 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
           items={draft.materials}
           onChange={(materials) => patch({ materials })}
         />
-      </div>
+      </Card>
 
       <h2 className="text-lg font-semibold">Abschnitte</h2>
       {draft.sections.length === 0 && (
@@ -170,33 +173,30 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
           onRemove={() => setSections(draft.sections.filter((_, j) => j !== i))}
         />
       ))}
-      <button
-        type="button"
+      <Button
         onClick={() => setSections([...draft.sections, { id: newId(), title: '', rows: [] }])}
-        className={btnGhost}
       >
-        + Abschnitt hinzufügen
-      </button>
+        <Plus size={18} aria-hidden="true" />
+        Abschnitt hinzufügen
+      </Button>
 
-      <div className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
+      <Card>
         <Field label="Notizen (Markdown)">
-          <textarea
+          <Textarea
             rows={4}
             value={draft.notes ?? ''}
             onChange={(e) => patch({ notes: orUndefined(e.target.value) })}
-            className={inputClass}
+            className="mt-1"
           />
         </Field>
-      </div>
+      </Card>
 
       {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
       <div className="flex gap-2">
-        <button type="submit" disabled={saving} className={btnPrimary}>
+        <Button type="submit" variant="primary" disabled={saving}>
           {saving ? 'Speichere …' : 'Speichern'}
-        </button>
-        <button type="button" onClick={onCancel} className={btnGhost}>
-          Abbrechen
-        </button>
+        </Button>
+        <Button onClick={onCancel}>Abbrechen</Button>
       </div>
 
       <ConfirmDialog

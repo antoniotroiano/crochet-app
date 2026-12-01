@@ -1,7 +1,11 @@
 import { useRef, useState, type DragEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import AiPromptBox from '@/components/AiPromptBox'
-import { btnGhost, btnPrimary, inputClass } from '@/components/editor/styles'
+import { Check, FilePlus, Pencil, Save, Trash2 } from 'lucide-react'
+import { Button, ButtonLink } from '@/components/ui/Button'
+import Card from '@/components/ui/Card'
+import { Chip } from '@/components/ui/Chip'
+import { Textarea } from '@/components/ui/Input'
 import PatternPreview from '@/components/PatternPreview'
 import type { PatternDraft } from '@/domain/pattern'
 import { createPattern } from '@/firebase/patternsRepo'
@@ -109,17 +113,17 @@ export default function ImportPage() {
     <section className="space-y-4">
       <h1 className="text-2xl font-bold">Importieren</h1>
 
-      <div
+      <Card
         onDragOver={(e) => {
           e.preventDefault()
           setDragging(true)
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        className={`space-y-2 rounded-xl border-2 border-dashed p-4 ${
+        className={`space-y-2 border-2 border-dashed transition-colors duration-150 ${
           dragging
             ? 'border-rose-500 bg-rose-50 dark:bg-rose-950'
-            : 'border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900'
+            : 'border-stone-300 dark:border-stone-600'
         }`}
       >
         <h2 className="text-lg font-semibold">Datei wählen</h2>
@@ -137,29 +141,25 @@ export default function ImportPage() {
           }}
           className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-rose-600 file:px-4 file:text-white"
         />
-      </div>
+      </Card>
 
-      <div className="space-y-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
+      <Card className="space-y-2">
         <h2 className="text-lg font-semibold">Text einfügen</h2>
         <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
           Anleitung als JSON oder Markdown
-          <textarea
+          <Textarea
             rows={6}
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Antwort aus dem KI-Chat hier einfügen …"
-            className={`${inputClass} font-mono`}
+            className="mt-1 font-mono"
           />
         </label>
-        <button
-          type="button"
-          disabled={text.trim() === ''}
-          onClick={readText}
-          className={btnPrimary}
-        >
+        <Button variant="primary" disabled={text.trim() === ''} onClick={readText}>
+          <FilePlus size={18} aria-hidden="true" />
           Einlesen
-        </button>
-      </div>
+        </Button>
+      </Card>
 
       {entries.length > 0 && (
         <section aria-label="Eingelesene Anleitungen" className="space-y-3">
@@ -167,18 +167,12 @@ export default function ImportPage() {
             <h2 className="text-lg font-semibold">Vorschau ({entries.length})</h2>
             <div className="flex gap-2">
               {pending.length > 1 && (
-                <button
-                  type="button"
-                  disabled={savingAll}
-                  onClick={() => void saveAll()}
-                  className={`${btnPrimary} disabled:opacity-50`}
-                >
+                <Button variant="primary" disabled={savingAll} onClick={() => void saveAll()}>
+                  <Save size={18} aria-hidden="true" />
                   Alle gültigen speichern ({pending.length})
-                </button>
+                </Button>
               )}
-              <button type="button" onClick={() => setEntries([])} className={btnGhost}>
-                Liste leeren
-              </button>
+              <Button onClick={() => setEntries([])}>Liste leeren</Button>
             </div>
           </div>
           <ul className="space-y-3">
@@ -216,23 +210,15 @@ function EntryCard({ entry, open, onSave, onEdit, onRemove }: CardProps) {
   const name = result.ok ? result.value.title : (entry.label ?? entry.source)
   const where = entry.label ? `${entry.source} · ${entry.label}` : entry.source
   return (
-    <li className="rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
+    <Card as="li">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="break-words font-medium">{name}</p>
           <p className="text-xs text-stone-500 dark:text-stone-400">{where}</p>
         </div>
-        <span
-          className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
-            entry.savedId
-              ? 'bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200'
-              : result.ok
-                ? 'bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300'
-                : 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200'
-          }`}
-        >
+        <Chip className="shrink-0" tone={entry.savedId ? 'emerald' : result.ok ? 'neutral' : 'red'}>
           {entry.savedId ? 'Gespeichert' : result.ok ? 'Bereit' : 'Fehler'}
-        </span>
+        </Chip>
       </div>
 
       {!result.ok && (
@@ -265,25 +251,28 @@ function EntryCard({ entry, open, onSave, onEdit, onRemove }: CardProps) {
 
       <div className="mt-3 flex flex-wrap gap-2">
         {entry.savedId ? (
-          <Link to={`/pattern/${entry.savedId}`} className={btnGhost}>
+          <ButtonLink to={`/pattern/${entry.savedId}`}>
+            <Check size={18} aria-hidden="true" />
             Öffnen
-          </Link>
+          </ButtonLink>
         ) : (
           result.ok && (
             <>
-              <button type="button" disabled={entry.saving} onClick={onSave} className={btnPrimary}>
+              <Button variant="primary" disabled={entry.saving} onClick={onSave}>
                 {entry.saving ? 'Speichere …' : 'Speichern'}
-              </button>
-              <button type="button" onClick={onEdit} className={btnGhost}>
+              </Button>
+              <Button onClick={onEdit}>
+                <Pencil size={18} aria-hidden="true" />
                 Im Editor öffnen
-              </button>
+              </Button>
             </>
           )
         )}
-        <button type="button" onClick={onRemove} className={btnGhost}>
+        <Button onClick={onRemove}>
+          <Trash2 size={18} aria-hidden="true" />
           Entfernen
-        </button>
+        </Button>
       </div>
-    </li>
+    </Card>
   )
 }

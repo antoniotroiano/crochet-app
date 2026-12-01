@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { Button } from './Button'
 
 interface Props {
   open: boolean
@@ -11,9 +12,6 @@ interface Props {
   onConfirm: () => void
   onCancel: () => void
 }
-
-const btn =
-  'inline-flex min-h-11 flex-1 items-center justify-center rounded-lg px-4 text-sm font-medium'
 
 /**
  * Modale Rückfrage auf Basis von `<dialog>`: Fokusfalle und Esc kommen vom Browser.
@@ -62,23 +60,20 @@ export default function ConfirmDialog({
       <h2 id={titleId} className="text-lg font-semibold">
         {title}
       </h2>
-      {children && <div className="mt-2 text-sm text-stone-700 dark:text-stone-300">{children}</div>}
+      {children && (
+        <div className="mt-2 text-sm text-stone-700 dark:text-stone-300">{children}</div>
+      )}
       <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row">
-        <button
-          ref={cancelRef}
-          type="button"
-          onClick={onCancel}
-          className={`${btn} border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800`}
-        >
+        <Button ref={cancelRef} variant="secondary" className="flex-1" onClick={onCancel}>
           {cancelLabel}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant={tone === 'danger' ? 'danger' : 'primary'}
+          className="flex-1"
           onClick={onConfirm}
-          className={`${btn} text-white ${tone === 'danger' ? 'bg-red-700 hover:bg-red-800' : 'bg-rose-600 hover:bg-rose-700'}`}
         >
           {confirmLabel}
-        </button>
+        </Button>
       </div>
     </dialog>
   )

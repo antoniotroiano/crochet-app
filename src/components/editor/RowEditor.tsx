@@ -1,5 +1,7 @@
 import type { Row } from '@/domain/pattern'
-import { iconBtn, inputClass } from './styles'
+import { ArrowDown, ArrowUp, Copy, X } from 'lucide-react'
+import { IconButton } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
 
 interface Props {
   row: Row
@@ -29,19 +31,17 @@ export default function RowEditor(props: Props) {
   return (
     <li className="rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-950 p-3">
       <div className="grid grid-cols-[5rem_1fr] gap-2">
-        <input
+        <Input
           aria-label={`Reihe ${number} Label`}
           value={row.label}
           onChange={(e) => onChange({ ...row, label: e.target.value })}
-          className={`${inputClass} mt-0`}
         />
-        <input
+        <Input
           aria-label={`Reihe ${number} Anweisung`}
           aria-invalid={instructionError ? true : undefined}
           value={row.instruction}
           onChange={(e) => onChange({ ...row, instruction: e.target.value })}
           placeholder="z. B. 6 fM in Fadenring"
-          className={`${inputClass} mt-0`}
         />
       </div>
       {instructionError && (
@@ -52,19 +52,19 @@ export default function RowEditor(props: Props) {
       <div className="mt-2 flex flex-wrap items-end gap-2">
         <label className="text-xs text-stone-600 dark:text-stone-400">
           Maschen
-          <input
+          <Input
             type="number"
             min={0}
             inputMode="numeric"
             aria-label={`Reihe ${number} Maschenzahl`}
             value={row.stitchCount ?? ''}
             onChange={(e) => onChange({ ...row, stitchCount: toInt(e.target.value) })}
-            className={`${inputClass} mt-0 w-24`}
+            className="w-24"
           />
         </label>
         <label className="text-xs text-stone-600 dark:text-stone-400">
           Wiederholen
-          <input
+          <Input
             type="number"
             min={1}
             inputMode="numeric"
@@ -72,44 +72,30 @@ export default function RowEditor(props: Props) {
             value={row.repeat ?? ''}
             placeholder="1"
             onChange={(e) => onChange({ ...row, repeat: toInt(e.target.value) })}
-            className={`${inputClass} mt-0 w-24`}
+            className="w-24"
           />
         </label>
         <div className="ml-auto flex gap-1">
-          <button
-            type="button"
+          <IconButton
             aria-label={`Reihe ${number} nach oben`}
             disabled={isFirst}
             onClick={() => props.onMove(-1)}
-            className={iconBtn}
           >
-            ↑
-          </button>
-          <button
-            type="button"
+            <ArrowUp size={18} aria-hidden="true" />
+          </IconButton>
+          <IconButton
             aria-label={`Reihe ${number} nach unten`}
             disabled={isLast}
             onClick={() => props.onMove(1)}
-            className={iconBtn}
           >
-            ↓
-          </button>
-          <button
-            type="button"
-            aria-label={`Reihe ${number} duplizieren`}
-            onClick={props.onDuplicate}
-            className={iconBtn}
-          >
-            ⧉
-          </button>
-          <button
-            type="button"
-            aria-label={`Reihe ${number} löschen`}
-            onClick={props.onRemove}
-            className={iconBtn}
-          >
-            ×
-          </button>
+            <ArrowDown size={18} aria-hidden="true" />
+          </IconButton>
+          <IconButton aria-label={`Reihe ${number} duplizieren`} onClick={props.onDuplicate}>
+            <Copy size={18} aria-hidden="true" />
+          </IconButton>
+          <IconButton aria-label={`Reihe ${number} löschen`} onClick={props.onRemove}>
+            <X size={18} aria-hidden="true" />
+          </IconButton>
         </div>
       </div>
       {(repeatError || stitchError) && (

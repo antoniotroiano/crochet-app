@@ -1,5 +1,44 @@
 @import 'tailwindcss';
 
+/* Überschriften-Schrift, selbst gehostet (nur der lateinische Teil, deckt Umlaute ab). */
+@font-face {
+  font-family: 'Fraunces Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122;
+}
+
+@theme static {
+  /* Wärmere Flächen: leicht cremiger Grund statt kaltem Grau */
+  --color-paper: #faf6ef;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-pop: pop 150ms ease-out;
+  --animate-toast: toast-in 200ms ease-out;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+  }
+}
+
 @layer base {
   html {
     color-scheme: light dark;
@@ -11,7 +50,18 @@
     user-select: none;
   }
   body {
-    @apply bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100;
+    @apply bg-paper text-stone-900 dark:bg-stone-950 dark:text-stone-100;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+  }
+  /* Modale Dialoge: sanftes Einblenden */
+  dialog[open] {
+    animation: pop 150ms ease-out;
+  }
+  dialog[open]::backdrop {
+    animation: fade-in 150ms ease-out;
   }
   /* Sichtbarer Fokus für Tastatur und Screenreader-Nutzung */
   :focus-visible {
