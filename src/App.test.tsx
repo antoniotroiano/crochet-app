@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'firebase/auth'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -57,11 +57,30 @@ describe('Zugriffsschutz', () => {
     expect(screen.getByText('Lade …')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Anmelden' })).not.toBeInTheDocument()
   })
-  it('zeigt angemeldet die Seiten, Navigation und Abmelden', () => {
+  it('zeigt angemeldet die Seiten und Navigation; Abmelden liegt in den Einstellungen', () => {
     renderAt('/import', loggedIn)
     expect(screen.getByRole('heading', { name: 'Importieren' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Abmelden' })).not.toBeInTheDocument()
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Tab-Leiste' })).getByRole('link', {
+        name: 'Einstellungen',
+      }),
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Abmelden' }))
     expect(authApi.signOut).toHaveBeenCalledOnce()
+  })
+  it('hat eine Tab-Leiste (Handy) und eine obere Navigation (Desktop) mit denselben Zielen', () => {
+    renderAt('/', loggedIn)
+    for (const name of ['Hauptnavigation', 'Tab-Leiste']) {
+      const nav = within(screen.getByRole('navigation', { name }))
+      expect(nav.getByRole('link', { name: 'Anleitungen' })).toHaveAttribute('aria-current', 'page')
+      expect(nav.getByRole('link', { name: 'Import' })).toBeInTheDocument()
+      expect(nav.getByRole('link', { name: 'Einstellungen' })).toBeInTheDocument()
+    }
+  })
+  it('zeigt abgemeldet keine Navigation', () => {
+    renderAt('/login', loggedOut)
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   })
   it('leitet die Anmeldeseite angemeldet auf die Startseite', () => {
     renderAt('/login', loggedIn)

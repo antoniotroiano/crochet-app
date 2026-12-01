@@ -1,4 +1,6 @@
-import { btnPrimary } from '@/components/editor/styles'
+import { btnGhost, btnPrimary } from '@/components/editor/styles'
+import { signOut } from '@/firebase/auth'
+import { useAuth } from '@/hooks/useAuth'
 import { usePatterns } from '@/hooks/usePatterns'
 import { exportCollection } from '@/io/exportCollection'
 import { downloadTextFile } from '@/lib/download'
@@ -6,6 +8,7 @@ import ErrorNotice from '@/components/ui/ErrorNotice'
 import { useToast } from '@/components/ui/toast-context'
 
 export default function SettingsPage() {
+  const { user } = useAuth()
   const { patterns, loading, error } = usePatterns()
   const toast = useToast()
 
@@ -42,6 +45,15 @@ export default function SettingsPage() {
             Noch keine Anleitungen zum Exportieren.
           </p>
         )}
+      </div>
+      <div className="space-y-3 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4">
+        <h2 className="text-lg font-semibold">Konto</h2>
+        <p className="text-sm text-stone-600 dark:text-stone-400">
+          {user?.email ? `Angemeldet als ${user.email}.` : 'Du bist angemeldet.'}
+        </p>
+        <button type="button" onClick={() => void signOut()} className={btnGhost}>
+          Abmelden
+        </button>
       </div>
     </section>
   )

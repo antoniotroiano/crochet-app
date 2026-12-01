@@ -3,6 +3,12 @@
 @layer base {
   html {
     color-scheme: light dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Tippen auf Buttons soll keinen Text markieren (Long-Press) */
+  button {
+    -webkit-user-select: none;
+    user-select: none;
   }
   body {
     @apply bg-stone-50 text-stone-900 dark:bg-stone-950 dark:text-stone-100;

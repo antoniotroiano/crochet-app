@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { ArrowLeftIcon } from '@/components/ui/icons'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 import Loading from '@/components/ui/Loading'
@@ -57,6 +58,12 @@ function Screen({ children }: { children: React.ReactNode }) {
 
 function Counter({ pattern }: { pattern: Pattern }) {
   useWakeLock()
+  // Kein Pull-to-Refresh / Gummiband-Scrollen, solange man zählt.
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.add('overscroll-y-contain')
+    return () => root.classList.remove('overscroll-y-contain')
+  }, [])
   const online = useOnline()
   const { progress, setProgress, saving, error } = useProgressSync(pattern)
   const [history, setHistory] = useState<Progress[]>([])
@@ -116,9 +123,10 @@ function Counter({ pattern }: { pattern: Pattern }) {
         <div className="flex items-center justify-between gap-2">
           <Link
             to={`/pattern/${pattern.id}`}
-            className="inline-flex min-h-11 items-center text-sm text-rose-700 dark:text-rose-300"
+            aria-label="Beenden"
+            className="inline-flex size-11 items-center justify-center rounded-lg text-rose-700 dark:text-rose-300"
           >
-            ← Beenden
+            <ArrowLeftIcon width={22} height={22} />
           </Link>
           <p className="min-w-0 truncate text-sm font-medium">{pattern.title}</p>
           <button
@@ -251,7 +259,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
         </section>
       </main>
 
-      <footer className="sticky bottom-0 space-y-2 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-3">
+      <footer className="sticky bottom-0 space-y-2 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <button
           type="button"
           disabled={finished}

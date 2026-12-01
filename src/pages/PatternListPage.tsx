@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PatternCard, { STATUS_LABEL } from '@/components/PatternCard'
 import ErrorNotice from '@/components/ui/ErrorNotice'
+import { FilterIcon, PlusIcon } from '@/components/ui/icons'
 import Loading from '@/components/ui/Loading'
 import TagFilter from '@/components/TagFilter'
 import { progressStatusSchema, type ProgressStatus } from '@/domain/pattern'
@@ -16,6 +17,7 @@ const fieldClass =
 export default function PatternListPage() {
   const { patterns, loading, error } = usePatterns()
   const [params, setParams] = useSearchParams()
+  const [filtersOpen, setFiltersOpen] = useState(() => params.has('status') || params.has('tags'))
 
   const query = params.get('q') ?? ''
   const selectedTags = useMemo(
@@ -47,10 +49,11 @@ export default function PatternListPage() {
     () => sortPatterns(filterPatterns(patterns, query, selectedTags, status), sort),
     [patterns, query, selectedTags, status, sort],
   )
+  const activeFilters = selectedTags.length + (status ? 1 : 0)
   const hasFilter = query !== '' || selectedTags.length > 0 || status !== undefined
 
   return (
-    <section>
+    <section className="pb-20 sm:pb-0">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Meine Anleitungen</h1>
         <Link to="/new" className={`${buttonClass} hidden bg-rose-600 text-white sm:inline-flex`}>
@@ -83,40 +86,63 @@ export default function PatternListPage() {
 
       {patterns.length > 0 && (
         <>
-          <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+          <div className="mt-4 flex gap-2">
             <input
               type="search"
               aria-label="Anleitungen durchsuchen"
               placeholder="Suchen …"
               value={query}
               onChange={(e) => update({ q: e.target.value || undefined })}
-              className={fieldClass}
+              className={`${fieldClass} min-w-0 flex-1`}
             />
-            <select
-              aria-label="Status filtern"
-              value={status ?? ''}
-              onChange={(e) => update({ status: e.target.value || undefined })}
-              className={fieldClass}
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              aria-controls="list-filters"
+              onClick={() => setFiltersOpen((o) => !o)}
+              className={`${fieldClass} inline-flex shrink-0 items-center gap-2 font-medium sm:hidden`}
             >
-              <option value="">Alle Status</option>
-              {progressStatusSchema.options.map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABEL[s]}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Sortierung"
-              value={sort}
-              onChange={(e) => update({ sort: e.target.value === 'title' ? 'title' : undefined })}
-              className={fieldClass}
-            >
-              <option value="updated">Zuletzt geändert</option>
-              <option value="title">Titel</option>
-            </select>
+              <FilterIcon width={18} height={18} />
+              Filter
+              {activeFilters > 0 && (
+                <span
+                  aria-label={`${activeFilters} aktiv`}
+                  className="inline-flex size-5 items-center justify-center rounded-full bg-rose-600 text-xs text-white"
+                >
+                  {activeFilters}
+                </span>
+              )}
+            </button>
           </div>
-          <div className="mt-3">
-            <TagFilter tags={allTags} selected={selectedTags} onToggle={toggleTag} />
+          {/* Unter sm einklappbar, ab sm immer sichtbar. */}
+          <div id="list-filters" className={`${filtersOpen ? 'block' : 'hidden'} sm:block`}>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <select
+                aria-label="Status filtern"
+                value={status ?? ''}
+                onChange={(e) => update({ status: e.target.value || undefined })}
+                className={fieldClass}
+              >
+                <option value="">Alle Status</option>
+                {progressStatusSchema.options.map((s) => (
+                  <option key={s} value={s}>
+                    {STATUS_LABEL[s]}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Sortierung"
+                value={sort}
+                onChange={(e) => update({ sort: e.target.value === 'title' ? 'title' : undefined })}
+                className={fieldClass}
+              >
+                <option value="updated">Zuletzt geändert</option>
+                <option value="title">Titel</option>
+              </select>
+            </div>
+            <div className="mt-3">
+              <TagFilter tags={allTags} selected={selectedTags} onToggle={toggleTag} />
+            </div>
           </div>
 
           <p className="mt-3 text-sm text-stone-500 dark:text-stone-400" role="status">
@@ -152,9 +178,9 @@ export default function PatternListPage() {
       <Link
         to="/new"
         aria-label="Neue Anleitung"
-        className="fixed bottom-6 right-6 inline-flex size-14 items-center justify-center rounded-full bg-rose-600 text-3xl text-white shadow-lg sm:hidden"
+        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg sm:hidden"
       >
-        +
+        <PlusIcon width={28} height={28} />
       </Link>
     </section>
   )
