@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { useBlocker } from 'react-router-dom'
 import { moveItem, prepareForSave, validateDraft, type DraftErrors } from '@/domain/editor'
@@ -9,6 +9,7 @@ import {
   type Section,
 } from '@/domain/pattern'
 import { newId } from '@/lib/ids'
+import AbbreviationsInput from './AbbreviationsInput'
 import Field from './Field'
 import ListInput from './ListInput'
 import SectionEditor from './SectionEditor'
@@ -45,6 +46,7 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
   const dirty = JSON.stringify(draft) !== initialJson
 
   const blocker = useBlocker(dirty && !saving)
+  const formRef = useRef<HTMLFormElement>(null)
 
   // Neu laden/Tab schließen: Browser-Warnung bei ungespeicherten Änderungen.
   useEffect(() => {
@@ -57,12 +59,22 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
   const patch = (changes: Partial<PatternDraft>) => setDraft((d) => ({ ...d, ...changes }))
   const setSections = (sections: Section[]) => patch({ sections })
 
+  /** Scrollt zum ersten fehlerhaften Feld (Dokumentreihenfolge) und fokussiert es. */
+  function focusFirstError() {
+    const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (!field) return
+    field.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    field.focus({ preventScroll: true })
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     const found = validateDraft(draft)
-    setErrors(found)
+    // Fehler sofort rendern, damit `aria-invalid` gesetzt ist, bevor wir zum ersten Fehler springen.
+    flushSync(() => setErrors(found))
     if (Object.keys(found).length > 0) {
       setSaveError('Bitte korrigiere die markierten Felder.')
+      focusFirstError()
       return
     }
     setSaveError(null)
@@ -77,7 +89,7 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-4">
+    <form ref={formRef} onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-4">
       <Card className="space-y-3">
         <Field label="Titel" error={errors.title}>
           <Input
@@ -155,6 +167,10 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
           items={draft.materials}
           onChange={(materials) => patch({ materials })}
         />
+        <AbbreviationsInput
+          initial={initial.abbreviations}
+          onChange={(abbreviations) => patch({ abbreviations })}
+        />
       </Card>
 
       <h2 className="text-lg font-semibold">Abschnitte</h2>
@@ -191,12 +207,17 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
         </Field>
       </Card>
 
-      {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
-      <div className="flex gap-2">
-        <Button type="submit" variant="primary" disabled={saving}>
-          {saving ? 'Speichere …' : 'Speichern'}
-        </Button>
-        <Button onClick={onCancel}>Abbrechen</Button>
+      {/* Immer sichtbar; auf dem Handy über der Tab-Leiste (3,5 rem + Safe-Area). */}
+      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 space-y-2 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:bottom-0 dark:border-stone-700 dark:bg-stone-900/95">
+        {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
+        <div className="flex gap-2">
+          <Button type="submit" variant="primary" className="flex-1 sm:flex-none" disabled={saving}>
+            {saving ? 'Speichere …' : 'Speichern'}
+          </Button>
+          <Button className="flex-1 sm:flex-none" onClick={onCancel}>
+            Abbrechen
+          </Button>
+        </div>
       </div>
 
       <ConfirmDialog

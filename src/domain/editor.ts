@@ -40,6 +40,46 @@ export function emptyRow(index: number): Row {
   return { id: newId(), label: `R${index + 1}`, instruction: '' }
 }
 
+/** Eine Zeile des Abkürzungs-Editors; leere Schlüssel bleiben beim Tippen erhalten. */
+export interface AbbreviationRow {
+  id: string
+  key: string
+  value: string
+}
+
+export function abbreviationsToRows(
+  abbreviations: Record<string, string> | undefined,
+): AbbreviationRow[] {
+  return Object.entries(abbreviations ?? {}).map(([key, value]) => ({ id: newId(), key, value }))
+}
+
+/** Zeilen → Wörterbuch: getrimmt, ohne leere Schlüssel (bei doppelten gewinnt die letzte Zeile); leer → undefined. */
+export function rowsToAbbreviations(
+  rows: readonly { key: string; value: string }[],
+): Record<string, string> | undefined {
+  const result: Record<string, string> = {}
+  for (const { key, value } of rows) {
+    const k = key.trim()
+    if (k) result[k] = value.trim()
+  }
+  return Object.keys(result).length > 0 ? result : undefined
+}
+
+/** Positionen von Zeilen, die eine spätere Zeile mit demselben (getrimmten) Schlüssel überschreibt. */
+export function overriddenAbbreviationRows(rows: readonly { key: string }[]): Set<number> {
+  const lastIndex = new Map<string, number>()
+  rows.forEach(({ key }, i) => {
+    const k = key.trim()
+    if (k) lastIndex.set(k, i)
+  })
+  const overridden = new Set<number>()
+  rows.forEach(({ key }, i) => {
+    const k = key.trim()
+    if (k && lastIndex.get(k) !== i) overridden.add(i)
+  })
+  return overridden
+}
+
 const orUndefined = (s: string | undefined): string | undefined => s?.trim() || undefined
 
 /** Bringt den Entwurf in Speicherform: getrimmt, leere Felder → undefined, Tags normalisiert, Fortschritt bereinigt. */
@@ -61,6 +101,9 @@ export function prepareForSave(draft: PatternDraft): PatternDraft {
     notes: orUndefined(draft.notes),
     tags: normalizeTags(draft.tags),
     materials: draft.materials.map((m) => m.trim()).filter(Boolean),
+    abbreviations: rowsToAbbreviations(
+      Object.entries(draft.abbreviations ?? {}).map(([key, value]) => ({ key, value })),
+    ),
     sections,
   }
   return { ...base, progress: cleanProgress(base, draft.progress) }

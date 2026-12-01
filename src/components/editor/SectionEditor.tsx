@@ -41,6 +41,14 @@ export default function SectionEditor({
   }
 
   const [confirmRemove, setConfirmRemove] = useState(false)
+  /** Zuletzt angelegte Reihe: ihre Anweisung bekommt beim Anzeigen den Fokus. */
+  const [focusRowId, setFocusRowId] = useState<string | null>(null)
+
+  function addRowAt(position: number) {
+    const created = emptyRow(position)
+    setFocusRowId(created.id)
+    setRows(insertAfter(rows, position - 1, created))
+  }
 
   function remove() {
     if (rows.length > 0) setConfirmRemove(true)
@@ -114,6 +122,8 @@ export default function SectionEditor({
               isLast={ri === rows.length - 1}
               errors={errors}
               errorPrefix={`sections.${index}.rows.${ri}`}
+              autoFocus={row.id === focusRowId}
+              onEnter={() => addRowAt(ri + 1)}
               onChange={(r) => setRows(rows.map((x, j) => (j === ri ? r : x)))}
               onMove={(d) => setRows(moveItem(rows, ri, d))}
               onDuplicate={() => setRows(insertAfter(rows, ri, duplicateRow(row)))}
@@ -123,7 +133,7 @@ export default function SectionEditor({
         </ol>
       )}
 
-      <Button onClick={() => setRows([...rows, emptyRow(rows.length)])}>
+      <Button onClick={() => addRowAt(rows.length)}>
         <Plus size={18} aria-hidden="true" />
         Reihe hinzufügen
       </Button>

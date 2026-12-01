@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  abbreviationsToRows,
   draftFromPattern,
+  overriddenAbbreviationRows,
   duplicateRow,
   insertAfter,
   moveItem,
   prepareForSave,
+  rowsToAbbreviations,
   validateDraft,
 } from './editor'
 import { createEmptyPattern, emptyProgress, type Pattern, type PatternDraft } from './pattern'
@@ -126,5 +129,47 @@ describe('draftFromPattern', () => {
     expect(draft).not.toHaveProperty('id')
     expect(draft).not.toHaveProperty('createdAt')
     expect(draft.title).toBe('Wal')
+  })
+})
+
+describe('Abkürzungen', () => {
+  it('Wörterbuch → Zeilen → Wörterbuch bleibt gleich', () => {
+    const rows = abbreviationsToRows({ fM: 'feste Masche', zun: 'Zunahme' })
+    expect(rows.map(({ key, value }) => [key, value])).toEqual([
+      ['fM', 'feste Masche'],
+      ['zun', 'Zunahme'],
+    ])
+    expect(new Set(rows.map((r) => r.id)).size).toBe(2)
+    expect(rowsToAbbreviations(rows)).toEqual({ fM: 'feste Masche', zun: 'Zunahme' })
+  })
+  it('trimmt, überspringt leere Schlüssel und liefert bei nichts undefined', () => {
+    expect(
+      rowsToAbbreviations([
+        { key: ' fM ', value: ' feste Masche ' },
+        { key: ' ', value: 'x' },
+      ]),
+    ).toEqual({
+      fM: 'feste Masche',
+    })
+    expect(rowsToAbbreviations([{ key: '', value: '' }])).toBeUndefined()
+    expect(rowsToAbbreviations([])).toBeUndefined()
+  })
+  it('markiert überschriebene Zeilen; bei Doppelten gewinnt die letzte', () => {
+    const rows = [
+      { key: 'fM', value: 'a' },
+      { key: ' fM', value: 'b' },
+      { key: 'Lm', value: 'c' },
+    ]
+    expect([...overriddenAbbreviationRows(rows)]).toEqual([0])
+    expect(rowsToAbbreviations(rows)).toEqual({ fM: 'b', Lm: 'c' })
+  })
+  it('prepareForSave bereinigt Abkürzungen und lässt leere weg', () => {
+    const d = draftWith([{ id: 'r1' }])
+    expect(
+      prepareForSave({ ...d, abbreviations: { ' fM ': ' feste Masche ', '': 'x' } }).abbreviations,
+    ).toEqual({
+      fM: 'feste Masche',
+    })
+    expect(prepareForSave({ ...d, abbreviations: { '': 'x' } }).abbreviations).toBeUndefined()
   })
 })

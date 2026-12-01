@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import ImageGallery from '@/components/ImageGallery'
 import ErrorNotice from '@/components/ui/ErrorNotice'
+import { useToast } from '@/components/ui/toast-context'
 import Loading from '@/components/ui/Loading'
 import PatternForm from '@/components/editor/PatternForm'
 import { draftFromPattern } from '@/domain/editor'
@@ -34,6 +35,7 @@ function NewPattern() {
   const navigate = useNavigate()
   const existingTags = useExistingTags()
   const location = useLocation()
+  const toast = useToast()
   // Vom Import übergebener Entwurf („Im Editor öffnen“), sonst leer.
   const [initial] = useState(() => {
     const state = location.state as { draft?: unknown } | null
@@ -45,12 +47,17 @@ function NewPattern() {
     if (!user) throw new Error('Nicht angemeldet.')
     const { id, committed } = createPattern(user.uid, draft)
     await awaitIfOnline(committed)
-    navigate(`/pattern/${id}`, { replace: true })
+    // Fotos gehen erst mit einer Anleitungs-ID: direkt in den Bearbeiten-Modus, dort ist die Galerie.
+    toast.success('Gespeichert. Hier kannst du jetzt Fotos hinzufügen.')
+    navigate(`/pattern/${id}/edit`, { replace: true })
   }
 
   return (
     <section>
-      <h1 className="mb-4 text-2xl font-bold">Neue Anleitung</h1>
+      <h1 className="text-2xl font-bold">Neue Anleitung</h1>
+      <p className="mb-4 mt-1 text-sm text-stone-500 dark:text-stone-400">
+        Fotos kannst du nach dem ersten Speichern hinzufügen.
+      </p>
       <PatternForm
         initial={initial}
         existingTags={existingTags}
