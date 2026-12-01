@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Profil: users/{uid}
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+
+    // Anleitungen: users/{uid}/patterns/{patternId}
+    match /users/{uid}/patterns/{patternId} {
+      function validPattern() {
+        let d = request.resource.data;
+        return d.ownerId == uid
+          && d.title is string && d.title.size() > 0 && d.title.size() < 200
+          && d.tags is list
+          && d.materials is list
+          && d.sections is list
+          && d.progress is map
+          && d.updatedAt == request.time;
+      }
+
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && validPattern() && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid) && validPattern() && request.resource.data.createdAt == resource.data.createdAt;
+
+      // Bilder: users/{uid}/patterns/{patternId}/images/{imageId} (Größenlimit kommt in P11)
+      match /images/{imageId} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+  }
+}

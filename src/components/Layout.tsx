@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { signOut } from '@/firebase/auth'
 import { useAuth } from '@/hooks/useAuth'
+import { useOnline } from '@/hooks/useOnline'
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
@@ -9,6 +10,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 
 export default function Layout() {
   const { user } = useAuth()
+  const online = useOnline()
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900">
       <header className="border-b border-stone-200 bg-white">
@@ -38,6 +40,11 @@ export default function Layout() {
           )}
         </div>
       </header>
+      {!online && (
+        <p role="status" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">
+          Offline – Änderungen werden synchronisiert, sobald wieder Netz da ist.
+        </p>
+      )}
       <main className="mx-auto max-w-3xl px-4 py-6">
         <Outlet />
       </main>

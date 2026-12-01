@@ -31,6 +31,15 @@ function renderAt(path: string, auth: AuthState) {
   )
 }
 
+vi.mock('@/firebase/patternsRepo', () => ({
+  subscribePatterns: (_uid: string, onNext: (p: unknown[]) => void) => {
+    onNext([])
+    return () => {}
+  },
+  createPattern: vi.fn(),
+  deletePattern: vi.fn(),
+}))
+
 beforeEach(() => vi.clearAllMocks())
 
 describe('Zugriffsschutz', () => {

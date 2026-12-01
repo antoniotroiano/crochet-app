@@ -1,0 +1,167 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { emptyProgress, type PatternDraft } from '@/domain/pattern'
+
+const m = vi.hoisted(() => ({
+  setDoc: vi.fn(),
+  updateDoc: vi.fn(),
+  deleteDoc: vi.fn(),
+  getDocs: vi.fn(),
+  batchDelete: vi.fn(),
+  batchCommit: vi.fn(),
+  onSnapshot: vi.fn(),
+}))
+
+vi.mock('firebase/firestore', async (orig) => {
+  const actual = await orig<typeof import('firebase/firestore')>()
+  return {
+    ...actual,
+    collection: (_db: unknown, ...path: string[]) => ({ kind: 'col', path: path.join('/') }),
+    doc: (parent: { path?: string } | unknown, ...rest: string[]) => {
+      const base = (parent as { path?: string }).path
+      const path =
+        rest.length > 0 ? [...(base ? [base] : []), ...rest].join('/') : `${base}/auto123`
+      return { kind: 'doc', path, id: path.split('/').pop() }
+    },
+    query: (col: unknown) => col,
+    orderBy: () => ({}),
+    setDoc: m.setDoc,
+    updateDoc: m.updateDoc,
+    deleteDoc: m.deleteDoc,
+    getDocs: m.getDocs,
+    onSnapshot: m.onSnapshot,
+    writeBatch: () => ({ delete: m.batchDelete, commit: m.batchCommit }),
+  }
+})
+vi.mock('./app', () => ({ getDb: () => ({}) }))
+
+import {
+  createPattern,
+  deletePattern,
+  firestoreErrorMessage,
+  subscribePattern,
+  subscribePatterns,
+  updatePattern,
+  updateProgress,
+} from './patternsRepo'
+
+const draft: PatternDraft = {
+  title: ' Wal ',
+  tags: [],
+  materials: [],
+  sections: [],
+  source: 'manual',
+  progress: emptyProgress(),
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  m.setDoc.mockResolvedValue(undefined)
+  m.updateDoc.mockResolvedValue(undefined)
+  m.deleteDoc.mockResolvedValue(undefined)
+  m.batchCommit.mockResolvedValue(undefined)
+})
+
+describe('createPattern', () => {
+  it('gibt die ID sofort zurück und schreibt unter users/{uid}/patterns', async () => {
+    const { id, committed } = createPattern('u1', draft)
+    expect(id).toBe('auto123')
+    await committed
+    const [ref, data] = m.setDoc.mock.calls[0]
+    expect(ref.path).toBe('users/u1/patterns/auto123')
+    expect(data).toMatchObject({ title: 'Wal', ownerId: 'u1' })
+  })
+  it('wirft bei ungültigem Entwurf, ohne zu schreiben', () => {
+    expect(() => createPattern('u1', { ...draft, title: '  ' })).toThrow()
+    expect(m.setDoc).not.toHaveBeenCalled()
+  })
+})
+
+describe('updatePattern / updateProgress', () => {
+  it('updatePattern setzt updatedAt', async () => {
+    await updatePattern('u1', 'p1', { title: 'Neu' })
+    const [ref, data] = m.updateDoc.mock.calls[0]
+    expect(ref.path).toBe('users/u1/patterns/p1')
+    expect(data.title).toBe('Neu')
+    expect(data.updatedAt).toBeDefined()
+  })
+  it('updateProgress schreibt nur progress und updatedAt, ohne undefined', async () => {
+    await updateProgress('u1', 'p1', { ...emptyProgress(), rowId: undefined, freeCounter: 3 })
+    const [, data] = m.updateDoc.mock.calls[0]
+    expect(Object.keys(data).sort()).toEqual(['progress', 'updatedAt'])
+    expect(data.progress).not.toHaveProperty('rowId')
+    expect(data.progress.freeCounter).toBe(3)
+  })
+})
+
+describe('deletePattern', () => {
+  it('löscht zuerst die Bilder, dann die Anleitung', async () => {
+    const ref1 = { path: 'img1' }
+    m.getDocs.mockResolvedValue({ empty: false, docs: [{ ref: ref1 }] })
+    await deletePattern('u1', 'p1')
+    expect(m.batchDelete).toHaveBeenCalledWith(ref1)
+    expect(m.batchCommit).toHaveBeenCalled()
+    expect(m.deleteDoc.mock.calls[0][0].path).toBe('users/u1/patterns/p1')
+  })
+  it('löscht die Anleitung auch ohne Bilder oder wenn das Laden der Bilder scheitert', async () => {
+    m.getDocs.mockResolvedValue({ empty: true, docs: [] })
+    await deletePattern('u1', 'p1')
+    expect(m.batchCommit).not.toHaveBeenCalled()
+    expect(m.deleteDoc).toHaveBeenCalledTimes(1)
+    m.getDocs.mockRejectedValue(new Error('offline'))
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await deletePattern('u1', 'p2')
+    expect(m.deleteDoc).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Abos', () => {
+  const stored = {
+    ...draft,
+    title: 'Wal',
+    ownerId: 'u1',
+    createdAt: { toMillis: () => 1 },
+    updatedAt: { toMillis: () => 2 },
+  }
+  const docSnap = (id: string, data: unknown) => ({ id, data: () => data })
+
+  it('subscribePatterns überspringt ungültige Dokumente und loggt sie', () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    m.onSnapshot.mockImplementation((_q, next) => {
+      next({ docs: [docSnap('a', stored), docSnap('b', { title: 5 })] })
+      return () => {}
+    })
+    const onNext = vi.fn()
+    subscribePatterns('u1', onNext, vi.fn())
+    expect(onNext).toHaveBeenCalledOnce()
+    expect(onNext.mock.calls[0][0].map((p: { id: string }) => p.id)).toEqual(['a'])
+    expect(err).toHaveBeenCalledOnce()
+  })
+  it('subscribePatterns meldet Fehler auf Deutsch', () => {
+    m.onSnapshot.mockImplementation((_q, _next, error) => {
+      error({ code: 'permission-denied' })
+      return () => {}
+    })
+    const onError = vi.fn()
+    subscribePatterns('u1', vi.fn(), onError)
+    expect(onError.mock.calls[0][0]).toMatch(/Keine Berechtigung/)
+  })
+  it('subscribePattern: nicht vorhanden → null, vorhanden → Pattern', () => {
+    const onNext = vi.fn()
+    m.onSnapshot.mockImplementation((_ref, next) => {
+      next({ exists: () => false })
+      next({ exists: () => true, id: 'a', data: () => stored })
+      return () => {}
+    })
+    subscribePattern('u1', 'a', onNext, vi.fn())
+    expect(onNext.mock.calls[0][0]).toBeNull()
+    expect(onNext.mock.calls[1][0]).toMatchObject({ id: 'a', title: 'Wal' })
+  })
+})
+
+describe('firestoreErrorMessage', () => {
+  it('übersetzt bekannte Codes', () => {
+    expect(firestoreErrorMessage({ code: 'unavailable' })).toMatch(/Verbindung/)
+    expect(firestoreErrorMessage({ code: 'xyz' })).toMatch(/xyz/)
+    expect(firestoreErrorMessage(null)).toMatch(/Fehler/)
+  })
+})
