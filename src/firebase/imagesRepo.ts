@@ -1,0 +1,123 @@
+import {
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  writeBatch,
+  type Unsubscribe,
+} from 'firebase/firestore'
+import { MAX_IMAGES_PER_PATTERN, imageSizeProblem, type PatternImage } from '@/domain/image'
+import { newId } from '@/lib/ids'
+import type { CompressedImage } from '@/lib/imageCompress'
+import { getDb } from './app'
+import { toMillis, toUpdateData } from './patternConverter'
+import { firestoreErrorMessage } from './patternsRepo'
+
+const imagesCol = (uid: string, patternId: string) =>
+  collection(getDb(), 'users', uid, 'patterns', patternId, 'images')
+const imageDoc = (uid: string, patternId: string, imageId: string) =>
+  doc(getDb(), 'users', uid, 'patterns', patternId, 'images', imageId)
+const patternDoc = (uid: string, patternId: string) =>
+  doc(getDb(), 'users', uid, 'patterns', patternId)
+
+/**
+ * Speichert ein Foto. Wirft synchron, wenn es zu groß ist oder schon 10 Fotos existieren.
+ * Hat die Anleitung noch kein Titelbild, wird dieses Foto automatisch eins (atomar im selben Schritt).
+ * `committed` erst nach Server-Bestätigung (offline später) – siehe `awaitIfOnline`.
+ */
+export function addImage(
+  uid: string,
+  patternId: string,
+  image: CompressedImage,
+  context: { imageCount: number; hasCover: boolean },
+): { id: string; committed: Promise<void> } {
+  if (context.imageCount >= MAX_IMAGES_PER_PATTERN) {
+    throw new Error(`Mehr als ${MAX_IMAGES_PER_PATTERN} Fotos pro Anleitung sind nicht möglich.`)
+  }
+  const problem = imageSizeProblem(image.data, image.thumb)
+  if (problem) throw new Error(problem)
+  const id = newId()
+  const batch = writeBatch(getDb())
+  batch.set(imageDoc(uid, patternId, id), {
+    data: image.data,
+    thumb: image.thumb,
+    width: image.width,
+    height: image.height,
+    createdAt: serverTimestamp(),
+  })
+  if (!context.hasCover) {
+    batch.update(
+      patternDoc(uid, patternId),
+      toUpdateData({ coverImageId: id, coverThumb: image.thumb }),
+    )
+  }
+  return { id, committed: batch.commit() }
+}
+
+/** Löscht ein Foto; war es das Titelbild, wird das Titelbild der Anleitung mit entfernt. */
+export function deleteImage(
+  uid: string,
+  patternId: string,
+  imageId: string,
+  wasCover: boolean,
+): Promise<void> {
+  const batch = writeBatch(getDb())
+  batch.delete(imageDoc(uid, patternId, imageId))
+  if (wasCover) {
+    batch.update(
+      patternDoc(uid, patternId),
+      toUpdateData({ coverImageId: undefined, coverThumb: undefined }),
+    )
+  }
+  return batch.commit()
+}
+
+/** Setzt das Titelbild (speichert `coverImageId` und das kleine `coverThumb` für die Liste). */
+export function setCoverImage(
+  uid: string,
+  patternId: string,
+  image: Pick<PatternImage, 'id' | 'thumb'>,
+): Promise<void> {
+  const batch = writeBatch(getDb())
+  batch.update(
+    patternDoc(uid, patternId),
+    toUpdateData({ coverImageId: image.id, coverThumb: image.thumb }),
+  )
+  return batch.commit()
+}
+
+/** Echtzeit-Liste der Fotos einer Anleitung, älteste zuerst. */
+export function subscribeImages(
+  uid: string,
+  patternId: string,
+  onNext: (images: PatternImage[]) => void,
+  onError: (message: string) => void,
+): Unsubscribe {
+  const q = query(imagesCol(uid, patternId), orderBy('createdAt', 'asc'))
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const images: PatternImage[] = []
+      for (const d of snapshot.docs) {
+        const x = d.data({ serverTimestamps: 'estimate' })
+        if (typeof x.data !== 'string' || typeof x.thumb !== 'string') {
+          console.error(`Ungültiges Foto ${d.id} übersprungen`)
+          continue
+        }
+        images.push({
+          id: d.id,
+          data: x.data,
+          thumb: x.thumb,
+          width: typeof x.width === 'number' ? x.width : 0,
+          height: typeof x.height === 'number' ? x.height : 0,
+          caption: typeof x.caption === 'string' ? x.caption : undefined,
+          createdAt: toMillis(x.createdAt),
+        })
+      }
+      onNext(images)
+    },
+    (error) => onError(firestoreErrorMessage(error)),
+  )
+}

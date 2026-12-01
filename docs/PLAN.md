@@ -165,7 +165,7 @@ etwas Lauffähiges und Getestetes steht.
 - [x] **P8** Detailansicht
 - [x] **P9** Editor (anlegen/bearbeiten/löschen)
 - [x] **P10** Import- und Export-Oberfläche
-- [ ] **P11** Fotos
+- [x] **P11** Fotos
 - [ ] **P12** Häkelmodus mit Reihenzähler
 - [ ] **P13** PWA und Feinschliff
 
@@ -505,6 +505,15 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - Detailansicht: „Exportieren“ ist jetzt ein Menü (JSON/Markdown), Dateiname aus dem Titel (Umlaute ersetzt). Einstellungen: „Alle Anleitungen exportieren“. Die Sammlung enthält keinen Fortschritt und keine Fotos.
   - Der aus dem Editor-Import kommende Entwurf zählt dort nicht als „ungespeichert“ (keine Verlassen-Warnung).
   - Geprüft: Lint, tsc, 147 Tests, Build. Nicht im Browser ausprobiert (echter Datei-Dialog, Drag & Drop, Clipboard, Download). Nicht committet.
+- **2026-12-01 · P11 umgesetzt. Manuell offen: Regeln deployen und Foto-Abnahme (Handy → Laptop).**
+  - **Regeln müssen erneut deployt werden:** `npx firebase-tools deploy --only firestore:rules` (neue Bildregeln und `coverThumb`-Grenze). Emulator-Tests (`npm run test:rules`) laufen: 10 grün.
+  - Neu: `domain/image.ts` (Grenzen, `scaleToFit`, `imageSizeProblem`), `lib/imageCompress.ts` (`compressImage`, `encodeWithin`), `firebase/imagesRepo.ts` (`addImage`, `deleteImage`, `setCoverImage`, `subscribeImages`), `hooks/usePatternImages`, `components/ImageGallery` (inkl. Vollbild). Pattern-Schema um `coverThumb` erweitert.
+  - Bilder liegen als **Data-URL** (`data:image/webp;base64,…`) in `data`/`thumb`, damit das Bildformat flexibel ist: Safari kann WebP oft nicht erzeugen, dann wird JPEG genommen. Qualität 0,8, bei > 300 KB schrittweise niedriger, dann kleinere Maße. Vorschau 320 px, höchstens 20 KB Binärdaten (< 30.000 Zeichen).
+  - Regeln für Bilder: `data` < 900.000 Zeichen und `data + thumb` < 900.000, `thumb` < 30.000, `width`/`height` ganze Zahlen, `createdAt == request.time`, Bilddaten nach dem Anlegen unveränderlich. Höchstens 10 Fotos wird nur in der UI/im Repo geprüft (Regeln können nicht zählen).
+  - Zusatz gegenüber dem Plan: Das **erste Foto wird automatisch Titelbild** (atomar im selben Batch); beim Löschen des Titelbildes wird `coverImageId`/`coverThumb` mit entfernt.
+  - Galerie: Detailansicht (nur ansehen, Vollbild mit Pfeilen/Esc), Editor (hochladen auch mehrere, „Als Titelbild“, Löschen mit Bestätigung; nur beim Bearbeiten, nicht bei „Neu“, weil die ID erst nach dem Speichern feststeht). Foto-Änderungen gelten sofort, nicht erst mit „Speichern“. Der Editor überschreibt beim Speichern das Titelbild nicht mit dem Stand vom Öffnen.
+  - Bekannter Kompromiss: Der Client kann Firestore-Felder nicht einzeln laden. Die Galerie lädt daher pro Anleitung alle Foto-Dokumente samt Hauptbild (bis ca. 4 MB bei 10 Fotos; danach im Cache). Die Liste lädt nur `coverThumb`.
+  - Geprüft: Lint, tsc, 171 Tests, Build, Regeltests; echte Komprimierung im Browser (synthetisches 4000×3000-Foto, 3,7 MB → 404.000 Zeichen WebP, Vorschau 26.600 Zeichen, 0,4 s). Nicht geprüft: Upload mit echtem Handyfoto, Sync auf zweites Gerät, Safari/iOS (JPEG-Rückfall). Nicht committet.
 
 ## 9. Allgemeine Regeln für die Umsetzung
 - Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.

@@ -33,6 +33,15 @@ const pattern = (uid: string, over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
+const image = (over: Record<string, unknown> = {}) => ({
+  data: 'data:image/webp;base64,AAAA',
+  thumb: 'data:image/webp;base64,BB',
+  width: 1280,
+  height: 960,
+  createdAt: serverTimestamp(),
+  ...over,
+})
+
 beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-crochet',
@@ -110,8 +119,42 @@ describe('Profil und Bilder', () => {
     await assertFails(setDoc(doc(bob(), 'users/alice'), { displayName: 'x' }))
   })
   it('Bilder nur für die Besitzerin', async () => {
-    await assertSucceeds(setDoc(doc(alice(), 'users/alice/patterns/p1/images/i1'), { data: 'abc' }))
+    await assertSucceeds(setDoc(doc(alice(), 'users/alice/patterns/p1/images/i1'), image()))
+    await assertSucceeds(getDoc(doc(alice(), 'users/alice/patterns/p1/images/i1')))
     await assertFails(getDoc(doc(bob(), 'users/alice/patterns/p1/images/i1')))
+    await assertFails(setDoc(doc(bob(), 'users/alice/patterns/p1/images/i2'), image()))
+    await assertSucceeds(deleteDoc(doc(alice(), 'users/alice/patterns/p1/images/i1')))
+  })
+  it('Bildgrenzen: Hauptbild, Vorschau, Pflichtfelder', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1/images/i1')
+    await assertSucceeds(setDoc(ref, image({ data: 'a'.repeat(600_000) })))
+    await assertFails(setDoc(ref, image({ data: 'a'.repeat(900_000) })))
+    await assertFails(setDoc(ref, image({ data: 'a'.repeat(890_000), thumb: 'b'.repeat(20_000) })))
+    await assertFails(setDoc(ref, image({ thumb: 'b'.repeat(30_000) })))
+    await assertFails(setDoc(ref, image({ data: 5 })))
+    await assertFails(setDoc(ref, image({ width: 'breit' })))
+    await assertFails(setDoc(ref, image({ caption: 'c'.repeat(200) })))
+    await assertFails(setDoc(ref, image({ createdAt: new Date(0) })))
+    const ohneThumb: Record<string, unknown> = image()
+    delete ohneThumb.thumb
+    await assertFails(setDoc(ref, ohneThumb))
+  })
+  it('Bilddaten sind nach dem Anlegen unveränderlich', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1/images/i1')
+    await setDoc(ref, image())
+    await assertFails(setDoc(ref, image({ data: 'anderes-bild' })))
+    await assertSucceeds(updateDoc(ref, { caption: 'Fertig!' }))
+  })
+  it('coverThumb ist auf 30 KB begrenzt', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1')
+    await assertSucceeds(setDoc(ref, pattern('alice', { coverThumb: 'x'.repeat(29_000) })))
+    await assertSucceeds(
+      updateDoc(ref, { coverThumb: 'y'.repeat(100), updatedAt: serverTimestamp() }),
+    )
+    await assertFails(
+      updateDoc(ref, { coverThumb: 'x'.repeat(30_000), updatedAt: serverTimestamp() }),
+    )
+    await assertFails(updateDoc(ref, { coverThumb: 5, updatedAt: serverTimestamp() }))
   })
   it('alles andere ist gesperrt', async () => {
     await assertFails(getDoc(doc(alice(), 'irgendwas/x')))

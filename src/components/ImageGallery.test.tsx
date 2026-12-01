@@ -1,0 +1,125 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { User } from 'firebase/auth'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PatternImage } from '@/domain/image'
+import { AuthContext } from '@/hooks/useAuth'
+import { addImage, deleteImage, setCoverImage } from '@/firebase/imagesRepo'
+import { compressImage } from '@/lib/imageCompress'
+import ImageGallery from './ImageGallery'
+
+let images: PatternImage[] = []
+vi.mock('@/hooks/usePatternImages', () => ({
+  usePatternImages: () => ({ images, loading: false, error: null }),
+}))
+vi.mock('@/firebase/imagesRepo', () => ({
+  addImage: vi.fn(() => ({ id: 'neu', committed: Promise.resolve() })),
+  deleteImage: vi.fn(() => Promise.resolve()),
+  setCoverImage: vi.fn(() => Promise.resolve()),
+}))
+vi.mock('@/lib/imageCompress', () => ({
+  compressImage: vi.fn(() =>
+    Promise.resolve({
+      data: 'data:image/webp;base64,AA',
+      thumb: 'data:image/webp;base64,B',
+      width: 4,
+      height: 3,
+    }),
+  ),
+}))
+
+const auth = { user: { uid: 'u1' } as User, loading: false, error: null }
+const img = (id: string): PatternImage => ({
+  id,
+  data: `data:full-${id}`,
+  thumb: `data:thumb-${id}`,
+  width: 1,
+  height: 1,
+  createdAt: 1,
+})
+
+function renderGallery(props: Partial<React.ComponentProps<typeof ImageGallery>> = {}) {
+  render(
+    <AuthContext.Provider value={auth}>
+      <ImageGallery patternId="p1" {...props} />
+    </AuthContext.Provider>,
+  )
+}
+const file = (name = 'a.jpg') => new File(['x'], name, { type: 'image/jpeg' })
+const pick = (files: File[]) =>
+  fireEvent.change(screen.getByLabelText('Fotos auswählen'), { target: { files } })
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  images = []
+})
+
+describe('ImageGallery', () => {
+  it('zeigt in der Ansicht ohne Fotos nichts', () => {
+    renderGallery()
+    expect(screen.queryByRole('region', { name: 'Fotos' })).not.toBeInTheDocument()
+  })
+
+  it('zeigt Vorschaubilder, Titelbild-Marke und öffnet/schließt die Vollbildansicht', () => {
+    images = [img('a'), img('b')]
+    renderGallery({ coverImageId: 'b' })
+    expect(screen.getByText('2 von 10')).toBeInTheDocument()
+    expect(screen.getByText('Titelbild')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /löschen/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 1 vergrößern' }))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.querySelector('img')).toHaveAttribute('src', 'data:full-a')
+    fireEvent.click(screen.getByRole('button', { name: 'Nächstes Foto' }))
+    expect(screen.getByRole('dialog').querySelector('img')).toHaveAttribute('src', 'data:full-b')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('lädt ein Foto hoch: komprimieren, speichern, Kontext (Anzahl, Titelbild) übergeben', async () => {
+    images = [img('a')]
+    renderGallery({ editable: true, coverImageId: 'a' })
+    pick([file()])
+    await waitFor(() => expect(addImage).toHaveBeenCalledOnce())
+    expect(compressImage).toHaveBeenCalledOnce()
+    expect(addImage).toHaveBeenCalledWith('u1', 'p1', expect.objectContaining({ width: 4 }), {
+      imageCount: 1,
+      hasCover: true,
+    })
+  })
+
+  it('meldet Fehler beim Komprimieren', async () => {
+    vi.mocked(compressImage).mockRejectedValueOnce(new Error('Das ist keine Bilddatei.'))
+    renderGallery({ editable: true })
+    pick([file('x.txt')])
+    expect(await screen.findByRole('alert')).toHaveTextContent('keine Bilddatei')
+    expect(addImage).not.toHaveBeenCalled()
+  })
+
+  it('sperrt das Hochladen bei 10 Fotos', () => {
+    images = Array.from({ length: 10 }, (_, i) => img(`i${i}`))
+    renderGallery({ editable: true })
+    expect(screen.getByLabelText('Fotos auswählen')).toBeDisabled()
+    expect(screen.getByText(/Mehr als 10 Fotos/)).toBeInTheDocument()
+  })
+
+  it('stoppt mitten im Stapel an der Grenze', async () => {
+    images = Array.from({ length: 9 }, (_, i) => img(`i${i}`))
+    renderGallery({ editable: true, coverImageId: 'i0' })
+    pick([file('1.jpg'), file('2.jpg')])
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('höchstens 10'))
+    expect(addImage).toHaveBeenCalledOnce()
+  })
+
+  it('setzt das Titelbild und löscht nach Bestätigung (Titelbild-Flag wird übergeben)', async () => {
+    images = [img('a'), img('b')]
+    renderGallery({ editable: true, coverImageId: 'a' })
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 2 als Titelbild setzen' }))
+    await waitFor(() => expect(setCoverImage).toHaveBeenCalledWith('u1', 'p1', images[1]))
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 1 löschen' }))
+    expect(deleteImage).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 1 löschen' }))
+    await waitFor(() => expect(deleteImage).toHaveBeenCalledWith('u1', 'p1', 'a', true))
+    confirm.mockRestore()
+  })
+})

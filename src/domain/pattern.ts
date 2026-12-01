@@ -51,6 +51,7 @@ export const patternSchema = z.object({
   sections: z.array(sectionSchema),
   notes: z.string().optional(), // Markdown
   coverImageId: z.string().optional(),
+  coverThumb: z.string().optional(), // kleines Base64-Vorschaubild des Titelbildes (für die Liste)
   source: z.enum(['manual', 'import']),
   progress: progressSchema,
   createdAt: z.number(),

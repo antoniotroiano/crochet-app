@@ -21,6 +21,7 @@ service cloud.firestore {
           && d.materials is list
           && d.sections is list
           && d.progress is map
+          && (!('coverThumb' in d) || (d.coverThumb is string && d.coverThumb.size() < 30000))
           && d.updatedAt == request.time;
       }
 
@@ -28,9 +29,25 @@ service cloud.firestore {
       allow create: if isOwner(uid) && validPattern() && request.resource.data.createdAt == request.time;
       allow update: if isOwner(uid) && validPattern() && request.resource.data.createdAt == resource.data.createdAt;
 
-      // Bilder: users/{uid}/patterns/{patternId}/images/{imageId} (Größenlimit kommt in P11)
+      // Bilder (Base64): users/{uid}/patterns/{patternId}/images/{imageId}
+      // Grenzen müssen zu src/domain/image.ts passen (Dokument < 1 MiB, wir bleiben unter 930 KB).
       match /images/{imageId} {
-        allow read, write: if isOwner(uid);
+        function validImageShape() {
+          let d = request.resource.data;
+          return d.data is string && d.thumb is string
+            && d.data.size() < 900000
+            && d.data.size() + d.thumb.size() < 900000
+            && d.thumb.size() < 30000
+            && d.width is int && d.height is int
+            && (!('caption' in d) || (d.caption is string && d.caption.size() < 200));
+        }
+
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validImageShape() && request.resource.data.createdAt == request.time;
+        // Bilddaten sind unveränderlich; nur Untertitel dürfen sich ändern.
+        allow update: if isOwner(uid) && validImageShape()
+          && request.resource.data.data == resource.data.data
+          && request.resource.data.createdAt == resource.data.createdAt;
       }
     }
   }

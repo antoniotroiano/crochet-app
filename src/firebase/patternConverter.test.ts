@@ -86,7 +86,7 @@ describe('fromFirestore', () => {
     ownerId: 'u1',
     createdAt: Timestamp.fromMillis(1000),
     updatedAt: Timestamp.fromMillis(2000),
-    coverThumb: 'ignoriert',
+    unbekanntesFeld: 'ignoriert',
   }
   it('liest ein gültiges Dokument (id aus Dokument-ID, Zeitstempel in ms)', () => {
     const r = fromFirestore('abc', stored)
@@ -99,7 +99,7 @@ describe('fromFirestore', () => {
         createdAt: 1000,
         updatedAt: 2000,
       })
-      expect(r.value).not.toHaveProperty('coverThumb')
+      expect(r.value).not.toHaveProperty('unbekanntesFeld')
     }
   })
   it('meldet ungültige Dokumente mit Pfad statt zu werfen', () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import ImageGallery from '@/components/ImageGallery'
 import ExportMenu from '@/components/ExportMenu'
 import Markdown from '@/components/Markdown'
 import { STATUS_LABEL } from '@/components/PatternCard'
@@ -167,6 +168,8 @@ export default function PatternDetailPage() {
           </div>
         )}
       </dl>
+
+      <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} />
 
       {pattern.description && <Markdown source={pattern.description} />}
 

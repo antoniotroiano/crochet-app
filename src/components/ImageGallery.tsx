@@ -1,0 +1,263 @@
+import { useEffect, useRef, useState } from 'react'
+import { btnGhost, btnPrimary } from '@/components/editor/styles'
+import { MAX_IMAGES_PER_PATTERN, type PatternImage } from '@/domain/image'
+import { addImage, deleteImage, setCoverImage } from '@/firebase/imagesRepo'
+import { useAuth } from '@/hooks/useAuth'
+import { usePatternImages } from '@/hooks/usePatternImages'
+import { compressImage } from '@/lib/imageCompress'
+import { awaitIfOnline } from '@/lib/online'
+
+interface Props {
+  patternId: string
+  coverImageId?: string
+  /** Mit Hochladen, Löschen und „Als Titelbild“; sonst nur ansehen. */
+  editable?: boolean
+}
+
+export default function ImageGallery({ patternId, coverImageId, editable = false }: Props) {
+  const { user } = useAuth()
+  const { images, loading, error } = usePatternImages(patternId)
+  const [viewing, setViewing] = useState<number | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  const full = images.length >= MAX_IMAGES_PER_PATTERN
+
+  async function upload(files: File[]) {
+    if (!user) return
+    setProblem(null)
+    // Fotos von Kamera/Galerie nacheinander verarbeiten (Speicher schonen), Grenze beachten.
+    let count = images.length
+    let hasCover = Boolean(coverImageId)
+    for (const file of files) {
+      if (count >= MAX_IMAGES_PER_PATTERN) {
+        setProblem(`Es sind höchstens ${MAX_IMAGES_PER_PATTERN} Fotos pro Anleitung möglich.`)
+        break
+      }
+      try {
+        setBusy(`Foto „${file.name}“ wird verarbeitet …`)
+        const compressed = await compressImage(file)
+        const { committed } = addImage(user.uid, patternId, compressed, {
+          imageCount: count,
+          hasCover,
+        })
+        await awaitIfOnline(committed)
+        count += 1
+        hasCover = true
+      } catch (e) {
+        setProblem(e instanceof Error ? e.message : 'Das Foto konnte nicht gespeichert werden.')
+        break
+      }
+    }
+    setBusy(null)
+  }
+
+  async function run(action: () => Promise<void>) {
+    setProblem(null)
+    try {
+      await awaitIfOnline(action())
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : 'Das hat nicht geklappt.')
+    }
+  }
+
+  function remove(image: PatternImage, index: number) {
+    if (!user || !window.confirm(`Foto ${index + 1} wirklich löschen?`)) return
+    void run(() => deleteImage(user.uid, patternId, image.id, image.id === coverImageId))
+  }
+
+  if (!editable && !loading && images.length === 0 && !error) return null
+
+  return (
+    <section
+      aria-label="Fotos"
+      className="space-y-3 rounded-xl border border-stone-200 bg-white p-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Fotos</h2>
+        <span className="text-sm text-stone-500">
+          {images.length} von {MAX_IMAGES_PER_PATTERN}
+        </span>
+      </div>
+
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+          {error}
+        </p>
+      )}
+      {loading && <p className="text-sm text-stone-500">Lade Fotos …</p>}
+
+      {images.length > 0 && (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {images.map((image, i) => (
+            <li key={image.id} className="space-y-1">
+              <button
+                type="button"
+                onClick={() => setViewing(i)}
+                aria-label={`Foto ${i + 1} vergrößern`}
+                className="relative block w-full overflow-hidden rounded-lg bg-stone-100"
+              >
+                <img
+                  src={image.thumb}
+                  alt={image.caption ?? `Foto ${i + 1}`}
+                  className="aspect-square w-full object-cover"
+                />
+                {image.id === coverImageId && (
+                  <span className="absolute left-1 top-1 rounded-full bg-rose-600 px-2 py-0.5 text-xs text-white">
+                    Titelbild
+                  </span>
+                )}
+              </button>
+              {editable && (
+                <div className="flex flex-wrap gap-1">
+                  {image.id !== coverImageId && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        user && void run(() => setCoverImage(user.uid, patternId, image))
+                      }
+                      className={`${btnGhost} px-2 text-xs`}
+                      aria-label={`Foto ${i + 1} als Titelbild setzen`}
+                    >
+                      Als Titelbild
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => remove(image, i)}
+                    className={`${btnGhost} px-2 text-xs`}
+                    aria-label={`Foto ${i + 1} löschen`}
+                  >
+                    Löschen
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {editable && (
+        <div className="space-y-2">
+          <label
+            className={`${btnPrimary} cursor-pointer ${full || busy ? 'pointer-events-none opacity-50' : ''}`}
+          >
+            Foto hinzufügen
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              disabled={full || busy !== null}
+              aria-label="Fotos auswählen"
+              className="sr-only"
+              onChange={(e) => {
+                const files = Array.from(e.target.files ?? [])
+                e.target.value = ''
+                if (files.length > 0) void upload(files)
+              }}
+            />
+          </label>
+          {full && (
+            <p className="text-sm text-stone-500">
+              Mehr als {MAX_IMAGES_PER_PATTERN} Fotos sind nicht möglich. Lösche erst eins.
+            </p>
+          )}
+          {busy && (
+            <p role="status" className="text-sm text-stone-600">
+              {busy}
+            </p>
+          )}
+        </div>
+      )}
+      {problem && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+          {problem}
+        </p>
+      )}
+
+      {viewing !== null && images[viewing] && (
+        <Lightbox
+          images={images}
+          index={viewing}
+          onIndex={setViewing}
+          onClose={() => setViewing(null)}
+        />
+      )}
+    </section>
+  )
+}
+
+interface LightboxProps {
+  images: PatternImage[]
+  index: number
+  onIndex: (i: number) => void
+  onClose: () => void
+}
+
+/** Vollbildansicht: Schließen mit Esc/Tippen, Pfeiltasten und Buttons zum Blättern. */
+function Lightbox({ images, index, onIndex, onClose }: LightboxProps) {
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const image = images[index]
+
+  useEffect(() => {
+    closeRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      else if (e.key === 'ArrowRight' && index < images.length - 1) onIndex(index + 1)
+      else if (e.key === 'ArrowLeft' && index > 0) onIndex(index - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [index, images.length, onIndex, onClose])
+
+  const nav =
+    'absolute top-1/2 inline-flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-black/50 text-2xl text-white disabled:hidden'
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Foto ${index + 1} von ${images.length}`}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
+      onClick={onClose}
+    >
+      <img
+        src={image.data}
+        alt={image.caption ?? `Foto ${index + 1}`}
+        className="max-h-full max-w-full object-contain"
+      />
+      <button
+        ref={closeRef}
+        type="button"
+        aria-label="Schließen"
+        onClick={onClose}
+        className="absolute right-3 top-3 inline-flex size-12 items-center justify-center rounded-full bg-black/50 text-2xl text-white"
+      >
+        ×
+      </button>
+      <button
+        type="button"
+        aria-label="Vorheriges Foto"
+        disabled={index === 0}
+        onClick={(e) => {
+          e.stopPropagation()
+          onIndex(index - 1)
+        }}
+        className={`${nav} left-3`}
+      >
+        ‹
+      </button>
+      <button
+        type="button"
+        aria-label="Nächstes Foto"
+        disabled={index === images.length - 1}
+        onClick={(e) => {
+          e.stopPropagation()
+          onIndex(index + 1)
+        }}
+        className={`${nav} right-3`}
+      >
+        ›
+      </button>
+    </div>
+  )
+}

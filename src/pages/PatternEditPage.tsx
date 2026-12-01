@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import ImageGallery from '@/components/ImageGallery'
 import PatternForm from '@/components/editor/PatternForm'
 import { draftFromPattern } from '@/domain/editor'
 import {
@@ -94,13 +95,21 @@ function EditForm({ pattern }: { pattern: Pattern }) {
     if (!user) throw new Error('Nicht angemeldet.')
     // Fortschritt kann sich beim Bearbeiten ändern (anderes Gerät): den neuesten Stand verwenden.
     const progress = cleanProgress(draft, pattern.progress)
-    await awaitIfOnline(updatePattern(user.uid, pattern.id, { ...draft, progress }))
+    // Titelbild wird in der Galerie sofort gespeichert: den aktuellen Stand behalten, nicht den vom Öffnen.
+    const cover = { coverImageId: pattern.coverImageId, coverThumb: pattern.coverThumb }
+    await awaitIfOnline(updatePattern(user.uid, pattern.id, { ...draft, ...cover, progress }))
     navigate(`/pattern/${pattern.id}`, { replace: true })
   }
 
   return (
     <section>
       <h1 className="mb-4 text-2xl font-bold">Anleitung bearbeiten</h1>
+      <div className="mb-4">
+        <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} editable />
+        <p className="mt-1 text-xs text-stone-500">
+          Änderungen an Fotos werden sofort gespeichert, nicht erst mit „Speichern“.
+        </p>
+      </div>
       <PatternForm
         initial={initial}
         existingTags={existingTags}
