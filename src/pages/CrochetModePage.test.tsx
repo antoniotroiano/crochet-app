@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'firebase/auth'
+import { cleanup } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SectionView from '@/components/SectionView'
@@ -50,7 +51,10 @@ function renderPage(pattern: Pattern | null = base) {
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 const row = () => screen.getByRole('region', { name: 'Aktuelle Reihe' })
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
+})
 
 describe('Häkelmodus', () => {
   it('zeigt Abschnitt, aktuelle Reihe groß, Maschenzahl und die nächste Reihe', () => {
@@ -165,6 +169,208 @@ describe('Häkelmodus', () => {
   it('Nicht gefunden', () => {
     renderPage(null)
     expect(screen.getByRole('heading', { name: 'Nicht gefunden' })).toBeInTheDocument()
+  })
+})
+
+const value = () => screen.getByLabelText('Zählerstand')
+const plus = (n: number) => Array.from({ length: n }, () => click('Zähler plus eins'))
+
+describe('Häkelmodus: Zähler pro Reihe', () => {
+  it('zeigt „n / Ziel“, wenn die Reihe eine Maschenzahl hat, sonst nur den Stand', () => {
+    renderPage()
+    plus(2)
+    expect(value()).toHaveTextContent('2 / 6')
+    expect(screen.getByRole('region', { name: 'Zähler' })).toHaveTextContent('Ziel 6')
+    click('Fertig / Weiter') // R2–4 hat eine Maschenzahl (12)
+    expect(value()).toHaveTextContent('0 / 12')
+    renderPage({
+      ...base,
+      sections: [{ id: 's', title: 'x', rows: [{ id: 'z', label: 'R1', instruction: 'fM' }] }],
+    })
+    expect(screen.getAllByLabelText('Zählerstand').at(-1)).toHaveTextContent(/^0$/)
+  })
+
+  it('markiert das Ziel (Hinweis, Vibration) und meldet Überzählen', () => {
+    const vibrate = vi.fn()
+    Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true })
+    renderPage()
+    plus(5)
+    expect(vibrate).not.toHaveBeenCalled()
+    click('Zähler plus eins')
+    expect(vibrate).toHaveBeenCalledExactlyOnceWith(30)
+    expect(screen.getByText('Ziel erreicht: 6 Maschen.')).toBeInTheDocument()
+    click('Zähler plus eins')
+    click('Zähler plus eins')
+    expect(vibrate).toHaveBeenCalledOnce() // nicht beim Überzählen
+    expect(screen.getByText(/2 Maschen zu viel \(Ziel: 6\)/)).toBeInTheDocument()
+    click('Zähler minus eins')
+    click('Zähler minus eins')
+    expect(vibrate).toHaveBeenCalledTimes(2) // wieder genau auf dem Ziel
+    delete (navigator as { vibrate?: unknown }).vibrate
+  })
+
+  it('läuft ohne Vibrations-API weiter', () => {
+    renderPage()
+    expect(() => plus(6)).not.toThrow()
+    expect(value()).toHaveTextContent('6 / 6')
+  })
+
+  it('setzt bei „Fertig / Weiter“ und „Zurück“ auf 0 und stellt mit „Rückgängig“ den Stand wieder her', () => {
+    renderPage()
+    plus(6)
+    click('Fertig / Weiter')
+    expect(value()).toHaveTextContent('0 / 12')
+    click('Rückgängig')
+    expect(value()).toHaveTextContent('6 / 6')
+    click('Fertig / Weiter')
+    plus(3)
+    click('Zurück')
+    expect(value()).toHaveTextContent('0 / 6')
+  })
+
+  it('lässt sich abschalten (und merkt sich das)', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('checkbox', { name: /auf 0 setzen/ }))
+    expect(localStorage.getItem('maschenwerk.crochet.autoResetCounter')).toBe('false')
+    plus(4)
+    click('Fertig / Weiter')
+    expect(value()).toHaveTextContent('4 / 12')
+    click('Rückgängig') // freier Zähler behält seinen aktuellen Stand
+    expect(value()).toHaveTextContent('4 / 6')
+  })
+
+  it('liest die gespeicherte Einstellung', () => {
+    localStorage.setItem('maschenwerk.crochet.autoResetCounter', 'false')
+    renderPage()
+    expect(screen.getByRole('checkbox', { name: /auf 0 setzen/ })).not.toBeChecked()
+  })
+})
+
+describe('Häkelmodus: Tastenkürzel', () => {
+  const press = (key: string, init: KeyboardEventInit = {}) =>
+    fireEvent.keyDown(document.body, { key, ...init })
+
+  it('Leertaste und Enter = weiter, Rücktaste = zurück, Strg+Z = rückgängig', () => {
+    renderPage()
+    press(' ')
+    expect(row()).toHaveTextContent('Wiederholung 1 von 3')
+    press('Enter')
+    expect(row()).toHaveTextContent('Wiederholung 2 von 3')
+    press('Backspace')
+    expect(row()).toHaveTextContent('Wiederholung 1 von 3')
+    press('z', { ctrlKey: true })
+    expect(row()).toHaveTextContent('Wiederholung 2 von 3')
+    press('z', { metaKey: true })
+    press('z', { ctrlKey: true })
+    expect(row()).toHaveTextContent('R1')
+  })
+
+  it('+ und - ändern den Zähler (auch = und die Zählergrenze 0)', () => {
+    renderPage()
+    press('-')
+    expect(value()).toHaveTextContent('0 / 6')
+    press('+')
+    press('=')
+    expect(value()).toHaveTextContent('2 / 6')
+    press('-')
+    expect(value()).toHaveTextContent('1 / 6')
+  })
+
+  it('ignoriert Tasten in Feldern, auf Buttons (Leertaste/Enter) und bei gedrückter Wiederholung', () => {
+    renderPage()
+    const box = screen.getByRole('checkbox', { name: /auf 0 setzen/ })
+    fireEvent.keyDown(box, { key: ' ' })
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Zurück' }), { key: 'Enter' })
+    press(' ', { repeat: true })
+    expect(row()).toHaveTextContent('R1')
+    expect(value()).toHaveTextContent('0')
+    press('a')
+    expect(row()).toHaveTextContent('R1')
+  })
+
+  it('„?“ öffnet und schließt die Hilfe; währenddessen gelten die anderen Kürzel nicht', () => {
+    renderPage()
+    press('?')
+    const help = screen.getByRole('dialog', { name: 'Tastenkürzel' })
+    expect(help).toHaveTextContent('Leertaste / Enter')
+    press(' ')
+    expect(row()).toHaveTextContent('R1')
+    press('?')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    click('Tastenkürzel (?)')
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Schließen' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('Häkelmodus: Abkürzungen', () => {
+  const withAbbr = { ...base, abbreviations: { fM: 'feste Masche' } }
+
+  it('Abkürzungen sind antippbar und zeigen die Erklärung', () => {
+    renderPage(withAbbr)
+    expect(row()).toHaveTextContent('6 fM in Fadenring')
+    const abbr = within(row()).getByRole('button', { name: 'fM' })
+    fireEvent.click(abbr)
+    expect(within(row()).getByRole('status')).toHaveTextContent('fM = feste Masche')
+    fireEvent.click(abbr)
+    expect(screen.queryByText('fM = feste Masche')).not.toBeInTheDocument()
+    fireEvent.click(abbr)
+    fireEvent.click(screen.getByRole('button', { name: 'Erklärung schließen' }))
+    expect(within(row()).queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('schließt mit Esc und beim Wechsel der Reihe; ohne Wörterbuch gibt es keine Buttons', () => {
+    renderPage(withAbbr)
+    fireEvent.click(within(row()).getByRole('button', { name: 'fM' }))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(within(row()).queryByRole('status')).not.toBeInTheDocument()
+    fireEvent.click(within(row()).getByRole('button', { name: 'fM' }))
+    click('Fertig / Weiter')
+    expect(screen.queryByText('fM = feste Masche')).not.toBeInTheDocument()
+  })
+
+  it('ohne Wörterbuch ist die Anweisung reiner Text', () => {
+    renderPage()
+    expect(within(row()).queryByRole('button')).not.toBeInTheDocument()
+  })
+})
+
+describe('Häkelmodus: Schriftgröße', () => {
+  it('A−/A+ ändern die Größe der Anweisung, merken sie sich und sperren an den Grenzen', () => {
+    renderPage()
+    const instruction = () => row().querySelector('p.leading-snug')!
+    expect(instruction().className).toContain('text-2xl')
+    click('Schrift größer')
+    expect(instruction().className).toContain('text-3xl')
+    click('Schrift größer')
+    expect(instruction().className).toContain('text-4xl')
+    expect(screen.getByRole('button', { name: 'Schrift größer' })).toBeDisabled()
+    expect(localStorage.getItem('maschenwerk.crochet.fontStep')).toBe('3')
+    click('Schrift kleiner')
+    click('Schrift kleiner')
+    click('Schrift kleiner')
+    expect(instruction().className).toContain('text-xl')
+    expect(screen.getByRole('button', { name: 'Schrift kleiner' })).toBeDisabled()
+  })
+
+  it('liest die gespeicherte Größe und ignoriert ungültige Werte', () => {
+    localStorage.setItem('maschenwerk.crochet.fontStep', '3')
+    renderPage()
+    expect(row().querySelector('p.leading-snug')!.className).toContain('text-4xl')
+    cleanup()
+    localStorage.setItem('maschenwerk.crochet.fontStep', '99')
+    renderPage()
+    expect(row().querySelector('p.leading-snug')!.className).toContain('text-2xl')
+  })
+})
+
+describe('Häkelmodus: Reihenwechsel', () => {
+  it('zeigt nach „Weiter“ kurz ein Häkchen (aber nicht nach „Zurück“ oder beim Öffnen)', () => {
+    const { container } = { container: document.body }
+    renderPage()
+    expect(container.querySelector('.animate-check')).toBeNull()
+    click('Fertig / Weiter')
+    expect(container.querySelector('.animate-check')).not.toBeNull()
   })
 })
 

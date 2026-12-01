@@ -32,6 +32,16 @@ function withCursor(progress: Progress, f: FlatRow, repeatDone: number): Progres
   return { ...progress, sectionId: f.sectionId, rowId: f.row.id, repeatDone }
 }
 
+export interface StepOptions {
+  /** Maschenzähler beim Weiter-/Zurückgehen auf 0 setzen (nur wenn sich wirklich etwas ändert). */
+  resetCounter?: boolean
+}
+
+function withCounter(before: Progress, after: Progress, options?: StepOptions): Progress {
+  if (after === before || !options?.resetCounter) return after
+  return { ...after, freeCounter: 0 }
+}
+
 /** Eine Wiederholung der aktuellen Reihe zählen; wechselt nie die Reihe. */
 export function incrementRepeat(pattern: PatternRows, progress: Progress): Progress {
   const flat = flatten(pattern)
@@ -46,7 +56,7 @@ export function incrementRepeat(pattern: PatternRows, progress: Progress): Progr
  * „Fertig / Weiter“: zählt eine Wiederholung. Sind alle Wiederholungen der Reihe erledigt,
  * wird sie abgehakt und die nächste Reihe wird aktuell. Nach der letzten Reihe: Status „fertig“.
  */
-export function nextRow(pattern: PatternRows, progress: Progress): Progress {
+function nextRowCore(pattern: PatternRows, progress: Progress): Progress {
   const flat = flatten(pattern)
   if (flat.length === 0) return progress
   const idx = currentIndex(flat, progress)
@@ -70,8 +80,12 @@ export function nextRow(pattern: PatternRows, progress: Progress): Progress {
   return { ...next, status: deriveStatus(flat, next) }
 }
 
+export function nextRow(pattern: PatternRows, progress: Progress, options?: StepOptions): Progress {
+  return withCounter(progress, nextRowCore(pattern, progress), options)
+}
+
 /** „Zurück“/„Rückgängig“: macht den letzten Schritt von `nextRow` rückgängig. */
-export function prevRow(pattern: PatternRows, progress: Progress): Progress {
+function prevRowCore(pattern: PatternRows, progress: Progress): Progress {
   const flat = flatten(pattern)
   if (flat.length === 0) return progress
   const idx = currentIndex(flat, progress)
@@ -108,6 +122,10 @@ export function toggleRowDone(pattern: PatternRows, progress: Progress, rowId: s
     next = { ...next, repeatDone: isDone ? 0 : repeatOf(target.row) }
   }
   return { ...next, status: deriveStatus(flat, next) }
+}
+
+export function prevRow(pattern: PatternRows, progress: Progress, options?: StepOptions): Progress {
+  return withCounter(progress, prevRowCore(pattern, progress), options)
 }
 
 /** Fortschritt in ganzen Prozent (0–100), gewichtet nach Wiederholungen. */
@@ -162,6 +180,24 @@ export function setCurrentRow(pattern: PatternRows, progress: Progress, rowId: s
 /** Freier Zähler (unabhängig von den Reihen), nie unter 0. */
 export function adjustFreeCounter(progress: Progress, delta: number): Progress {
   return { ...progress, freeCounter: Math.max(0, progress.freeCounter + delta) }
+}
+
+export type CounterState = 'none' | 'below' | 'reached' | 'over'
+
+/** Zählerstand gegen die Ziel-Maschenzahl der Reihe; ohne Ziel (oder 0) `none`. */
+export function counterState(count: number, target: number | undefined): CounterState {
+  if (target === undefined || target <= 0) return 'none'
+  if (count < target) return 'below'
+  return count === target ? 'reached' : 'over'
+}
+
+/** Hat der Zähler mit dieser Änderung genau das Ziel erreicht (und stand vorher nicht darauf)? */
+export function justReachedTarget(
+  before: number,
+  after: number,
+  target: number | undefined,
+): boolean {
+  return counterState(after, target) === 'reached' && counterState(before, target) !== 'reached'
 }
 
 export interface CurrentPosition {

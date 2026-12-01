@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { emptyProgress, type Pattern, type Progress } from './pattern'
 import {
   adjustFreeCounter,
+  counterState,
+  justReachedTarget,
   incrementRepeat,
   locateCurrent,
   nextRow,
@@ -196,5 +198,54 @@ describe('locateCurrent', () => {
   })
   it('liefert null ohne Reihen', () => {
     expect(locateCurrent({ sections: [] }, emptyProgress())).toBeNull()
+  })
+})
+
+describe('Zähler pro Reihe', () => {
+  const counting: Progress = { ...emptyProgress(), freeCounter: 6 }
+
+  it('counterState: ohne Ziel none, sonst below/reached/over', () => {
+    expect(counterState(5, undefined)).toBe('none')
+    expect(counterState(5, 0)).toBe('none')
+    expect(counterState(5, 6)).toBe('below')
+    expect(counterState(6, 6)).toBe('reached')
+    expect(counterState(7, 6)).toBe('over')
+  })
+
+  it('justReachedTarget: nur beim Erreichen, nicht beim Verlassen oder ohne Ziel', () => {
+    expect(justReachedTarget(5, 6, 6)).toBe(true)
+    expect(justReachedTarget(6, 7, 6)).toBe(false)
+    expect(justReachedTarget(7, 6, 6)).toBe(true) // von zu viel zurück aufs Ziel
+    expect(justReachedTarget(6, 6, 6)).toBe(false)
+    expect(justReachedTarget(5, 6, undefined)).toBe(false)
+  })
+
+  it('nextRow setzt den Zähler nur mit resetCounter zurück', () => {
+    expect(nextRow(p, counting).freeCounter).toBe(6)
+    const next = nextRow(p, counting, { resetCounter: true })
+    expect(next.freeCounter).toBe(0)
+    expect(next.rowId).toBe('b')
+  })
+
+  it('nextRow setzt auch bei der nächsten Wiederholung zurück (neuer Durchgang)', () => {
+    const inB = { ...counting, rowId: 'b', repeatDone: 0 }
+    const next = nextRow(p, inB, { resetCounter: true })
+    expect(next.repeatDone).toBe(1)
+    expect(next.freeCounter).toBe(0)
+  })
+
+  it('nach der letzten Reihe bleibt alles (und der Zähler) unverändert', () => {
+    const last = nextRow(p, nextRow(p, nextRow(p, nextRow(p, nextRow(p, emptyProgress())))))
+    expect(last.status).toBe('fertig')
+    const again = { ...last, freeCounter: 4 }
+    expect(nextRow(p, again, { resetCounter: true })).toBe(again)
+  })
+
+  it('prevRow setzt mit resetCounter zurück, am Anfang bleibt der Zähler', () => {
+    const inB = { ...nextRow(p, emptyProgress()), freeCounter: 9 }
+    expect(prevRow(p, inB, { resetCounter: true }).freeCounter).toBe(0)
+    expect(prevRow(p, inB).freeCounter).toBe(9)
+    const start = { ...emptyProgress(), freeCounter: 3 }
+    expect(prevRow(p, start, { resetCounter: true })).toBe(start)
   })
 })

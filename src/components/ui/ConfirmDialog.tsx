@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from './Button'
+import { useModalDialog } from './useModalDialog'
 
 interface Props {
   open: boolean
@@ -27,20 +28,12 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModalDialog(open)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
 
   useEffect(() => {
-    const dialog = ref.current
-    if (!open || !dialog) return
-    if (typeof dialog.showModal === 'function') dialog.showModal()
-    else dialog.setAttribute('open', '') // jsdom und sehr alte Browser
-    cancelRef.current?.focus()
-    return () => {
-      if (typeof dialog.close === 'function') dialog.close()
-      else dialog.removeAttribute('open')
-    }
+    if (open) cancelRef.current?.focus()
   }, [open])
 
   if (!open) return null
