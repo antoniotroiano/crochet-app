@@ -1,0 +1,448 @@
+# Häkel-App – Bauplan
+
+> **Für die umsetzende Session (Sonnet):** Lies zuerst die Abschnitte 1–5 komplett.
+> Bearbeite dann **genau ein Paket pro Session**, in der Reihenfolge unten.
+> Hake am Ende eines Pakets die Checkbox in der Paketübersicht (Abschnitt 6) ab und
+> trage unter „Notizen der Umsetzung“ (Abschnitt 8) kurz ein, was abweicht oder offen ist.
+> Erfinde keine neuen Funktionen außerhalb des Pakets. Wenn etwas unklar ist: nachfragen.
+
+## 1. Ziel der App
+Eine Web-App (auch als App auf dem Handy installierbar), in der man Häkelanleitungen
+speichert, bearbeitet, durchsucht und beim Häkeln Schritt für Schritt abarbeitet.
+
+- Anleitungen **selbst schreiben** (Editor in der App).
+- Anleitungen **importieren**: eine `.json`- oder `.md`-Datei (z. B. von einer KI erzeugt)
+  hochladen oder Text einfügen → wird als Eintrag gespeichert.
+- **Sync**: Daten liegen in der Cloud (Firebase Firestore). Handy und Laptop zeigen
+  sofort denselben Stand. Offline lesen und weiterzählen geht auch; Änderungen werden
+  nachgeladen, sobald wieder Netz da ist.
+- **Mehrere Nutzer**: Jede Person hat ein eigenes Konto und sieht nur ihre eigenen Anleitungen.
+- Version 1 enthält: Reihenzähler/Fortschritt, Fotos, Tags und Suche, Export.
+- UI-Sprache: **Deutsch**.
+
+## 2. Rahmenbedingungen
+- **Nur kostenlose Dienste.**
+  - Hosting: GitHub Pages (statische Dateien), gebaut und veröffentlicht mit GitHub Actions.
+  - Backend: Firebase **Spark-Plan** (kostenlos): Authentication und Cloud Firestore.
+  - **Kein Firebase Storage** (braucht für neue Projekte den Blaze-Plan). Fotos werden
+    komprimiert in Firestore gespeichert (siehe Paket 11).
+  - Keine Cloud Functions (ebenfalls Blaze-Plan).
+- Die Firebase-Web-Konfiguration (apiKey usw.) ist **kein Geheimnis**; die Sicherheit
+  kommt allein aus den Firestore-Sicherheitsregeln. Sie wird trotzdem über
+  `VITE_`-Umgebungsvariablen eingespielt, damit man das Projekt wechseln kann.
+- GitHub Pages kann keine Server-Weiterleitungen → **HashRouter** (`/#/pattern/123`).
+
+## 3. Tech-Stack
+| Bereich | Wahl |
+|---|---|
+| Build | Vite, TypeScript (strict) |
+| UI | React 18+, React Router (HashRouter) |
+| Styling | Tailwind CSS |
+| Validierung | zod |
+| Backend | Firebase JS SDK v10+ (modular): `firebase/auth`, `firebase/firestore` |
+| Markdown | `front-matter` (Frontmatter lesen, läuft im Browser) + `marked` (Anzeige) |
+| PWA | `vite-plugin-pwa` |
+| Tests | Vitest + @testing-library/react |
+| Qualität | ESLint, Prettier |
+
+Paketmanager: `npm`. Node 20+.
+
+## 4. Ordnerstruktur (Ziel)
+```
+crochet-app/
+  docs/PLAN.md                 ← diese Datei
+  docs/import-format.md        ← Importformat + KI-Prompt (Paket 3)
+  firestore.rules              ← Sicherheitsregeln (Paket 5)
+  firebase.json                ← nur für Regel-Deploy/Emulator
+  .env.example                 ← VITE_FIREBASE_* Platzhalter
+  .github/workflows/deploy.yml ← GitHub Pages Deploy (Paket 6)
+  public/                      ← Icons, Manifest-Bilder
+  src/
+    main.tsx, App.tsx, routes.tsx
+    domain/        ← Typen, zod-Schemas, reine Logik (kein React, kein Firebase)
+      pattern.ts
+      progress.ts
+    io/            ← Import/Export (rein, gut testbar)
+      importJson.ts, importMarkdown.ts, exportJson.ts, exportMarkdown.ts
+    firebase/      ← Init, Auth, Repositories
+      app.ts, auth.ts, patternsRepo.ts, imagesRepo.ts
+    hooks/         ← usePatterns, usePattern, useAuth …
+    components/    ← wiederverwendbare UI-Bausteine
+    pages/         ← LoginPage, PatternListPage, PatternDetailPage, PatternEditPage, ImportPage, SettingsPage
+    lib/           ← imageCompress.ts, ids.ts, dates.ts
+  tests/ oder *.test.ts neben den Dateien
+```
+
+## 5. Datenmodell
+### 5.1 TypeScript-Typen (in `src/domain/pattern.ts`, mit zod-Schema daneben)
+```ts
+type Difficulty = 'anfaenger' | 'mittel' | 'fortgeschritten';
+
+interface Row {
+  id: string;            // nanoid
+  label: string;         // z. B. "R1", "Runde 3–5"
+  instruction: string;   // z. B. "6 fM in Fadenring"
+  stitchCount?: number;  // Maschen am Ende der Reihe
+  repeat?: number;       // wie oft wiederholen (Standard 1)
+}
+
+interface Section {
+  id: string;
+  title: string;         // z. B. "Kopf", "Arme (2x)"
+  notes?: string;        // Markdown
+  rows: Row[];
+}
+
+interface Pattern {
+  id: string;
+  ownerId: string;       // Firebase uid
+  title: string;
+  description?: string;  // Markdown
+  category?: string;     // z. B. "Amigurumi", "Decke"
+  tags: string[];        // klein geschrieben, ohne Duplikate
+  difficulty?: Difficulty;
+  hookSize?: string;     // z. B. "3,5 mm"
+  yarn?: string;
+  materials: string[];   // Füllwatte, Sicherheitsaugen …
+  gauge?: string;        // Maschenprobe
+  abbreviations?: Record<string, string>; // "fM": "feste Masche"
+  sections: Section[];
+  notes?: string;        // freie Notizen (Markdown)
+  coverImageId?: string;
+  source: 'manual' | 'import';
+  progress: Progress;
+  createdAt: Timestamp;  // Firestore serverTimestamp
+  updatedAt: Timestamp;
+}
+
+interface Progress {
+  sectionId?: string;     // aktueller Abschnitt
+  rowId?: string;         // aktuelle Reihe
+  repeatDone: number;     // erledigte Wiederholungen der aktuellen Reihe
+  doneRowIds: string[];   // abgehakte Reihen
+  freeCounter: number;    // freier Zähler (unabhängig von Reihen)
+  status: 'offen' | 'in_arbeit' | 'fertig';
+}
+```
+
+### 5.2 Firestore-Struktur
+```
+users/{uid}                               ← Profil: displayName, createdAt
+users/{uid}/patterns/{patternId}          ← Pattern (ohne id-Feld, id = Dokument-ID)
+users/{uid}/patterns/{patternId}/images/{imageId}
+    { data: string (Base64 WebP), width, height, caption?, createdAt }
+```
+- Bilder sind bewusst **nicht** im Pattern-Dokument (1-MB-Grenze pro Dokument, und die
+  Liste soll ohne Bilddaten schnell laden).
+- Liste der Anleitungen = eine Abfrage auf `users/{uid}/patterns`, sortiert nach `updatedAt`.
+  Suche und Tag-Filter laufen **im Browser** (für einige hundert Einträge völlig ausreichend).
+
+### 5.3 Sicherheitsregeln (Kern, Paket 5)
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+Zusätzlich in Paket 5: Größe/Pflichtfelder prüfen (`title` ist String, `ownerId == uid`).
+
+## 6. Paketübersicht
+Jedes Paket ist so geschnitten, dass es in einer Session fertig wird und am Ende
+etwas Lauffähiges und Getestetes steht.
+
+- [x] **P0** Firebase-Projekt einrichten (macht der Mensch, Anleitung unten)
+- [x] **P1** Projektgerüst
+- [ ] **P2** Domänenmodell und Schemas
+- [ ] **P3** Import/Export-Logik (ohne UI) + Importformat-Doku
+- [ ] **P4** Firebase-Anbindung und Login
+- [ ] **P5** Datenzugriff (Repository, Hooks, Offline, Regeln)
+- [ ] **P6** Deployment auf GitHub Pages
+- [ ] **P7** Anleitungsliste mit Suche und Tags
+- [ ] **P8** Detailansicht
+- [ ] **P9** Editor (anlegen/bearbeiten/löschen)
+- [ ] **P10** Import- und Export-Oberfläche
+- [ ] **P11** Fotos
+- [ ] **P12** Häkelmodus mit Reihenzähler
+- [ ] **P13** PWA und Feinschliff
+
+Abhängigkeiten: P1 → P2 → P3; P1 → P4 → P5 → P6; P7–P13 brauchen P5.
+P3 und P4 können getauscht werden.
+
+## 7. Pakete im Detail
+
+### P0 – Firebase-Projekt einrichten (manuell, Mensch)
+Die Session gibt diese Schritte dem Menschen aus, falls noch nicht erledigt, und wartet.
+1. https://console.firebase.google.com → „Projekt hinzufügen“ (Analytics nicht nötig). Plan bleibt **Spark**.
+2. Produktkategorien → Sicherheit → Authentication → „Los gehts“ → Tab „Anmeldemethode“ →
+   Anbieter aktivieren: **Google** und **E-Mail/Passwort**.
+3. Produktkategorien → Datenbanken und Speicher → Firestore Database → erstellen, Standort `eur3` (Europa), Produktionsmodus.
+4. Einstellungen → Projekteinstellungen → Tab „Allgemein“ → ganz unten „Meine Apps“ → Symbol `</>` (Web) →
+   App-Spitzname eingeben, **Firebase Hosting nicht ankreuzen** → „App registrieren“ →
+   den angezeigten `firebaseConfig`-Block notieren (bleibt später unter „Meine Apps“ abrufbar).
+5. Authentication → Einstellungen → Autorisierte Domains: `<github-user>.github.io` hinzufügen
+   (`localhost` ist bereits drin).
+6. Werte in `.env.local` eintragen (Vorlage `.env.example`, kommt in P1) und als
+   GitHub-Repository-Secrets anlegen (kommt in P6).
+
+**Fertig, wenn:** Konfigurationswerte vorliegen.
+
+### P1 – Projektgerüst
+**Ziel:** Lauffähiges leeres React-Projekt mit allen Werkzeugen.
+**Schritte:**
+1. `npm create vite@latest . -- --template react-ts`
+2. Abhängigkeiten installieren: `react-router-dom`, `zod`, `nanoid`, `firebase`, `marked`, `front-matter`;
+   dev: `tailwindcss` (+ Vite-Plugin bzw. PostCSS laut aktueller Tailwind-Doku), `vitest`,
+   `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`, `eslint`, `prettier`.
+3. `tsconfig` strict, Pfad-Alias `@/` → `src/`.
+4. `vite.config.ts`: `base: './'` (funktioniert auf GitHub Pages unabhängig vom Repo-Namen), Vitest-Konfiguration (jsdom).
+5. Ordnerstruktur aus Abschnitt 4 als leere Ordner/Platzhalter anlegen.
+6. `App.tsx` mit `HashRouter` und Platzhalterseiten: `/` (Liste), `/login`, `/pattern/:id`,
+   `/pattern/:id/edit`, `/new`, `/import`, `/settings`.
+7. Einfaches Layout: Kopfzeile mit App-Name „Maschenwerk“ (Arbeitstitel), mobil zuerst (max-w-3xl, große Tippflächen).
+8. `.env.example` mit `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`,
+   `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MESSAGING_SENDER_ID`. `.gitignore` enthält `.env.local`.
+9. npm-Skripte: `dev`, `build`, `preview`, `test`, `lint`, `format`.
+10. `README.md` kurz: Start lokal, Verweis auf `docs/PLAN.md`.
+11. `git init`, erster Commit.
+
+**Abnahme:** `npm run dev` zeigt Layout und Navigation; `npm run build`, `npm run lint`, `npm test` laufen fehlerfrei (ein Beispieltest).
+
+### P2 – Domänenmodell und Schemas
+**Ziel:** Alle Typen und Validierungen an einem Ort, ohne Firebase.
+**Dateien:** `src/domain/pattern.ts`, `src/domain/progress.ts`, `src/lib/ids.ts`, Tests.
+**Schritte:**
+1. zod-Schemas für `Row`, `Section`, `Progress`, `Pattern` laut 5.1; Typen per `z.infer`.
+   Zeitstempel im Domänenmodell als `Date` bzw. Millisekunden; Umwandlung in Firestore-Timestamps erst in P5.
+2. `PatternDraft` = Pattern ohne `id`, `ownerId`, Zeitstempel (für Editor und Import).
+3. Hilfsfunktionen: `createEmptyPattern()`, `normalizeTags(tags)` (trim, lowercase, ohne Duplikate),
+   `countRows(pattern)`, `emptyProgress()`.
+4. `src/domain/progress.ts` (reine Funktionen, für P12):
+   `nextRow(pattern, progress)`, `prevRow(...)`, `toggleRowDone(...)`, `incrementRepeat(...)`,
+   `percentDone(pattern, progress)`. Wiederholungen (`repeat`) beachten: erst wenn `repeatDone == repeat`, geht es zur nächsten Reihe.
+5. Unit-Tests für alle Funktionen (Grenzfälle: leere Abschnitte, letzte Reihe, Reihe mit repeat 3).
+
+**Abnahme:** `npm test` grün, keine `any`.
+
+### P3 – Import/Export-Logik + Importformat-Doku
+**Ziel:** Dateien zuverlässig in `PatternDraft` umwandeln und zurück. Reine Funktionen, keine UI.
+**Dateien:** `src/io/*.ts`, Tests mit Beispieldateien in `src/io/__fixtures__/`, `docs/import-format.md`.
+
+**JSON-Format** (`format: "crochet-pattern"`, `version: 1`):
+```json
+{
+  "format": "crochet-pattern",
+  "version": 1,
+  "title": "Kleiner Wal",
+  "description": "Ein Amigurumi-Wal, ca. 12 cm.",
+  "category": "Amigurumi",
+  "tags": ["tier", "meer"],
+  "difficulty": "anfaenger",
+  "hookSize": "3 mm",
+  "yarn": "Baumwolle, Lauflänge 125 m/50 g",
+  "materials": ["Füllwatte", "Sicherheitsaugen 8 mm"],
+  "abbreviations": { "fM": "feste Masche", "zun": "Zunahme" },
+  "sections": [
+    { "title": "Körper", "rows": [
+      { "label": "R1", "instruction": "6 fM in Fadenring", "stitchCount": 6 },
+      { "label": "R2", "instruction": "6 zun", "stitchCount": 12 },
+      { "label": "R3–5", "instruction": "12 fM", "stitchCount": 12, "repeat": 3 }
+    ]}
+  ],
+  "notes": "Optional, Markdown erlaubt."
+}
+```
+IDs fehlen im Import und werden beim Einlesen erzeugt. Fehlende optionale Felder → Standardwerte.
+
+**Markdown-Format:**
+```markdown
+---
+title: Kleiner Wal
+category: Amigurumi
+tags: [tier, meer]
+difficulty: anfaenger
+hookSize: 3 mm
+yarn: Baumwolle
+materials: [Füllwatte, Sicherheitsaugen 8 mm]
+---
+
+Beschreibungstext (alles vor der ersten ##-Überschrift).
+
+## Körper
+- R1: 6 fM in Fadenring (6)
+- R2: 6 zun (12)
+- R3–5: 12 fM (12) x3
+
+## Notizen
+Freier Text.
+```
+Regeln: Frontmatter = Metadaten · `## Überschrift` = Abschnitt · Listeneintrag `- LABEL: Anweisung` = Reihe ·
+`(Zahl)` am Ende = `stitchCount` · `xN` am Ende = `repeat` · Absatztext in einem Abschnitt = `section.notes` ·
+ein Abschnitt namens „Notizen“ = `pattern.notes` · Listeneintrag ohne `LABEL:` → Label automatisch `R<n>`.
+
+**Schritte:**
+1. `importJson(text): Result<PatternDraft, ImportError[]>` – JSON parsen, mit zod prüfen, verständliche deutsche Fehlermeldungen (mit Feldpfad).
+2. `importMarkdown(text): Result<...>` – nach den Regeln oben; tolerant (Leerzeilen, `*` statt `-`, `Runde 1:`).
+3. `importAuto(fileName, text)` – wählt nach Endung (`.json`, `.md`, `.markdown`, `.txt`) bzw. Inhalt (beginnt mit `{`).
+4. `exportJson(pattern)` und `exportMarkdown(pattern)` – erzeugen genau die obigen Formate (ohne ownerId, progress, Bilder).
+5. Tests: Rundreise `import(export(x)) ≈ x` für beide Formate; kaputtes JSON; fehlender Titel; Markdown ohne Frontmatter.
+6. `docs/import-format.md`: beide Formate erklären + **fertiger KI-Prompt** zum Kopieren, z. B.
+   „Erstelle eine Häkelanleitung für … Gib sie ausschließlich als JSON im folgenden Format aus: …“.
+   Denselben Prompt-Text als Konstante `src/io/aiPrompt.ts` ablegen (wird in P10 angezeigt).
+
+**Abnahme:** Tests grün; die Beispieldateien aus dieser Doku lassen sich importieren.
+
+### P4 – Firebase-Anbindung und Login
+**Voraussetzung:** P0 erledigt, `.env.local` vorhanden.
+**Dateien:** `src/firebase/app.ts`, `src/firebase/auth.ts`, `src/hooks/useAuth.tsx`, `src/pages/LoginPage.tsx`, `src/components/RequireAuth.tsx`.
+**Schritte:**
+1. `app.ts`: `initializeApp` mit `import.meta.env.VITE_FIREBASE_*`; Firestore mit
+   `initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) })`
+   (Offline-Cache, wird in P5 genutzt). Klare Fehlermeldung, wenn Env-Werte fehlen.
+2. `auth.ts`: `signInWithGoogle()` (Popup; auf Mobilgeräten bei Fehler auf Redirect ausweichen),
+   `signUpWithEmail`, `signInWithEmail`, `sendPasswordReset`, `signOut`. Persistenz `browserLocalPersistence`.
+3. `AuthProvider` + `useAuth()` mit `{ user, loading }` über `onAuthStateChanged`.
+4. Beim ersten Login `users/{uid}` mit `displayName`, `createdAt` anlegen (`setDoc` mit `merge: true`).
+5. `LoginPage`: Google-Button, E-Mail/Passwort-Formular (Umschalter Anmelden/Registrieren), „Passwort vergessen“.
+   Firebase-Fehlercodes in deutsche Texte übersetzen (`auth/wrong-password`, `auth/email-already-in-use` …).
+6. `RequireAuth` schützt alle Routen außer `/login`; Abmelden-Button in der Kopfzeile.
+
+**Abnahme:** Lokal mit Google und mit E-Mail anmelden, Seite neu laden → bleibt angemeldet, Abmelden funktioniert.
+
+### P5 – Datenzugriff (Repository, Hooks, Offline, Regeln)
+**Dateien:** `src/firebase/patternsRepo.ts`, `src/hooks/usePatterns.ts`, `src/hooks/usePattern.ts`, `firestore.rules`, `firebase.json`.
+**Schritte:**
+1. Firestore-Converter `patternConverter` (Domäne ↔ Firestore, Timestamps umwandeln, mit zod beim Lesen prüfen; ungültige Dokumente loggen und überspringen statt abstürzen).
+2. Repository: `createPattern(uid, draft)`, `updatePattern(uid, id, partial)`, `deletePattern(uid, id)` (löscht auch die `images`-Subcollection), `updateProgress(uid, id, progress)`.
+   `updatedAt` immer `serverTimestamp()`.
+3. Hooks mit `onSnapshot` (Echtzeit-Sync!): `usePatterns()` → `{ patterns, loading, error }`, `usePattern(id)`.
+   `includeMetadataChanges` nicht nötig; optional Anzeige „offline“ über `navigator.onLine`.
+4. Schreibvorgänge nicht blockierend gestalten: Offline-Schreiben landet im Cache und wird später gesendet. UI nicht auf das Promise warten lassen, wenn offline.
+5. `firestore.rules` laut 5.3 plus Validierung: bei `create/update` auf Patterns muss `request.resource.data.ownerId == uid` und `title is string && title.size() > 0 && title.size() < 200` gelten.
+6. Regeln deployen: Anleitung für den Menschen (`npx firebase-tools login`, `npx firebase-tools deploy --only firestore:rules`) oder Regeln in der Konsole einfügen.
+7. Vorübergehend eine Debug-Schaltfläche „Test-Anleitung anlegen“ auf der Startseite (in P7 entfernen).
+
+**Abnahme:** In zwei Browserfenstern (oder Laptop + Handy über `npm run dev -- --host`) angemeldet: Anlegen in einem Fenster erscheint sofort im anderen. Ein zweiter Nutzer sieht die Daten nicht.
+
+### P6 – Deployment auf GitHub Pages
+**Schritte:**
+1. GitHub-Repo anlegen (Mensch) und pushen.
+2. `.github/workflows/deploy.yml`: bei Push auf `main` → `npm ci`, `npm test`, `npm run build` mit Env aus Secrets (`VITE_FIREBASE_*`), dann `actions/upload-pages-artifact` + `actions/deploy-pages`.
+3. Mensch: Repo → Settings → Pages → Source „GitHub Actions“; Secrets anlegen; Domain in Firebase autorisieren (P0, Schritt 5).
+4. README um Deploy-Abschnitt ergänzen.
+
+**Abnahme:** App unter `https://<user>.github.io/<repo>/` erreichbar, Login funktioniert dort, Daten wie lokal.
+
+### P7 – Anleitungsliste mit Suche und Tags
+**Dateien:** `src/pages/PatternListPage.tsx`, `src/components/PatternCard.tsx`, `src/components/TagFilter.tsx`, `src/domain/search.ts` (+ Test).
+**Schritte:**
+1. Karten: Titel, Kategorie, Tags, Status (offen/in Arbeit/fertig), Fortschritt in %, Datum. (Titelbild folgt in P11.)
+2. Suchfeld: durchsucht Titel, Beschreibung, Tags, Kategorie, Garn (ohne Groß-/Kleinschreibung, ohne Akzente). Logik als reine Funktion `filterPatterns(patterns, query, tags, status)` mit Tests.
+3. Tag-Filter (Chips, Mehrfachauswahl = UND), Statusfilter, Sortierung (zuletzt geändert / Titel).
+4. Filterzustand in der URL (`?q=&tags=`), damit Zurück-Navigation ihn behält.
+5. Leerer Zustand: Hinweis + Buttons „Neue Anleitung“ und „Importieren“. Schwebender „+“-Button auf dem Handy.
+6. Debug-Button aus P5 entfernen.
+
+**Abnahme:** Suche und Filter reagieren sofort; Test für `filterPatterns` grün.
+
+### P8 – Detailansicht
+**Dateien:** `src/pages/PatternDetailPage.tsx`, `src/components/SectionView.tsx`, `src/components/Markdown.tsx`.
+**Schritte:**
+1. Kopf: Titel, Metadaten (Nadel, Garn, Schwierigkeit, Materialien, Maschenprobe), Tags.
+2. Abkürzungsliste aufklappbar.
+3. Abschnitte mit Reihen (Label, Anweisung, Maschenzahl, Wiederholung); abgehakte Reihen ausgegraut (aus `progress`).
+4. Markdown sicher rendern (`marked`, HTML im Eingabetext escapen).
+5. Aktionen: Bearbeiten, Häkelmodus starten (P12, vorerst deaktiviert), Exportieren (P10), Löschen mit Bestätigung.
+6. Nicht vorhandene ID → „Nicht gefunden“ mit Link zur Liste.
+
+**Abnahme:** Importierte Beispiel-Anleitung (über Konsole/Debug angelegt) wird vollständig und gut lesbar auf Handy-Breite angezeigt.
+
+### P9 – Editor
+**Dateien:** `src/pages/PatternEditPage.tsx`, `src/components/editor/*`.
+**Schritte:**
+1. Ein Formular für Neu (`/new`) und Bearbeiten (`/pattern/:id/edit`), arbeitet auf `PatternDraft`.
+2. Metadatenfelder; Tags als Chip-Eingabe mit Vorschlägen aus vorhandenen Tags; Materialien als Liste.
+3. Abschnitte hinzufügen/umbenennen/löschen/verschieben (Hoch/Runter-Buttons, kein Drag & Drop nötig).
+4. Reihen pro Abschnitt: hinzufügen, löschen, verschieben, „Reihe duplizieren“. Komfort: Feld „Schnell-Eingabe“, in das man mehrere Zeilen im Markdown-Reihenformat aus P3 einfügt (`R1: 6 fM (6)`) → wird mit dem Parser aus P3 in Reihen umgewandelt.
+5. Validierung mit zod vor dem Speichern, Fehler am Feld anzeigen. Titel Pflicht.
+6. Ungespeicherte Änderungen: Warnung beim Verlassen. Speichern → zurück zur Detailansicht.
+7. Beim Bearbeiten: `progress.doneRowIds` von gelöschten Reihen bereinigen.
+
+**Abnahme:** Neue Anleitung mit 2 Abschnitten und 5 Reihen anlegen, bearbeiten, erscheint sofort auf zweitem Gerät.
+
+### P10 – Import- und Export-Oberfläche
+**Dateien:** `src/pages/ImportPage.tsx`, `src/components/ExportMenu.tsx`, `src/pages/SettingsPage.tsx`.
+**Schritte:**
+1. Importseite mit drei Wegen: Datei wählen (`accept=".json,.md,.markdown,.txt"`, auch mehrere), Drag & Drop, Text einfügen (Textarea, z. B. direkt aus dem KI-Chat).
+2. Nach dem Einlesen **Vorschau** (wiederverwendet Komponenten aus P8) mit Fehlerliste aus P3. Buttons „Speichern“ und „Im Editor öffnen“ (übergibt Draft an P9).
+3. Mehrere Dateien → Liste mit Status je Datei, „Alle gültigen speichern“.
+4. Bereich „Anleitung mit KI erstellen“: zeigt den Prompt aus `src/io/aiPrompt.ts` mit Kopieren-Button und Feld für den Wunsch („Amigurumi-Fuchs, 15 cm“), das in den Prompt eingesetzt wird.
+5. Export in der Detailansicht: „Als JSON“ / „Als Markdown“ herunterladen (Blob + Download-Link), Dateiname aus Titel (Umlaute ersetzen).
+6. Einstellungen: „Alle Anleitungen exportieren“ als eine JSON-Datei `{ format: "crochet-pattern-collection", version: 1, patterns: [...] }`; Import erkennt dieses Format ebenfalls (in `importAuto` ergänzen + Test).
+
+**Abnahme:** Beispieldateien aus `docs/import-format.md` per Datei und per Einfügen importieren; Export und erneuter Import ergeben dieselbe Anleitung.
+
+### P11 – Fotos
+**Dateien:** `src/lib/imageCompress.ts`, `src/firebase/imagesRepo.ts`, `src/hooks/usePatternImages.ts`, `src/components/ImageGallery.tsx`.
+**Schritte:**
+1. `compressImage(file)`: per `createImageBitmap` + Canvas auf max. 1280 px lange Seite, `toBlob('image/webp', 0.8)`; falls > 300 KB, Qualität schrittweise senken; Ergebnis als Base64-String. Zusätzlich ein Vorschaubild 320 px.
+2. Speicherung: `users/{uid}/patterns/{id}/images/{imageId}` mit `data`, `thumb`, `width`, `height`, `caption`, `createdAt`. Hartes Limit: Dokument < 900 KB, sonst Fehlermeldung.
+3. Regeln ergänzen: `request.resource.data.data.size() < 900000`. Max. 10 Fotos pro Anleitung (in der UI prüfen).
+4. Galerie in Detailansicht: Vorschaubilder laden, Vollbild beim Antippen; im Editor hochladen (auch Kamera auf dem Handy: `accept="image/*"` mit `capture` optional), löschen, als Titelbild setzen (`coverImageId`).
+5. Liste (P7) zeigt das Vorschaubild des Titelbildes: dafür `coverThumb` (nur das kleine Base64, < 30 KB) zusätzlich im Pattern-Dokument speichern.
+
+**Abnahme:** Handyfoto hochladen → erscheint nach Sekunden auf dem Laptop; Firestore-Dokumentgröße bleibt unter der Grenze.
+
+### P12 – Häkelmodus mit Reihenzähler
+**Dateien:** `src/pages/CrochetModePage.tsx` (Route `/pattern/:id/crochet`), nutzt `src/domain/progress.ts` aus P2.
+**Schritte:**
+1. Vollbild-Ansicht, für das Handy optimiert: aktueller Abschnitt, **aktuelle Reihe groß**, Maschenzahl, „Wiederholung 2 von 3“, Vorschau der nächsten Reihe.
+2. Große Buttons: „Fertig / Weiter“ (markiert Reihe bzw. Wiederholung), „Zurück“, „Rückgängig“.
+3. Freier Zähler (+ / − / zurücksetzen) zum Maschenzählen.
+4. Fortschritt wird bei jeder Aktion über `updateProgress` gespeichert → auf anderen Geräten sichtbar; Schreibvorgänge entprellen (300 ms).
+5. Bildschirm wach halten mit Screen Wake Lock API (wenn verfügbar, still ignorieren sonst).
+6. Status automatisch: erste Aktion → `in_arbeit`, letzte Reihe erledigt → `fertig` (mit kleiner Glückwunsch-Meldung). Button „Fortschritt zurücksetzen“ mit Bestätigung.
+7. In der Detailansicht: Reihe antippen → als aktuelle Reihe setzen.
+
+**Abnahme:** Auf dem Handy 3 Reihen weiterschalten, Laptop zeigt sofort denselben Stand; offline weiterzählen und nach Reconnect synchronisiert.
+
+### P13 – PWA und Feinschliff
+**Schritte:**
+1. `vite-plugin-pwa`: Manifest (Name, Icons 192/512, `display: standalone`, Themenfarbe), Service Worker cacht die App-Dateien (`registerType: 'autoUpdate'`), Hinweis „Neue Version verfügbar“.
+2. Icons in `public/` (einfaches Häkelnadel-/Wollknäuel-Motiv als SVG → PNG).
+3. Dunkelmodus (Tailwind `dark:` nach Systemeinstellung).
+4. Barrierefreiheit: Labels, Fokus sichtbar, Tippflächen ≥ 44 px.
+5. Ladezustände und Fehlermeldungen überall einheitlich (Toast-Komponente).
+6. Lighthouse auf der GitHub-Pages-URL laufen lassen, PWA installierbar prüfen (Android Chrome „Zum Startbildschirm“, iOS Safari „Zum Home-Bildschirm“).
+
+**Abnahme:** App auf dem Handy installiert, startet offline mit zuletzt geladenen Anleitungen.
+
+### Später (nicht Version 1)
+- Anleitungen mit anderen Nutzern teilen (z. B. `sharedWith`-Liste oder öffentlicher Lese-Link per Kopie in `publicPatterns`).
+- Garnvorrat verwalten, mehrere Fortschritte pro Anleitung (zweites Exemplar).
+
+## 8. Notizen der Umsetzung
+_(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, offene Punkte.)_
+
+- **2026-12-01 · P0 erledigt.** Firebase-Projekt-ID `crochet-app-45dd7`. Google- und E-Mail/Passwort-Login aktiv,
+  Firestore angelegt, GitHub-Pages-Domain autorisiert. Die Web-Config hat der Mensch gespeichert:
+  in P1 nach dem Wert fragen und `.env.local` damit anlegen (nicht committen).
+- **2026-12-01 · P1 erledigt.** Abweichungen/offen:
+  - Vite-Template liefert aktuell React 19, Vite 8, Vitest 5, Tailwind 4 (`@tailwindcss/vite`); TypeScript auf **~6.0** gepinnt,
+    weil `typescript-eslint` TS 7 noch nicht unterstützt (Peer-Konflikt). Später auf TS 7 wechseln, sobald unterstützt.
+  - Template-Linter oxlint durch ESLint (flat config) ersetzt, wie im Plan.
+  - Zusätzlich: `@testing-library/dom` (Peer von testing-library/react), `src/test/setup.ts`, `.prettierrc`.
+  - Platzhalterseiten teilen sich `PlaceholderPage.tsx`; werden in P4/P7–P10 durch echte Seiten ersetzt.
+  - **`.env.local` fehlt noch:** Firebase-Web-Config wurde nicht übergeben, nur `.env.example` ist angelegt.
+
+## 9. Allgemeine Regeln für die Umsetzung
+- Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.
+- Reine Logik gehört nach `src/domain` oder `src/io` und bekommt Tests; Komponenten bleiben dünn.
+- Kein Firebase-Import außerhalb von `src/firebase` und `src/hooks`.
+- Keine Geheimnisse committen (`.env.local` bleibt lokal).
+- Kostenfalle vermeiden: keine Dienste nutzen, die den Blaze-Plan brauchen (Storage, Functions).
+  Firestore-Lesezugriffe sparsam: Listen-Abfrage lädt keine Bilder.
+- UI-Texte auf Deutsch, Code und Bezeichner auf Englisch.
