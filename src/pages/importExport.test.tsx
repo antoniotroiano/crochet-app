@@ -86,6 +86,16 @@ describe('ImportPage', () => {
     )
   })
 
+  it('legt bei Doppelklick auf „Speichern“ nur eine Anleitung an', async () => {
+    renderPage(<ImportPage />)
+    paste(walJson)
+    const button = screen.getByRole('button', { name: 'Speichern' })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    await screen.findByText('Gespeichert')
+    expect(createPattern).toHaveBeenCalledTimes(1)
+  })
+
   it('zeigt Fehler mit Pfad und bietet kein Speichern an', () => {
     renderPage(<ImportPage />)
     paste('{"description":"ohne Titel"}')

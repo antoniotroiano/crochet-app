@@ -94,23 +94,28 @@ describe('updatePattern / updateProgress', () => {
 })
 
 describe('deletePattern', () => {
-  it('löscht zuerst die Bilder, dann die Anleitung', async () => {
+  it('löscht Bilder und Anleitung in einem Batch', async () => {
     const ref1 = { path: 'img1' }
     m.getDocs.mockResolvedValue({ empty: false, docs: [{ ref: ref1 }] })
     await deletePattern('u1', 'p1')
-    expect(m.batchDelete).toHaveBeenCalledWith(ref1)
-    expect(m.batchCommit).toHaveBeenCalled()
-    expect(m.deleteDoc.mock.calls[0][0].path).toBe('users/u1/patterns/p1')
+    expect(m.batchDelete).toHaveBeenCalledTimes(2)
+    expect(m.batchDelete.mock.calls[0][0]).toBe(ref1)
+    expect(m.batchDelete.mock.calls[1][0].path).toBe('users/u1/patterns/p1')
+    expect(m.batchCommit).toHaveBeenCalledTimes(1)
+    expect(m.deleteDoc).not.toHaveBeenCalled()
   })
   it('löscht die Anleitung auch ohne Bilder oder wenn das Laden der Bilder scheitert', async () => {
     m.getDocs.mockResolvedValue({ empty: true, docs: [] })
     await deletePattern('u1', 'p1')
-    expect(m.batchCommit).not.toHaveBeenCalled()
-    expect(m.deleteDoc).toHaveBeenCalledTimes(1)
+    expect(m.batchDelete).toHaveBeenCalledTimes(1)
+    expect(m.batchCommit).toHaveBeenCalledTimes(1)
     m.getDocs.mockRejectedValue(new Error('offline'))
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     await deletePattern('u1', 'p2')
-    expect(m.deleteDoc).toHaveBeenCalledTimes(2)
+    expect(warn).toHaveBeenCalled()
+    expect(m.batchDelete).toHaveBeenCalledTimes(2)
+    expect(m.batchDelete.mock.calls[1][0].path).toBe('users/u1/patterns/p2')
+    expect(m.batchCommit).toHaveBeenCalledTimes(2)
   })
 })
 

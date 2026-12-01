@@ -8,10 +8,10 @@ import { progressStatusSchema, type ProgressStatus } from '@/domain/pattern'
 import { collectTags, filterPatterns, sortPatterns, type SortKey } from '@/domain/search'
 import { usePatterns } from '@/hooks/usePatterns'
 
-const buttonClass =
-  'inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium'
+// Ohne `display`, damit `hidden sm:inline-flex` greift; Aufrufer ergänzen `inline-flex`.
+const buttonClass = 'min-h-11 items-center justify-center rounded-lg px-4 text-sm font-medium'
 const fieldClass =
-  'min-h-11 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-3 text-sm'
+  'min-h-11 rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-3 text-base sm:text-sm'
 
 export default function PatternListPage() {
   const { patterns, loading, error } = usePatterns()
@@ -68,12 +68,12 @@ export default function PatternListPage() {
             Schreibe eine eigene oder importiere eine Datei.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Link to="/new" className={`${buttonClass} bg-rose-600 text-white`}>
+            <Link to="/new" className={`${buttonClass} inline-flex bg-rose-600 text-white`}>
               Neue Anleitung
             </Link>
             <Link
               to="/import"
-              className={`${buttonClass} border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300`}
+              className={`${buttonClass} inline-flex border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-300`}
             >
               Importieren
             </Link>

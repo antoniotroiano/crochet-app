@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from 'react'
+import { useRef, useState, type DragEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AiPromptBox from '@/components/AiPromptBox'
 import { btnGhost, btnPrimary, inputClass } from '@/components/editor/styles'
@@ -72,8 +72,13 @@ export default function ImportPage() {
     void readFiles(Array.from(e.dataTransfer.files))
   }
 
+  // Synchrone Sperre: `entry.saving` stammt aus einer veralteten Closure und schützt nicht vor Doppelklicks.
+  const inFlight = useRef(new Set<string>())
+  const [savingAll, setSavingAll] = useState(false)
+
   async function save(entry: Entry) {
-    if (!user || !entry.result.ok || entry.savedId || entry.saving) return
+    if (!user || !entry.result.ok || entry.savedId || inFlight.current.has(entry.id)) return
+    inFlight.current.add(entry.id)
     patch(entry.id, { saving: true, error: undefined })
     try {
       const { id, committed } = createPattern(user.uid, entry.result.value)
@@ -84,13 +89,20 @@ export default function ImportPage() {
         saving: false,
         error: e instanceof Error ? e.message : 'Speichern fehlgeschlagen.',
       })
+      inFlight.current.delete(entry.id) // nur nach Fehler erneut erlaubt
     }
   }
 
   const pending = entries.filter((e) => e.result.ok && !e.savedId)
 
   async function saveAll() {
-    for (const entry of pending) await save(entry)
+    if (savingAll) return
+    setSavingAll(true)
+    try {
+      for (const entry of pending) await save(entry)
+    } finally {
+      setSavingAll(false)
+    }
   }
 
   return (
@@ -136,7 +148,7 @@ export default function ImportPage() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Antwort aus dem KI-Chat hier einfügen …"
-            className={`${inputClass} font-mono text-xs`}
+            className={`${inputClass} font-mono`}
           />
         </label>
         <button
@@ -155,7 +167,12 @@ export default function ImportPage() {
             <h2 className="text-lg font-semibold">Vorschau ({entries.length})</h2>
             <div className="flex gap-2">
               {pending.length > 1 && (
-                <button type="button" onClick={() => void saveAll()} className={btnPrimary}>
+                <button
+                  type="button"
+                  disabled={savingAll}
+                  onClick={() => void saveAll()}
+                  className={`${btnPrimary} disabled:opacity-50`}
+                >
                   Alle gültigen speichern ({pending.length})
                 </button>
               )}

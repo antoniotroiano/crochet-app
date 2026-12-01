@@ -1,6 +1,5 @@
 import {
   collection,
-  deleteDoc,
   doc,
   getDocs,
   onSnapshot,
@@ -10,6 +9,7 @@ import {
   setDoc,
   updateDoc,
   writeBatch,
+  type DocumentReference,
   type Unsubscribe,
 } from 'firebase/firestore'
 import {
@@ -74,17 +74,17 @@ export function updateProgress(uid: string, id: string, progress: Progress): Pro
 
 /** Löscht die Anleitung samt Bildern (Subcollection `images`). */
 export async function deletePattern(uid: string, id: string): Promise<void> {
+  let imageRefs: DocumentReference[] = []
   try {
-    const images = await getDocs(imagesCol(uid, id))
-    if (!images.empty) {
-      const batch = writeBatch(getDb())
-      images.docs.forEach((d) => batch.delete(d.ref))
-      await batch.commit()
-    }
+    imageRefs = (await getDocs(imagesCol(uid, id))).docs.map((d) => d.ref)
   } catch (e) {
     console.warn('Bilder konnten nicht gelöscht werden', e)
   }
-  await deleteDoc(patternDoc(uid, id))
+  // Ein Batch (Bilder + Anleitung): offline wird er sofort lokal angewendet und eingereiht.
+  const batch = writeBatch(getDb())
+  imageRefs.forEach((ref) => batch.delete(ref))
+  batch.delete(patternDoc(uid, id))
+  await batch.commit()
 }
 
 /** Echtzeit-Liste, neueste Änderung zuerst. Ungültige Dokumente werden geloggt und übersprungen. */

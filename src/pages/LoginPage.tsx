@@ -122,7 +122,7 @@ export default function LoginPage() {
 
         {shownError && <ErrorNotice>{shownError}</ErrorNotice>}
         {info && (
-          <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">
+          <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-200">
             {info}
           </p>
         )}

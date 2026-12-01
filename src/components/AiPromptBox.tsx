@@ -41,7 +41,7 @@ export default function AiPromptBox() {
           rows={8}
           value={prompt}
           onFocus={(e) => e.currentTarget.select()}
-          className={`${inputClass} font-mono text-xs`}
+          className={`${inputClass} font-mono`}
         />
       </label>
       <div className="flex flex-wrap items-center gap-3">
