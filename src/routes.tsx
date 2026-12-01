@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import Layout from '@/components/Layout'
 import RequireAuth from '@/components/RequireAuth'
+import CrochetModePage from '@/pages/CrochetModePage'
 import ImportPage from '@/pages/ImportPage'
 import LoginPage from '@/pages/LoginPage'
 import PatternDetailPage from '@/pages/PatternDetailPage'
@@ -23,6 +24,10 @@ export default function AppRoutes() {
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<PlaceholderPage title="Nicht gefunden" />} />
         </Route>
+      </Route>
+      {/* Häkelmodus: Vollbild ohne Kopfzeile, aber geschützt */}
+      <Route element={<RequireAuth />}>
+        <Route path="/pattern/:id/crochet" element={<CrochetModePage />} />
       </Route>
     </Routes>
   )

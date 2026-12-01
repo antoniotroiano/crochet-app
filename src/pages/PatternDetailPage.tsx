@@ -5,9 +5,9 @@ import ExportMenu from '@/components/ExportMenu'
 import Markdown from '@/components/Markdown'
 import { STATUS_LABEL } from '@/components/PatternCard'
 import SectionView from '@/components/SectionView'
-import type { Difficulty } from '@/domain/pattern'
-import { percentDone } from '@/domain/progress'
-import { deletePattern } from '@/firebase/patternsRepo'
+import { countRows, type Difficulty } from '@/domain/pattern'
+import { percentDone, setCurrentRow } from '@/domain/progress'
+import { deletePattern, updateProgress } from '@/firebase/patternsRepo'
 import { useAuth } from '@/hooks/useAuth'
 import { usePattern } from '@/hooks/usePattern'
 import { awaitIfOnline } from '@/lib/online'
@@ -58,6 +58,18 @@ export default function PatternDetailPage() {
     }
   }
 
+  async function selectRow(rowId: string) {
+    if (!user || !pattern) return
+    setActionError(null)
+    try {
+      await awaitIfOnline(
+        updateProgress(user.uid, pattern.id, setCurrentRow(pattern, pattern.progress, rowId)),
+      )
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
+    }
+  }
+
   const percent = Math.round(percentDone(pattern, pattern.progress))
   const meta: [string, string | undefined][] = [
     ['Kategorie', pattern.category],
@@ -94,14 +106,20 @@ export default function PatternDetailPage() {
         >
           Bearbeiten
         </Link>
-        <button
-          type="button"
-          disabled
-          title="Folgt in einem späteren Paket"
-          className={`${btn} bg-rose-600 text-white disabled:opacity-50`}
-        >
-          Häkelmodus starten
-        </button>
+        {countRows(pattern) > 0 ? (
+          <Link to={`/pattern/${pattern.id}/crochet`} className={`${btn} bg-rose-600 text-white`}>
+            {pattern.progress.status === 'in_arbeit' ? 'Weiter häkeln' : 'Häkelmodus starten'}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            disabled
+            title="Die Anleitung hat noch keine Reihen"
+            className={`${btn} bg-rose-600 text-white disabled:opacity-50`}
+          >
+            Häkelmodus starten
+          </button>
+        )}
         <ExportMenu pattern={pattern} />
         <button
           type="button"
@@ -188,7 +206,12 @@ export default function PatternDetailPage() {
       )}
 
       {pattern.sections.map((s) => (
-        <SectionView key={s.id} section={s} progress={pattern.progress} />
+        <SectionView
+          key={s.id}
+          section={s}
+          progress={pattern.progress}
+          onSelectRow={(rowId) => void selectRow(rowId)}
+        />
       ))}
 
       {pattern.notes && (

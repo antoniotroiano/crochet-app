@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { emptyProgress, type Pattern, type Progress } from './pattern'
-import { incrementRepeat, nextRow, percentDone, prevRow, toggleRowDone } from './progress'
+import {
+  adjustFreeCounter,
+  incrementRepeat,
+  locateCurrent,
+  nextRow,
+  percentDone,
+  prevRow,
+  setCurrentRow,
+  toggleRowDone,
+} from './progress'
 
 const p = {
   sections: [
@@ -130,5 +139,62 @@ describe('percentDone', () => {
     for (let i = 0; i < 5; i++) s = nextRow(p, s)
     expect(percentDone(p, s)).toBe(100)
     expect(percentDone(p, { ...s, doneRowIds: [...s.doneRowIds, 'geloescht'] })).toBe(100)
+  })
+})
+
+describe('setCurrentRow', () => {
+  it('markiert alle Reihen davor als erledigt, die Reihe und danach als offen', () => {
+    const s = setCurrentRow(p, emptyProgress(), 'c')
+    expect(s.rowId).toBe('c')
+    expect(s.sectionId).toBe('s2')
+    expect(s.doneRowIds).toEqual(['a', 'b'])
+    expect(s.repeatDone).toBe(0)
+    expect(s.status).toBe('in_arbeit')
+  })
+  it('springt auch zurück und öffnet spätere Reihen wieder', () => {
+    let s = setCurrentRow(p, emptyProgress(), 'c')
+    s = setCurrentRow(p, s, 'a')
+    expect(s.doneRowIds).toEqual([])
+    expect(s.rowId).toBe('a')
+  })
+  it('lässt den freien Zähler stehen und ignoriert unbekannte Reihen', () => {
+    const start = { ...emptyProgress(), freeCounter: 7 }
+    expect(setCurrentRow(p, start, 'b').freeCounter).toBe(7)
+    expect(setCurrentRow(p, start, 'nix')).toBe(start)
+  })
+  it('danach lässt sich normal weiterschalten', () => {
+    const s = nextRow(p, setCurrentRow(p, emptyProgress(), 'b'))
+    expect(s.rowId).toBe('b')
+    expect(s.repeatDone).toBe(1)
+  })
+})
+
+describe('adjustFreeCounter', () => {
+  it('zählt hoch und runter, nie unter 0', () => {
+    let s = adjustFreeCounter(emptyProgress(), 1)
+    s = adjustFreeCounter(s, 1)
+    expect(s.freeCounter).toBe(2)
+    expect(adjustFreeCounter(s, -5).freeCounter).toBe(0)
+  })
+})
+
+describe('locateCurrent', () => {
+  it('zeigt am Anfang die erste Reihe und die nächste', () => {
+    const pos = locateCurrent(p, emptyProgress())
+    expect(pos).toMatchObject({ index: 0, total: 3, repeat: 1, repeatDone: 0 })
+    expect(pos?.row.id).toBe('a')
+    expect(pos?.next?.row.id).toBe('b')
+  })
+  it('kennt Wiederholungen und Abschnittswechsel (leere Abschnitte werden übersprungen)', () => {
+    let s = nextRow(p, emptyProgress()) // → b
+    s = nextRow(p, s)
+    expect(locateCurrent(p, s)).toMatchObject({ repeatDone: 1, repeat: 3 })
+    s = nextRow(p, nextRow(p, s)) // b fertig → c
+    const pos = locateCurrent(p, s)
+    expect(pos?.section.id).toBe('s2')
+    expect(pos?.next).toBeUndefined()
+  })
+  it('liefert null ohne Reihen', () => {
+    expect(locateCurrent({ sections: [] }, emptyProgress())).toBeNull()
   })
 })

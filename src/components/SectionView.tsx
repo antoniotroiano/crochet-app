@@ -4,9 +4,11 @@ import Markdown from './Markdown'
 interface Props {
   section: Section
   progress: Progress
+  /** Wenn gesetzt, lässt sich eine Reihe antippen, um sie als aktuelle Reihe zu setzen. */
+  onSelectRow?: (rowId: string) => void
 }
 
-export default function SectionView({ section, progress }: Props) {
+export default function SectionView({ section, progress, onSelectRow }: Props) {
   return (
     <section className="rounded-xl border border-stone-200 bg-white p-4">
       <h2 className="text-lg font-semibold">{section.title || 'Ohne Titel'}</h2>
@@ -22,14 +24,8 @@ export default function SectionView({ section, progress }: Props) {
           {section.rows.map((row) => {
             const done = progress.doneRowIds.includes(row.id)
             const current = progress.rowId === row.id && !done
-            return (
-              <li
-                key={row.id}
-                aria-current={current ? 'step' : undefined}
-                className={`flex gap-3 py-2 ${done ? 'text-stone-400' : ''} ${
-                  current ? 'rounded-lg bg-rose-50 px-2' : ''
-                }`}
-              >
+            const content = (
+              <>
                 <span className={`w-16 shrink-0 font-semibold ${done ? 'line-through' : ''}`}>
                   {row.label}
                 </span>
@@ -44,6 +40,28 @@ export default function SectionView({ section, progress }: Props) {
                   </span>
                 </span>
                 {done && <span className="sr-only">erledigt</span>}
+              </>
+            )
+            return (
+              <li
+                key={row.id}
+                aria-current={current ? 'step' : undefined}
+                className={`py-1 ${done ? 'text-stone-400' : ''} ${
+                  current ? 'rounded-lg bg-rose-50 px-2' : ''
+                }`}
+              >
+                {onSelectRow ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectRow(row.id)}
+                    aria-label={`${row.label} als aktuelle Reihe setzen`}
+                    className="flex min-h-11 w-full gap-3 py-1 text-left"
+                  >
+                    {content}
+                  </button>
+                ) : (
+                  <div className="flex gap-3 py-1">{content}</div>
+                )}
               </li>
             )
           })}

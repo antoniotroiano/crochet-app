@@ -166,7 +166,7 @@ etwas Lauffähiges und Getestetes steht.
 - [x] **P9** Editor (anlegen/bearbeiten/löschen)
 - [x] **P10** Import- und Export-Oberfläche
 - [x] **P11** Fotos
-- [ ] **P12** Häkelmodus mit Reihenzähler
+- [x] **P12** Häkelmodus mit Reihenzähler
 - [ ] **P13** PWA und Feinschliff
 
 Abhängigkeiten: P1 → P2 → P3; P1 → P4 → P5 → P6; P7–P13 brauchen P5.
@@ -514,6 +514,15 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - Galerie: Detailansicht (nur ansehen, Vollbild mit Pfeilen/Esc), Editor (hochladen auch mehrere, „Als Titelbild“, Löschen mit Bestätigung; nur beim Bearbeiten, nicht bei „Neu“, weil die ID erst nach dem Speichern feststeht). Foto-Änderungen gelten sofort, nicht erst mit „Speichern“. Der Editor überschreibt beim Speichern das Titelbild nicht mit dem Stand vom Öffnen.
   - Bekannter Kompromiss: Der Client kann Firestore-Felder nicht einzeln laden. Die Galerie lädt daher pro Anleitung alle Foto-Dokumente samt Hauptbild (bis ca. 4 MB bei 10 Fotos; danach im Cache). Die Liste lädt nur `coverThumb`.
   - Geprüft: Lint, tsc, 171 Tests, Build, Regeltests; echte Komprimierung im Browser (synthetisches 4000×3000-Foto, 3,7 MB → 404.000 Zeichen WebP, Vorschau 26.600 Zeichen, 0,4 s). Nicht geprüft: Upload mit echtem Handyfoto, Sync auf zweites Gerät, Safari/iOS (JPEG-Rückfall). Nicht committet.
+- **2026-12-01 · P12 umgesetzt. Manuell offen: Abnahme auf dem Handy (3 Reihen weiter, Laptop zeigt es sofort; offline weiterzählen und synchronisieren).**
+  - Neu: `pages/CrochetModePage.tsx` (Route `/pattern/:id/crochet`), `hooks/useProgressSync.ts`, `hooks/useWakeLock.ts`; in `domain/progress.ts`: `setCurrentRow`, `adjustFreeCounter`, `locateCurrent`. Route liegt **außerhalb des Layouts** (Vollbild ohne Kopfzeile), aber hinter `RequireAuth`.
+  - Oberfläche: aktueller Abschnitt, Reihe groß, Maschenzahl, „Wiederholung 2 von 3“, Vorschau der nächsten Reihe, Fortschrittsbalken, Offline-Hinweis. Große Buttons „Fertig / Weiter“, „Zurück“, „Rückgängig“; freier Zähler (+ / − / zurücksetzen); „Zurücksetzen“ mit Bestätigung; bei Abschluss „Geschafft!“-Meldung.
+  - **„Zurück“ vs. „Rückgängig“:** „Zurück“ (`prevRow`) nimmt einen Zählschritt zurück. „Rückgängig“ stellt den Stand vor der letzten Aktion wieder her (bis 50 Schritte, nur für diese Sitzung; auch nach „Zurücksetzen“). Der freie Zähler ist davon ausgenommen (sonst müsste man 60 Maschen einzeln rückgängig machen).
+  - **Speichern:** Änderungen gelten sofort lokal und werden 300 ms nach der letzten Änderung per `updateProgress` gespeichert; beim Verlassen/Ausblenden der Seite sofort. Stand von einem anderen Gerät wird übernommen, solange hier nichts aussteht; sonst gewinnt die lokale Änderung (letzter Schreiber gewinnt).
+  - Wake Lock: wird beim Öffnen angefordert und bei Rückkehr in den Tab erneut; fehlt die API oder wird abgelehnt, still ignoriert.
+  - Status: erste Aktion → `in_arbeit`, letzte Reihe erledigt → `fertig` (aus `progress.ts`). Der freie Zähler allein ändert den Status nicht.
+  - Detailansicht: Reihe antippen setzt sie als aktuelle Reihe (`setCurrentRow`): **alle Reihen davor gelten dann als erledigt, die Reihe und alle danach als offen** (auch beim Zurückspringen). „Häkelmodus starten“ führt zur neuen Seite („Weiter häkeln“ bei Status „in Arbeit“); ohne Reihen ist der Button deaktiviert.
+  - Geprüft: Lint, tsc, 198 Tests, Build. Nicht im Browser/auf dem Handy ausprobiert (Layout, Tippflächen, Wake Lock, Offline-Verhalten). Nicht committet.
 
 ## 9. Allgemeine Regeln für die Umsetzung
 - Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.
