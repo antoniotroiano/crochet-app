@@ -479,6 +479,7 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - README um den Deploy-Abschnitt ergänzt (Schritte für Mensch). Es gibt noch kein Git-Remote und keine `gh`-CLI; Repo anlegen und pushen macht der Mensch.
   - Lokal geprüft: Lint, Test, Build; Build nutzt relative Pfade. Der Workflow selbst lief noch nie (erst nach Push prüfbar).
   - Hinweis: Nach dem ersten Deploy die Pages-Domain in Firebase autorisieren, sonst scheitert Google-Login (`auth/unauthorized-domain`).
+  - 2026-12-01 Nachtrag: Erster Deploy zeigte „Konfiguration fehlt“ (Secrets beim Build leer). Workflow prüft die Secrets jetzt vor dem Build und bricht mit klarer Meldung ab.
 
 ## 9. Allgemeine Regeln für die Umsetzung
 - Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.
