@@ -474,10 +474,10 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - **Regeln getestet** mit dem Emulator (`npm run test:rules`, braucht Java; 7 Tests grün). Läuft nicht in `npm test`. Dev-Abhängigkeiten `firebase-tools` und `@firebase/rules-unit-testing` dafür ergänzt.
   - `firebase.json` und `.firebaserc` (Projekt `crochet-app-45dd7`) angelegt. Regeln sind deployt (bei Änderungen an `firestore.rules` erneut `npx firebase-tools deploy --only firestore:rules`).
   - Debug-Seite `src/pages/DebugListPage.tsx` ersetzt die Startseite („Test-Anleitung anlegen“, Löschen). **In P7 entfernen** (zusammen mit der Route in `routes.tsx`).
-- **2026-12-01 · P6 vorbereitet, Einrichtung und Abnahme durch den Menschen stehen aus.**
+- **2026-12-01 · P6 erledigt.** App läuft auf GitHub Pages (`antoniotroiano.github.io`), Login funktioniert dort; Abnahme durch den Menschen bestanden.
   - `.github/workflows/deploy.yml`: bei Push auf `main` (und manuell): `npm ci` → `npm test` → `npm run build` mit `VITE_FIREBASE_*` aus Secrets → `configure-pages`/`upload-pages-artifact`/`deploy-pages`. Node 24 (alle Abhängigkeiten verlangen ≥ 22.12 bzw. Vitest ^24). Lint läuft nicht im Workflow (wie im Plan).
   - README um den Deploy-Abschnitt ergänzt (Schritte für Mensch). Es gibt noch kein Git-Remote und keine `gh`-CLI; Repo anlegen und pushen macht der Mensch.
-  - Lokal geprüft: Lint, Test, Build; Build nutzt relative Pfade. Der Workflow selbst lief noch nie (erst nach Push prüfbar).
+  - Lokal geprüft: Lint, Test, Build; Build nutzt relative Pfade. Workflow läuft grün.
   - Hinweis: Nach dem ersten Deploy die Pages-Domain in Firebase autorisieren, sonst scheitert Google-Login (`auth/unauthorized-domain`).
   - 2026-12-01 Nachtrag: Erster Deploy zeigte „Konfiguration fehlt“ (Secrets beim Build leer). Workflow prüft die Secrets jetzt vor dem Build und bricht mit klarer Meldung ab.
 
