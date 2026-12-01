@@ -464,7 +464,7 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - Registrierung hat ein optionales Namensfeld. Nach dem Login geht es zur zuvor angefragten Seite zurück.
   - Automatisch geprüft: Lint, Build, 74 Tests, Anmeldeseite lädt im Browser ohne Konsolenfehler. **Nicht geprüft:** echte Anmeldung (Google/E-Mail), Reload-Persistenz, Abmelden.
   - Build meldet eine Chunk-Größen-Warnung (Firebase, ~500 kB); unkritisch, ggf. in P13.
-- **2026-12-01 · P5 umgesetzt, Regel-Deploy und manuelle Abnahme stehen aus.** (P4-Abnahme durch den Menschen bestanden: Google-/E-Mail-Login, Reload, Abmelden.)
+- **2026-12-01 · P5 erledigt.** Regeln deployt, Abnahme durch den Menschen bestanden (Echtzeit-Sync zwischen Fenstern, Trennung der Nutzer). (P4-Abnahme durch den Menschen bestanden: Google-/E-Mail-Login, Reload, Abmelden.)
   - Neue Dateien: `patternConverter.ts` (reine Funktionen `toCreateData`, `toUpdateData`, `fromFirestore`, `stripUndefined`), `patternsRepo.ts`, `usePatterns`, `usePattern`, `useOnline` (Offline-Banner im Layout), `lib/online.ts` (`awaitIfOnline`).
   - `createPattern` gibt `{ id, committed }` zurück (ID steht sofort fest; `committed` erst nach Server-Bestätigung). UI soll `awaitIfOnline(...)` nutzen, nie blind awaiten.
     `updatePattern`: `undefined` im Partial löscht das Feld. `deletePattern` löscht erst `images`, dann die Anleitung (scheitert das Laden der Bilder, wird nur gewarnt).
@@ -472,7 +472,7 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - `firestore.rules`: Statt des Wildcards `{document=**}` gibt es getrennte Matches (Profil, Anleitungen mit Validierung, Bilder), weil ein Wildcard die Validierung aushebeln würde.
     Validiert: ownerId == uid, Titel 1–199 Zeichen, tags/materials/sections = list, progress = map, `updatedAt == request.time`, `createdAt` unveränderlich. Bilder-Größenlimit folgt in P11.
   - **Regeln getestet** mit dem Emulator (`npm run test:rules`, braucht Java; 7 Tests grün). Läuft nicht in `npm test`. Dev-Abhängigkeiten `firebase-tools` und `@firebase/rules-unit-testing` dafür ergänzt.
-  - `firebase.json` und `.firebaserc` (Projekt `crochet-app-45dd7`) angelegt. **Regeln sind noch nicht deployt** (braucht Login des Menschen).
+  - `firebase.json` und `.firebaserc` (Projekt `crochet-app-45dd7`) angelegt. Regeln sind deployt (bei Änderungen an `firestore.rules` erneut `npx firebase-tools deploy --only firestore:rules`).
   - Debug-Seite `src/pages/DebugListPage.tsx` ersetzt die Startseite („Test-Anleitung anlegen“, Löschen). **In P7 entfernen** (zusammen mit der Route in `routes.tsx`).
 
 ## 9. Allgemeine Regeln für die Umsetzung
