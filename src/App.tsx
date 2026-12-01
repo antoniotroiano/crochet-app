@@ -1,13 +1,19 @@
-import { HashRouter } from 'react-router-dom'
+import { createHashRouter, RouterProvider } from 'react-router-dom'
 import { AuthProvider } from '@/hooks/useAuth'
 import AppRoutes from '@/routes'
 
-export default function App() {
-  return (
-    <HashRouter>
+// Daten-Router (statt <HashRouter>), damit der Editor beim Verlassen warnen kann (useBlocker).
+const router = createHashRouter([
+  {
+    path: '*',
+    element: (
       <AuthProvider>
         <AppRoutes />
       </AuthProvider>
-    </HashRouter>
-  )
+    ),
+  },
+])
+
+export default function App() {
+  return <RouterProvider router={router} />
 }

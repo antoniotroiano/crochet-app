@@ -122,3 +122,23 @@ export function percentDone(pattern: PatternRows, progress: Progress): number {
   }
   return Math.round((done / total) * 100)
 }
+
+/**
+ * Bereinigt den Fortschritt nach dem Bearbeiten: entfernt abgehakte Reihen, die es nicht mehr gibt,
+ * setzt den Cursor zurück, wenn die aktuelle Reihe gelöscht wurde, und leitet den Status neu ab.
+ */
+export function cleanProgress(pattern: PatternRows, progress: Progress): Progress {
+  const flat = flatten(pattern)
+  const ids = new Set(flat.map((f) => f.row.id))
+  const doneRowIds = progress.doneRowIds.filter((id) => ids.has(id))
+  const cur = flat.find((f) => f.row.id === progress.rowId)
+  const next: Progress = cur
+    ? {
+        ...progress,
+        doneRowIds,
+        sectionId: cur.sectionId,
+        repeatDone: Math.min(progress.repeatDone, repeatOf(cur.row)),
+      }
+    : { ...progress, doneRowIds, sectionId: undefined, rowId: undefined, repeatDone: 0 }
+  return { ...next, status: deriveStatus(flat, next) }
+}

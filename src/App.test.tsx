@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { User } from 'firebase/auth'
-import { MemoryRouter } from 'react-router-dom'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as authApi from '@/firebase/auth'
 import { AuthContext, type AuthState } from '@/hooks/useAuth'
@@ -22,11 +22,12 @@ const loggedOut: AuthState = { user: null, loading: false, error: null }
 const loggedIn: AuthState = { user: fakeUser, loading: false, error: null }
 
 function renderAt(path: string, auth: AuthState) {
+  const router = createMemoryRouter([{ path: '*', element: <AppRoutes /> }], {
+    initialEntries: [path],
+  })
   return render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter initialEntries={[path]}>
-        <AppRoutes />
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </AuthContext.Provider>,
   )
 }

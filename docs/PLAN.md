@@ -163,7 +163,7 @@ etwas Lauffähiges und Getestetes steht.
 - [x] **P6** Deployment auf GitHub Pages
 - [x] **P7** Anleitungsliste mit Suche und Tags
 - [x] **P8** Detailansicht
-- [ ] **P9** Editor (anlegen/bearbeiten/löschen)
+- [x] **P9** Editor (anlegen/bearbeiten/löschen)
 - [ ] **P10** Import- und Export-Oberfläche
 - [ ] **P11** Fotos
 - [ ] **P12** Häkelmodus mit Reihenzähler
@@ -490,6 +490,14 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - Markdown-Sicherheit: rohes HTML wird escaped, nur `http(s):`/`mailto:`-Links (mit `rel=noopener`), Bilder werden nicht geladen (nur Alternativtext).
   - „Häkelmodus starten“ und „Exportieren“ sind deaktiviert (P12 bzw. P10). Löschen mit Bestätigung, danach zurück zur Liste. Aktuelle Reihe ist hervorgehoben, erledigte sind durchgestrichen.
   - Geprüft: Lint, 109 Tests, Build. Nicht im Browser angesehen. Nicht committet (Regel: nur der Mensch committet).
+- **2026-12-01 · P9 umgesetzt, manuelle Abnahme im Browser steht aus.**
+  - Neu: `domain/editor.ts` (`draftFromPattern`, `prepareForSave`, `validateDraft`, `moveItem`, `insertAfter`, `duplicateRow`), `cleanProgress` in `domain/progress.ts`, `io/quickRows.ts` (Schnell-Eingabe über `parseRowLine` aus P3), `components/editor/*` (`PatternForm`, `SectionEditor`, `RowEditor`, `TagInput`, `ListInput`, `Field`), `pages/PatternEditPage.tsx` für `/new` und `/pattern/:id/edit`. Tests für Logik und Formular.
+  - **Router-Wechsel:** `App.tsx` nutzt jetzt `createHashRouter` + `RouterProvider` statt `<HashRouter>`, weil `useBlocker` (Warnung beim Verlassen) einen Daten-Router braucht. `App.test.tsx` nutzt dafür `createMemoryRouter`. Verhalten für die Nutzer unverändert (weiter `/#/…`).
+  - Verlassen-Warnung: In-App-Navigation per Dialog („Verwerfen und verlassen“ / „Weiter bearbeiten“), Neuladen/Tab schließen per `beforeunload`. Beim Speichern ist sie aus.
+  - Beim Speichern einer Bearbeitung wird der **aktuelle** Fortschritt aus der Datenbank bereinigt (nicht der vom Öffnen des Editors), damit Zählen auf einem anderen Gerät nicht überschrieben wird. Gelöschte Reihen fliegen aus `doneRowIds`; Cursor/Status werden neu abgeleitet.
+  - Zusätzlich zu zod verlangt der Editor eine nicht-leere Anweisung je Reihe. Abkürzungen (`abbreviations`), `source`, `coverImageId` werden nicht bearbeitet, aber beim Speichern erhalten; ein Editor für Abkürzungen fehlt (nicht im Plan).
+  - Neu startet mit einem leeren Abschnitt. Abschnitt mit Reihen löschen fragt per `window.confirm`.
+  - Geprüft: Lint, tsc, 130 Tests, Build. Nicht im Browser angesehen (insb. Handy-Breite, Echtzeit auf zweitem Gerät). Nicht committet.
 
 ## 9. Allgemeine Regeln für die Umsetzung
 - Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.

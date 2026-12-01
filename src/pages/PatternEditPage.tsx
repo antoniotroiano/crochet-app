@@ -1,0 +1,101 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import PatternForm from '@/components/editor/PatternForm'
+import { draftFromPattern } from '@/domain/editor'
+import { createEmptyPattern, type Pattern, type PatternDraft } from '@/domain/pattern'
+import { cleanProgress } from '@/domain/progress'
+import { collectTags } from '@/domain/search'
+import { createPattern, updatePattern } from '@/firebase/patternsRepo'
+import { useAuth } from '@/hooks/useAuth'
+import { usePattern } from '@/hooks/usePattern'
+import { usePatterns } from '@/hooks/usePatterns'
+import { awaitIfOnline } from '@/lib/online'
+
+export default function PatternEditPage() {
+  const { id } = useParams()
+  return id ? <EditExisting id={id} /> : <NewPattern />
+}
+
+function useExistingTags(): string[] {
+  const { patterns } = usePatterns()
+  return useMemo(() => collectTags(patterns), [patterns])
+}
+
+function NewPattern() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const existingTags = useExistingTags()
+  const [initial] = useState(createEmptyPattern)
+
+  async function save(draft: PatternDraft) {
+    if (!user) throw new Error('Nicht angemeldet.')
+    const { id, committed } = createPattern(user.uid, draft)
+    await awaitIfOnline(committed)
+    navigate(`/pattern/${id}`, { replace: true })
+  }
+
+  return (
+    <section>
+      <h1 className="mb-4 text-2xl font-bold">Neue Anleitung</h1>
+      <PatternForm
+        initial={initial}
+        existingTags={existingTags}
+        onSubmit={save}
+        onCancel={() => navigate('/')}
+      />
+    </section>
+  )
+}
+
+function EditExisting({ id }: { id: string }) {
+  const { pattern, loading, error } = usePattern(id)
+  if (loading) return <p className="text-stone-500">Lade …</p>
+  if (error) {
+    return (
+      <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+        {error}
+      </p>
+    )
+  }
+  if (!pattern) {
+    return (
+      <section>
+        <h1 className="text-2xl font-bold">Nicht gefunden</h1>
+        <p className="mt-2 text-stone-600">Diese Anleitung gibt es nicht (mehr).</p>
+        <Link
+          to="/"
+          className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-rose-600 px-4 text-sm font-medium text-white"
+        >
+          Zur Liste
+        </Link>
+      </section>
+    )
+  }
+  return <EditForm pattern={pattern} />
+}
+
+function EditForm({ pattern }: { pattern: Pattern }) {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const existingTags = useExistingTags()
+  const [initial] = useState(() => draftFromPattern(pattern))
+  async function save(draft: PatternDraft) {
+    if (!user) throw new Error('Nicht angemeldet.')
+    // Fortschritt kann sich beim Bearbeiten ändern (anderes Gerät): den neuesten Stand verwenden.
+    const progress = cleanProgress(draft, pattern.progress)
+    await awaitIfOnline(updatePattern(user.uid, pattern.id, { ...draft, progress }))
+    navigate(`/pattern/${pattern.id}`, { replace: true })
+  }
+
+  return (
+    <section>
+      <h1 className="mb-4 text-2xl font-bold">Anleitung bearbeiten</h1>
+      <PatternForm
+        initial={initial}
+        existingTags={existingTags}
+        onSubmit={save}
+        onCancel={() => navigate(`/pattern/${pattern.id}`)}
+      />
+    </section>
+  )
+}
