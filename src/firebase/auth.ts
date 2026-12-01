@@ -8,7 +8,6 @@ import {
   setPersistence,
   signInWithEmailAndPassword,
   signInWithPopup,
-  signInWithRedirect,
   signOut as firebaseSignOut,
   updateProfile,
   type Auth,
@@ -44,7 +43,15 @@ const MESSAGES: Record<string, string> = {
   'auth/network-request-failed': 'Keine Verbindung. Prüfe deine Internetverbindung.',
   'auth/popup-closed-by-user': 'Die Anmeldung wurde abgebrochen.',
   'auth/cancelled-popup-request': 'Die Anmeldung wurde abgebrochen.',
-  'auth/popup-blocked': 'Das Anmeldefenster wurde vom Browser blockiert.',
+  'auth/popup-blocked':
+    'Das Anmeldefenster wurde vom Browser blockiert. Erlaube Pop-ups für diese Seite oder melde dich mit E-Mail und Passwort an.',
+  'auth/operation-not-supported-in-this-environment':
+    'Die Google-Anmeldung funktioniert in diesem Browser nicht. Melde dich mit E-Mail und Passwort an.',
+  'auth/web-storage-unsupported':
+    'Dein Browser blockiert den nötigen Speicher (z. B. privater Modus). Melde dich mit E-Mail und Passwort an.',
+  'auth/requires-recent-login':
+    'Bitte melde dich zur Sicherheit erneut an und versuche es noch einmal.',
+  'auth/credential-already-in-use': 'Diese Anmeldedaten gehören bereits zu einem anderen Konto.',
   'auth/operation-not-allowed': 'Diese Anmeldeart ist im Firebase-Projekt nicht aktiviert.',
   'auth/unauthorized-domain':
     'Diese Domain ist in Firebase nicht autorisiert (Authentication → Einstellungen → Autorisierte Domains).',
@@ -67,23 +74,13 @@ export function authErrorMessage(error: unknown): string {
   return code ? `Unbekannter Fehler (${code}).` : 'Unbekannter Fehler. Bitte versuche es erneut.'
 }
 
-const isMobileBrowser = () => /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent)
-
-/** Google-Anmeldung per Popup; bei blockiertem Popup bzw. auf Mobilgeräten bei Fehler per Redirect. */
+/**
+ * Google-Anmeldung per Popup. Bewusst ohne Redirect-Rückfall: `authDomain` (`*.firebaseapp.com`) weicht
+ * von der App-Domain (GitHub Pages) ab, und `signInWithRedirect` scheitert dann in Safari (ab 16.1) und bei
+ * partitioniertem Speicher oft still. Das Popup muss direkt aus einem Klick gestartet werden.
+ */
 export async function signInWithGoogle(): Promise<void> {
-  const authInstance = getAuthInstance()
-  const provider = new GoogleAuthProvider()
-  try {
-    await signInWithPopup(authInstance, provider)
-  } catch (e) {
-    const code = errorCode(e)
-    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') throw e
-    if (code === 'auth/popup-blocked' || isMobileBrowser()) {
-      await signInWithRedirect(authInstance, provider)
-      return
-    }
-    throw e
-  }
+  await signInWithPopup(getAuthInstance(), new GoogleAuthProvider())
 }
 
 /** Fehler einer Redirect-Anmeldung abholen (beim Start der App aufrufen). */

@@ -1,5 +1,6 @@
-import { useRef, useState, type DragEvent } from 'react'
+import { useMemo, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import BackupRestore from '@/components/BackupRestore'
 import AiPromptBox from '@/components/AiPromptBox'
 import { Check, FilePlus, Pencil, Save, Trash2 } from 'lucide-react'
 import { Button, ButtonLink } from '@/components/ui/Button'
@@ -10,6 +11,8 @@ import PatternPreview from '@/components/PatternPreview'
 import type { PatternDraft } from '@/domain/pattern'
 import { createPattern } from '@/firebase/patternsRepo'
 import { useAuth } from '@/hooks/useAuth'
+import { usePatterns } from '@/hooks/usePatterns'
+import { parseBackup, type ParsedBackup } from '@/io/backup'
 import { importFile } from '@/io/importFile'
 import { fail, formatImportError, type ImportError, type Result } from '@/io/result'
 import { newId } from '@/lib/ids'
@@ -33,11 +36,25 @@ export default function ImportPage() {
   const [entries, setEntries] = useState<Entry[]>([])
   const [text, setText] = useState('')
   const [dragging, setDragging] = useState(false)
+  const [backup, setBackup] = useState<{
+    source: string
+    parsed: Result<ParsedBackup, ImportError[]>
+  } | null>(null)
+  const { patterns, trashed, expired } = usePatterns()
+  const existingIds = useMemo(
+    () => new Set([...patterns, ...trashed, ...expired].map((p) => p.id)),
+    [patterns, trashed, expired],
+  )
 
   const patch = (id: string, changes: Partial<Entry>) =>
     setEntries((list) => list.map((e) => (e.id === id ? { ...e, ...changes } : e)))
 
   function addSource(source: string, content: string) {
+    const parsedBackup = parseBackup(content)
+    if (parsedBackup) {
+      setBackup({ source, parsed: parsedBackup }) // Backups haben ihre eigene Vorschau
+      return
+    }
     const added = importFile(source, content).map((item): Entry => ({
       id: newId(),
       source,
@@ -129,6 +146,7 @@ export default function ImportPage() {
         <h2 className="text-lg font-semibold">Datei wählen</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           JSON- oder Markdown-Dateien auswählen oder hierher ziehen. Mehrere Dateien sind möglich.
+          Auch ein Backup aus den Einstellungen lässt sich so wiederherstellen.
         </p>
         <input
           type="file"
@@ -160,6 +178,15 @@ export default function ImportPage() {
           Einlesen
         </Button>
       </Card>
+
+      {backup && (
+        <BackupRestore
+          source={backup.source}
+          parsed={backup.parsed}
+          existingIds={existingIds}
+          onClose={() => setBackup(null)}
+        />
+      )}
 
       {entries.length > 0 && (
         <section aria-label="Eingelesene Anleitungen" className="space-y-3">

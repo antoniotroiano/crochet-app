@@ -13,6 +13,9 @@
     U+2000-206F, U+20AC, U+2122;
 }
 
+/* Dunkles Design über die Klasse `dark` auf <html> (System/Hell/Dunkel wählbar), siehe src/lib/theme.ts */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme static {
   /* Wärmere Flächen: leicht cremiger Grund statt kaltem Grau */
   --color-paper: #faf6ef;
@@ -94,10 +97,8 @@
     outline: 3px solid var(--color-rose-600);
     outline-offset: 2px;
   }
-  @media (prefers-color-scheme: dark) {
-    :focus-visible {
-      outline-color: var(--color-rose-400);
-    }
+  .dark :focus-visible {
+    outline-color: var(--color-rose-400);
   }
   /* Bewegung reduzieren, wenn das System es wünscht */
   @media (prefers-reduced-motion: reduce) {

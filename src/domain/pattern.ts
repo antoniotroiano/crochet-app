@@ -56,6 +56,8 @@ export const patternSchema = z.object({
   progress: progressSchema,
   createdAt: z.number(),
   updatedAt: z.number(),
+  /** Gesetzt, wenn die Anleitung im Papierkorb liegt (ms seit 1970). */
+  deletedAt: z.number().optional(),
 })
 export type Pattern = z.infer<typeof patternSchema>
 
@@ -65,6 +67,7 @@ export const patternDraftSchema = patternSchema.omit({
   ownerId: true,
   createdAt: true,
   updatedAt: true,
+  deletedAt: true,
 })
 export type PatternDraft = z.infer<typeof patternDraftSchema>
 

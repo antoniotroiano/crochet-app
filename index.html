@@ -16,6 +16,17 @@
       content="Häkelanleitungen speichern, bearbeiten und Reihe für Reihe abarbeiten."
     />
     <title>Maschenwerk</title>
+    <script>
+      // Gewähltes Design vor dem ersten Rendern setzen (kein Aufblitzen); Logik wie src/lib/theme.ts
+      try {
+        var pref = localStorage.getItem('maschenwerk.theme')
+        var dark =
+          pref === 'dark' ||
+          (pref !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', dark)
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

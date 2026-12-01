@@ -112,3 +112,22 @@ describe('fromFirestore', () => {
     expect(fromFirestore('y', {}).ok).toBe(false)
   })
 })
+
+describe('fromFirestore: deletedAt', () => {
+  const stored = {
+    ...draft,
+    ownerId: 'u1',
+    createdAt: Timestamp.fromMillis(1),
+    updatedAt: Timestamp.fromMillis(2),
+  }
+  it('liest deletedAt als Millisekunden', () => {
+    const r = fromFirestore('p1', { ...stored, deletedAt: Timestamp.fromMillis(99) })
+    expect(r.ok && r.value.deletedAt).toBe(99)
+  })
+  it('lässt es ohne deletedAt (auch null) undefined', () => {
+    const a = fromFirestore('p1', stored)
+    const b = fromFirestore('p1', { ...stored, deletedAt: null })
+    expect(a.ok && a.value.deletedAt).toBeUndefined()
+    expect(b.ok && b.value.deletedAt).toBeUndefined()
+  })
+})

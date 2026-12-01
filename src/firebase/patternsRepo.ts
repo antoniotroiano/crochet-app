@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   getDocs,
   onSnapshot,
@@ -72,7 +73,23 @@ export function updateProgress(uid: string, id: string, progress: Progress): Pro
   })
 }
 
-/** Löscht die Anleitung samt Bildern (Subcollection `images`). */
+/** Verschiebt die Anleitung in den Papierkorb (`deletedAt`); Bilder bleiben erhalten. */
+export function trashPattern(uid: string, id: string): Promise<void> {
+  return updateDoc(patternDoc(uid, id), {
+    deletedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+/** Holt eine Anleitung aus dem Papierkorb zurück. */
+export function restorePattern(uid: string, id: string): Promise<void> {
+  return updateDoc(patternDoc(uid, id), {
+    deletedAt: deleteField(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+/** Löscht die Anleitung endgültig samt Bildern (Subcollection `images`). */
 export async function deletePattern(uid: string, id: string): Promise<void> {
   let imageRefs: DocumentReference[] = []
   try {

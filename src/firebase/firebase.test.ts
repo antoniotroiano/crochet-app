@@ -44,3 +44,15 @@ describe('authErrorMessage', () => {
     expect(authErrorMessage(undefined)).toMatch(/Unbekannter Fehler/)
   })
 })
+
+describe('authErrorMessage: Google und neue Codes', () => {
+  it('erklärt blockierte Popups und nicht unterstützte Umgebungen verständlich', () => {
+    expect(authErrorMessage({ code: 'auth/popup-blocked' })).toMatch(/Pop-ups/)
+    expect(authErrorMessage({ code: 'auth/popup-blocked' })).toMatch(/E-Mail und Passwort/)
+    expect(authErrorMessage({ code: 'auth/operation-not-supported-in-this-environment' })).toMatch(
+      /Google-Anmeldung/,
+    )
+    expect(authErrorMessage({ code: 'auth/web-storage-unsupported' })).toMatch(/Speicher/)
+    expect(authErrorMessage({ code: 'auth/requires-recent-login' })).toMatch(/erneut an/)
+  })
+})

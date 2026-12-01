@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Download, FileText, Pencil, Play, Trash2 } from 'lucide-react'
+import { ArrowLeft, Download, FileText, Pencil, Play, Trash2, Undo2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ImageGallery from '@/components/ImageGallery'
 import { Button, ButtonLink } from '@/components/ui/Button'
@@ -15,10 +15,11 @@ import { STATUS_LABEL } from '@/components/PatternCard'
 import SectionView from '@/components/SectionView'
 import { countRows, type Difficulty } from '@/domain/pattern'
 import { percentDone, setCurrentRow } from '@/domain/progress'
-import { deletePattern, updateProgress } from '@/firebase/patternsRepo'
+import { restorePattern, trashPattern, updateProgress } from '@/firebase/patternsRepo'
 import { useAuth } from '@/hooks/useAuth'
 import { usePattern } from '@/hooks/usePattern'
 import { usePatternImages } from '@/hooks/usePatternImages'
+import { TRASH_DAYS, trashDaysLeft } from '@/domain/trash'
 import { exportJson } from '@/io/exportJson'
 import { exportMarkdown } from '@/io/exportMarkdown'
 import { downloadTextFile, safeFileName } from '@/lib/download'
@@ -57,13 +58,37 @@ export default function PatternDetailPage() {
     )
   }
 
+  /** In den Papierkorb verschieben; der Toast bietet „Rückgängig“ an. */
   async function remove() {
     if (!user || !pattern) return
+    const { uid } = user
+    const patternId = pattern.id
     try {
-      await awaitIfOnline(deletePattern(user.uid, pattern.id))
+      await awaitIfOnline(trashPattern(uid, patternId))
+      toast.show({
+        message: 'In den Papierkorb verschoben.',
+        duration: 8000,
+        action: {
+          label: 'Rückgängig',
+          onClick: () =>
+            void awaitIfOnline(restorePattern(uid, patternId)).catch((e: unknown) =>
+              toast.error(e instanceof Error ? e.message : 'Wiederherstellen fehlgeschlagen.'),
+            ),
+        },
+      })
       navigate('/', { replace: true })
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Löschen fehlgeschlagen.')
+    }
+  }
+
+  async function restore() {
+    if (!user || !pattern) return
+    try {
+      await awaitIfOnline(restorePattern(user.uid, pattern.id))
+      toast.success('Wiederhergestellt.')
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Wiederherstellen fehlgeschlagen.')
     }
   }
 
@@ -90,6 +115,28 @@ export default function PatternDetailPage() {
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
     }
+  }
+
+  if (pattern.deletedAt !== undefined) {
+    return (
+      <section className="space-y-3">
+        <h1 className="break-words text-2xl font-bold">{pattern.title}</h1>
+        <p
+          role="status"
+          className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-900 dark:text-amber-100"
+        >
+          Diese Anleitung liegt im Papierkorb ({trashDaysLeft(pattern)} Tage bis zum endgültigen
+          Löschen).
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => void restore()}>
+            <Undo2 size={18} aria-hidden="true" />
+            Wiederherstellen
+          </Button>
+          <ButtonLink to="/trash">Zum Papierkorb</ButtonLink>
+        </div>
+      </section>
+    )
   }
 
   const percent = Math.round(percentDone(pattern, pattern.progress))
@@ -167,7 +214,7 @@ export default function PatternDetailPage() {
                 downloadTextFile(`${fileBase}.md`, exportMarkdown(pattern), 'text/markdown'),
             },
             {
-              label: 'Löschen',
+              label: 'In den Papierkorb',
               icon: <Trash2 size={18} aria-hidden="true" />,
               tone: 'danger',
               onSelect: () => setConfirmDelete(true),
@@ -178,15 +225,16 @@ export default function PatternDetailPage() {
 
       <ConfirmDialog
         open={confirmDelete}
-        title="Anleitung löschen?"
-        confirmLabel="Endgültig löschen"
+        title="In den Papierkorb verschieben?"
+        confirmLabel="In den Papierkorb"
         onConfirm={() => {
           setConfirmDelete(false)
           void remove()
         }}
         onCancel={() => setConfirmDelete(false)}
       >
-        „{pattern.title}“ wirklich löschen? Das kann nicht rückgängig gemacht werden.
+        „{pattern.title}“ liegt danach {TRASH_DAYS} Tage im Papierkorb und lässt sich dort
+        wiederherstellen.
       </ConfirmDialog>
 
       <Card as="div" className="text-sm">

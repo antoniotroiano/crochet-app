@@ -9,6 +9,7 @@ import PatternEditPage from '@/pages/PatternEditPage'
 import PatternListPage from '@/pages/PatternListPage'
 import PlaceholderPage from '@/pages/PlaceholderPage'
 import SettingsPage from '@/pages/SettingsPage'
+import TrashPage from '@/pages/TrashPage'
 
 export default function AppRoutes() {
   return (
@@ -22,6 +23,7 @@ export default function AppRoutes() {
           <Route path="/new" element={<PatternEditPage />} />
           <Route path="/import" element={<ImportPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/trash" element={<TrashPage />} />
           <Route path="*" element={<PlaceholderPage title="Nicht gefunden" />} />
         </Route>
       </Route>

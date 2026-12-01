@@ -38,6 +38,8 @@ import {
   createPattern,
   deletePattern,
   firestoreErrorMessage,
+  restorePattern,
+  trashPattern,
   subscribePattern,
   subscribePatterns,
   updatePattern,
@@ -90,6 +92,28 @@ describe('updatePattern / updateProgress', () => {
     expect(Object.keys(data).sort()).toEqual(['progress', 'updatedAt'])
     expect(data.progress).not.toHaveProperty('rowId')
     expect(data.progress.freeCounter).toBe(3)
+  })
+})
+
+describe('trashPattern / restorePattern', () => {
+  const method = (v: unknown) => (v as { _methodName: string })._methodName
+
+  it('trashPattern setzt deletedAt und updatedAt per Serverzeit', async () => {
+    await trashPattern('u1', 'p1')
+    const [ref, data] = m.updateDoc.mock.calls[0]
+    expect(ref.path).toBe('users/u1/patterns/p1')
+    expect(Object.keys(data).sort()).toEqual(['deletedAt', 'updatedAt'])
+    expect(method(data.deletedAt)).toBe('serverTimestamp')
+    expect(method(data.updatedAt)).toBe('serverTimestamp')
+    expect(m.batchCommit).not.toHaveBeenCalled() // nichts wird gelöscht
+  })
+
+  it('restorePattern entfernt deletedAt', async () => {
+    await restorePattern('u1', 'p1')
+    const [ref, data] = m.updateDoc.mock.calls[0]
+    expect(ref.path).toBe('users/u1/patterns/p1')
+    expect(method(data.deletedAt)).toBe('deleteField')
+    expect(method(data.updatedAt)).toBe('serverTimestamp')
   })
 })
 

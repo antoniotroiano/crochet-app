@@ -64,6 +64,7 @@ export function fromFirestore(id: string, data: DocumentData): Result<Pattern, s
     id,
     createdAt: toMillis(data.createdAt),
     updatedAt: toMillis(data.updatedAt),
+    deletedAt: data.deletedAt == null ? undefined : toMillis(data.deletedAt),
   })
   if (parsed.success) return ok(parsed.data)
   return fail(

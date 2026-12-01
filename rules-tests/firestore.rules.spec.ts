@@ -12,6 +12,7 @@ import {
   getDoc,
   getDocs,
   collection,
+  deleteField,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -104,6 +105,47 @@ describe('Anleitungen', () => {
     await assertFails(updateDoc(ref, { createdAt: new Date(0), updatedAt: serverTimestamp() }))
     await assertFails(updateDoc(ref, { title: 'ohne updatedAt' }))
   })
+
+  it('Papierkorb: deletedAt setzen und wieder entfernen', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1')
+    await setDoc(ref, pattern('alice'))
+    await assertSucceeds(
+      updateDoc(ref, { deletedAt: serverTimestamp(), updatedAt: serverTimestamp() }),
+    )
+    await assertSucceeds(getDoc(ref)) // bleibt les- und wiederherstellbar
+    await assertSucceeds(updateDoc(ref, { deletedAt: deleteField(), updatedAt: serverTimestamp() }))
+    await assertSucceeds(deleteDoc(ref)) // endgültiges Löschen
+  })
+  it('Papierkorb: deletedAt muss ein Zeitstempel sein; Fremde dürfen es nicht setzen', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1')
+    await setDoc(ref, pattern('alice'))
+    await assertFails(updateDoc(ref, { deletedAt: 'gestern', updatedAt: serverTimestamp() }))
+    await assertFails(updateDoc(ref, { deletedAt: true, updatedAt: serverTimestamp() }))
+    await assertFails(
+      updateDoc(doc(bob(), 'users/alice/patterns/p1'), {
+        deletedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    )
+    await assertFails(
+      setDoc(doc(alice(), 'users/alice/patterns/p2'), pattern('alice', { deletedAt: 5 })),
+    )
+  })
+  it('Backup: Anlegen mit Zeitpunkten aus der Vergangenheit, aber nie aus der Zukunft', async () => {
+    const past = new Date('2026-01-02T10:00:00Z')
+    const ref = doc(alice(), 'users/alice/patterns/p1')
+    await assertSucceeds(setDoc(ref, pattern('alice', { createdAt: past, updatedAt: past })))
+    const future = new Date(Date.now() + 24 * 60 * 60 * 1000)
+    const ref2 = doc(alice(), 'users/alice/patterns/p2')
+    await assertFails(setDoc(ref2, pattern('alice', { createdAt: future, updatedAt: future })))
+    await assertFails(setDoc(ref2, pattern('alice', { createdAt: 'gestern', updatedAt: past })))
+    await assertFails(setDoc(ref2, pattern('alice', { createdAt: past, updatedAt: 5 })))
+  })
+  it('Backup: Änderungen verlangen weiterhin die Serverzeit in updatedAt', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1')
+    await setDoc(ref, pattern('alice'))
+    await assertFails(updateDoc(ref, { title: 'x', updatedAt: new Date('2026-01-02T10:00:00Z') }))
+  })
 })
 
 describe('Profil und Bilder', () => {
@@ -125,6 +167,14 @@ describe('Profil und Bilder', () => {
     await assertFails(setDoc(doc(bob(), 'users/alice/patterns/p1/images/i2'), image()))
     await assertSucceeds(deleteDoc(doc(alice(), 'users/alice/patterns/p1/images/i1')))
   })
+  it('Bilder aus einem Backup behalten ihren Zeitpunkt (Reihenfolge), nie aus der Zukunft', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1/images/i1')
+    await assertSucceeds(setDoc(ref, image({ createdAt: new Date('2026-01-02T10:00:00Z') })))
+    const future = new Date(Date.now() + 24 * 60 * 60 * 1000)
+    await assertFails(
+      setDoc(doc(alice(), 'users/alice/patterns/p1/images/i2'), image({ createdAt: future })),
+    )
+  })
   it('Bildgrenzen: Hauptbild, Vorschau, Pflichtfelder', async () => {
     const ref = doc(alice(), 'users/alice/patterns/p1/images/i1')
     await assertSucceeds(setDoc(ref, image({ data: 'a'.repeat(600_000) })))
@@ -134,7 +184,7 @@ describe('Profil und Bilder', () => {
     await assertFails(setDoc(ref, image({ data: 5 })))
     await assertFails(setDoc(ref, image({ width: 'breit' })))
     await assertFails(setDoc(ref, image({ caption: 'c'.repeat(200) })))
-    await assertFails(setDoc(ref, image({ createdAt: new Date(0) })))
+    await assertFails(setDoc(ref, image({ createdAt: 'gestern' })))
     const ohneThumb: Record<string, unknown> = image()
     delete ohneThumb.thumb
     await assertFails(setDoc(ref, ohneThumb))

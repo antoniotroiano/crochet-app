@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  getDocs,
   onSnapshot,
   orderBy,
   query,
@@ -88,6 +89,39 @@ export function setCoverImage(
   return batch.commit()
 }
 
+/** Firestore-Dokumente → Fotos; ungültige Dokumente werden geloggt und übersprungen. */
+function toImages(
+  docs: {
+    id: string
+    data: (options?: { serverTimestamps: 'estimate' }) => Record<string, unknown>
+  }[],
+): PatternImage[] {
+  const images: PatternImage[] = []
+  for (const d of docs) {
+    const x = d.data({ serverTimestamps: 'estimate' })
+    if (typeof x.data !== 'string' || typeof x.thumb !== 'string') {
+      console.error(`Ungültiges Foto ${d.id} übersprungen`)
+      continue
+    }
+    images.push({
+      id: d.id,
+      data: x.data,
+      thumb: x.thumb,
+      width: typeof x.width === 'number' ? x.width : 0,
+      height: typeof x.height === 'number' ? x.height : 0,
+      caption: typeof x.caption === 'string' ? x.caption : undefined,
+      createdAt: toMillis(x.createdAt),
+    })
+  }
+  return images
+}
+
+/** Alle Fotos einer Anleitung einmalig laden (für das Backup), älteste zuerst. */
+export async function fetchImages(uid: string, patternId: string): Promise<PatternImage[]> {
+  const snapshot = await getDocs(query(imagesCol(uid, patternId), orderBy('createdAt', 'asc')))
+  return toImages(snapshot.docs)
+}
+
 /** Echtzeit-Liste der Fotos einer Anleitung, älteste zuerst. */
 export function subscribeImages(
   uid: string,
@@ -98,26 +132,7 @@ export function subscribeImages(
   const q = query(imagesCol(uid, patternId), orderBy('createdAt', 'asc'))
   return onSnapshot(
     q,
-    (snapshot) => {
-      const images: PatternImage[] = []
-      for (const d of snapshot.docs) {
-        const x = d.data({ serverTimestamps: 'estimate' })
-        if (typeof x.data !== 'string' || typeof x.thumb !== 'string') {
-          console.error(`Ungültiges Foto ${d.id} übersprungen`)
-          continue
-        }
-        images.push({
-          id: d.id,
-          data: x.data,
-          thumb: x.thumb,
-          width: typeof x.width === 'number' ? x.width : 0,
-          height: typeof x.height === 'number' ? x.height : 0,
-          caption: typeof x.caption === 'string' ? x.caption : undefined,
-          createdAt: toMillis(x.createdAt),
-        })
-      }
-      onNext(images)
-    },
+    (snapshot) => onNext(toImages(snapshot.docs)),
     (error) => onError(firestoreErrorMessage(error)),
   )
 }

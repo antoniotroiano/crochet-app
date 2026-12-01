@@ -13,7 +13,7 @@ import { collectTags, filterPatterns, sortPatterns, type SortKey } from '@/domai
 import { usePatterns } from '@/hooks/usePatterns'
 
 export default function PatternListPage() {
-  const { patterns, loading, error } = usePatterns()
+  const { patterns, trashed, loading, error } = usePatterns()
   const [params, setParams] = useSearchParams()
   const [filtersOpen, setFiltersOpen] = useState(() => params.has('status') || params.has('tags'))
 
@@ -177,6 +177,17 @@ export default function PatternListPage() {
             </ul>
           )}
         </>
+      )}
+
+      {trashed.length > 0 && (
+        <p className="mt-6 text-center text-sm">
+          <Link
+            to="/trash"
+            className="inline-flex min-h-11 items-center text-stone-500 underline dark:text-stone-400"
+          >
+            Papierkorb ({trashed.length})
+          </Link>
+        </p>
       )}
 
       <Link

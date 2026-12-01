@@ -21,7 +21,7 @@ vi.mock('@/lib/download', async (orig) => ({
 }))
 const stored: PatternDraft[] = []
 vi.mock('@/hooks/usePatterns', () => ({
-  usePatterns: () => ({ patterns: stored, loading: false, error: null }),
+  usePatterns: () => ({ patterns: stored, trashed: [], expired: [], loading: false, error: null }),
 }))
 
 const auth = { user: { uid: 'u1' } as User, loading: false, error: null }

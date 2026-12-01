@@ -22,12 +22,22 @@ service cloud.firestore {
           && d.sections is list
           && d.progress is map
           && (!('coverThumb' in d) || (d.coverThumb is string && d.coverThumb.size() < 30000))
-          && d.updatedAt == request.time;
+          && (!('deletedAt' in d) || d.deletedAt is timestamp);
+      }
+
+      // Neu angelegt wird mit Serverzeit; nur beim Wiederherstellen eines Backups dürfen
+      // createdAt/updatedAt aus der Vergangenheit stammen (nie aus der Zukunft).
+      function validCreateTimes() {
+        let d = request.resource.data;
+        return d.createdAt is timestamp && d.createdAt <= request.time
+          && d.updatedAt is timestamp && d.updatedAt <= request.time;
       }
 
       allow read, delete: if isOwner(uid);
-      allow create: if isOwner(uid) && validPattern() && request.resource.data.createdAt == request.time;
-      allow update: if isOwner(uid) && validPattern() && request.resource.data.createdAt == resource.data.createdAt;
+      allow create: if isOwner(uid) && validPattern() && validCreateTimes();
+      allow update: if isOwner(uid) && validPattern()
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.createdAt == resource.data.createdAt;
 
       // Bilder (Base64): users/{uid}/patterns/{patternId}/images/{imageId}
       // Grenzen müssen zu src/domain/image.ts passen (Dokument < 1 MiB, wir bleiben unter 930 KB).
@@ -43,7 +53,10 @@ service cloud.firestore {
         }
 
         allow read, delete: if isOwner(uid);
-        allow create: if isOwner(uid) && validImageShape() && request.resource.data.createdAt == request.time;
+        // Wie bei Anleitungen: Serverzeit oder (Backup) ein Zeitpunkt in der Vergangenheit.
+        allow create: if isOwner(uid) && validImageShape()
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.createdAt <= request.time;
         // Bilddaten sind unveränderlich; nur Untertitel dürfen sich ändern.
         allow update: if isOwner(uid) && validImageShape()
           && request.resource.data.data == resource.data.data

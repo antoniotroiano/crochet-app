@@ -6,7 +6,7 @@ import { ToastProvider } from '@/components/ui/Toast'
 import type { PatternImage } from '@/domain/image'
 import { downloadTextFile } from '@/lib/download'
 import { createEmptyPattern, emptyProgress, type Pattern } from '@/domain/pattern'
-import { deletePattern, updateProgress } from '@/firebase/patternsRepo'
+import { restorePattern, trashPattern, updateProgress } from '@/firebase/patternsRepo'
 import { AuthContext } from '@/hooks/useAuth'
 import PatternDetailPage from './PatternDetailPage'
 
@@ -23,7 +23,8 @@ vi.mock('@/lib/download', async (orig) => ({
 }))
 vi.mock('@/firebase/patternsRepo', () => ({
   updateProgress: vi.fn(() => Promise.resolve()),
-  deletePattern: vi.fn(() => Promise.resolve()),
+  trashPattern: vi.fn(() => Promise.resolve()),
+  restorePattern: vi.fn(() => Promise.resolve()),
 }))
 
 const auth = { user: { uid: 'u1' } as User, loading: false, error: null }
@@ -92,7 +93,7 @@ describe('Detailansicht: Aktionen', () => {
     expect(screen.getAllByRole('menuitem').map((e) => e.textContent)).toEqual([
       'Als JSON exportieren',
       'Als Markdown exportieren',
-      'Löschen',
+      'In den Papierkorb',
     ])
   })
 
@@ -147,18 +148,44 @@ describe('Detailansicht: Reihe antippen', () => {
   })
 })
 
-describe('Detailansicht: Löschen', () => {
-  it('fragt in einem Dialog nach; Abbrechen löscht nichts', async () => {
+describe('Detailansicht: Papierkorb', () => {
+  it('fragt in einem Dialog nach; Abbrechen verschiebt nichts', async () => {
     const router = renderPage()
-    openMenu('Löschen')
-    const dialog = screen.getByRole('dialog', { name: 'Anleitung löschen?' })
+    openMenu('In den Papierkorb')
+    const dialog = screen.getByRole('dialog', { name: 'In den Papierkorb verschieben?' })
+    expect(dialog).toHaveTextContent('30 Tage')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(deletePattern).not.toHaveBeenCalled()
+    expect(trashPattern).not.toHaveBeenCalled()
 
-    openMenu('Löschen')
-    fireEvent.click(screen.getByRole('button', { name: 'Endgültig löschen' }))
-    await waitFor(() => expect(deletePattern).toHaveBeenCalledWith('u1', 'p1'))
+    openMenu('In den Papierkorb')
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'In den Papierkorb' }),
+    )
+    await waitFor(() => expect(trashPattern).toHaveBeenCalledWith('u1', 'p1'))
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  })
+
+  it('der Toast „Rückgängig“ holt die Anleitung zurück', async () => {
+    renderPage()
+    openMenu('In den Papierkorb')
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'In den Papierkorb' }),
+    )
+    const toast = await screen.findByRole('status')
+    expect(toast).toHaveTextContent('In den Papierkorb verschoben.')
+    fireEvent.click(within(toast).getByRole('button', { name: 'Rückgängig' }))
+    await waitFor(() => expect(restorePattern).toHaveBeenCalledWith('u1', 'p1'))
+  })
+
+  it('zeigt eine gelöschte Anleitung nur mit Hinweis, Wiederherstellen und Link zum Papierkorb', async () => {
+    pattern = { ...pattern, deletedAt: Date.now() - 2 * 24 * 60 * 60 * 1000 }
+    renderPage()
+    expect(screen.getByRole('status')).toHaveTextContent('liegt im Papierkorb (28 Tage')
+    expect(screen.queryByRole('link', { name: 'Weiter häkeln' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mehr Aktionen' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Zum Papierkorb' })).toHaveAttribute('href', '/trash')
+    fireEvent.click(screen.getByRole('button', { name: 'Wiederherstellen' }))
+    await waitFor(() => expect(restorePattern).toHaveBeenCalledWith('u1', 'p1'))
   })
 })
