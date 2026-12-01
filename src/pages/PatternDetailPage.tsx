@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import ExportMenu from '@/components/ExportMenu'
 import Markdown from '@/components/Markdown'
 import { STATUS_LABEL } from '@/components/PatternCard'
 import SectionView from '@/components/SectionView'
@@ -100,14 +101,7 @@ export default function PatternDetailPage() {
         >
           Häkelmodus starten
         </button>
-        <button
-          type="button"
-          disabled
-          title="Folgt in einem späteren Paket"
-          className={`${btn} border border-stone-300 bg-white text-stone-700 disabled:opacity-50`}
-        >
-          Exportieren
-        </button>
+        <ExportMenu pattern={pattern} />
         <button
           type="button"
           onClick={() => setConfirmDelete(true)}

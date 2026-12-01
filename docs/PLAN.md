@@ -164,7 +164,7 @@ etwas Lauffähiges und Getestetes steht.
 - [x] **P7** Anleitungsliste mit Suche und Tags
 - [x] **P8** Detailansicht
 - [x] **P9** Editor (anlegen/bearbeiten/löschen)
-- [ ] **P10** Import- und Export-Oberfläche
+- [x] **P10** Import- und Export-Oberfläche
 - [ ] **P11** Fotos
 - [ ] **P12** Häkelmodus mit Reihenzähler
 - [ ] **P13** PWA und Feinschliff
@@ -498,6 +498,13 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - Zusätzlich zu zod verlangt der Editor eine nicht-leere Anweisung je Reihe. Abkürzungen (`abbreviations`), `source`, `coverImageId` werden nicht bearbeitet, aber beim Speichern erhalten; ein Editor für Abkürzungen fehlt (nicht im Plan).
   - Neu startet mit einem leeren Abschnitt. Abschnitt mit Reihen löschen fragt per `window.confirm`.
   - Geprüft: Lint, tsc, 130 Tests, Build. Nicht im Browser angesehen (insb. Handy-Breite, Echtzeit auf zweitem Gerät). Nicht committet.
+- **2026-12-01 · P10 umgesetzt, manuelle Abnahme im Browser steht aus.**
+  - Neu: `io/exportCollection.ts` (`crochet-pattern-collection`), `io/importFile.ts`, `lib/download.ts` (`safeFileName`, `downloadTextFile`), `components/PatternPreview`, `ExportMenu`, `AiPromptBox`, `pages/ImportPage`, `pages/SettingsPage`. Tests für Sammlung, Dateinamen, Download und Seiten.
+  - **Abweichung:** Die Sammlungserkennung steht nicht in `importAuto` (das liefert weiter genau eine Anleitung), sondern in `importFile(fileName, text)` → Liste von Einträgen. Ungültige Einträge einer Sammlung blockieren die anderen nicht; Fehlerpfade heißen `patterns[i].…`. Die Importseite nutzt `importFile`.
+  - Importseite: Dateiauswahl (mehrere) und Drag & Drop, Text einfügen, Vorschau je Eintrag, „Speichern“, „Im Editor öffnen“ (Entwurf per Router-State an `/new`, dort mit zod geprüft), „Alle gültigen speichern“. Gespeichert wird mit `source: 'import'`.
+  - Detailansicht: „Exportieren“ ist jetzt ein Menü (JSON/Markdown), Dateiname aus dem Titel (Umlaute ersetzt). Einstellungen: „Alle Anleitungen exportieren“. Die Sammlung enthält keinen Fortschritt und keine Fotos.
+  - Der aus dem Editor-Import kommende Entwurf zählt dort nicht als „ungespeichert“ (keine Verlassen-Warnung).
+  - Geprüft: Lint, tsc, 147 Tests, Build. Nicht im Browser ausprobiert (echter Datei-Dialog, Drag & Drop, Clipboard, Download). Nicht committet.
 
 ## 9. Allgemeine Regeln für die Umsetzung
 - Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.

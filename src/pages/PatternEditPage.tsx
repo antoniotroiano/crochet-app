@@ -1,8 +1,13 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import PatternForm from '@/components/editor/PatternForm'
 import { draftFromPattern } from '@/domain/editor'
-import { createEmptyPattern, type Pattern, type PatternDraft } from '@/domain/pattern'
+import {
+  createEmptyPattern,
+  patternDraftSchema,
+  type Pattern,
+  type PatternDraft,
+} from '@/domain/pattern'
 import { cleanProgress } from '@/domain/progress'
 import { collectTags } from '@/domain/search'
 import { createPattern, updatePattern } from '@/firebase/patternsRepo'
@@ -25,7 +30,13 @@ function NewPattern() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const existingTags = useExistingTags()
-  const [initial] = useState(createEmptyPattern)
+  const location = useLocation()
+  // Vom Import übergebener Entwurf („Im Editor öffnen“), sonst leer.
+  const [initial] = useState(() => {
+    const state = location.state as { draft?: unknown } | null
+    const parsed = patternDraftSchema.safeParse(state?.draft)
+    return parsed.success ? parsed.data : createEmptyPattern()
+  })
 
   async function save(draft: PatternDraft) {
     if (!user) throw new Error('Nicht angemeldet.')
