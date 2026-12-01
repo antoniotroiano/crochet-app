@@ -57,16 +57,16 @@ describe('Zugriffsschutz', () => {
     expect(screen.getByText('Lade …')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Anmelden' })).not.toBeInTheDocument()
   })
-  it('zeigt angemeldet die Seiten und Navigation; Abmelden liegt in den Einstellungen', () => {
+  it('zeigt angemeldet die Seiten und Navigation; Abmelden liegt in den Einstellungen', async () => {
     renderAt('/import', loggedIn)
-    expect(screen.getByRole('heading', { name: 'Importieren' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Importieren' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Abmelden' })).not.toBeInTheDocument()
     fireEvent.click(
       within(screen.getByRole('navigation', { name: 'Tab-Leiste' })).getByRole('link', {
         name: 'Einstellungen',
       }),
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Abmelden' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Abmelden' }))
     expect(authApi.signOut).toHaveBeenCalledOnce()
   })
   it('hat eine Tab-Leiste (Handy) und eine obere Navigation (Desktop) mit denselben Zielen', () => {
@@ -85,6 +85,18 @@ describe('Zugriffsschutz', () => {
   it('leitet die Anmeldeseite angemeldet auf die Startseite', () => {
     renderAt('/login', loggedIn)
     expect(screen.getByRole('heading', { name: 'Meine Anleitungen' })).toBeInTheDocument()
+  })
+})
+
+describe('Seiten laden bei Bedarf', () => {
+  it('lädt die Einstellungen nach; die Navigation steht von Anfang an', async () => {
+    renderAt('/settings', loggedIn)
+    expect(screen.getByRole('navigation', { name: 'Tab-Leiste' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Einstellungen' })).toBeInTheDocument()
+  })
+  it('lädt Papierkorb und Import ebenfalls nach', async () => {
+    renderAt('/trash', loggedIn)
+    expect(await screen.findByRole('heading', { name: 'Papierkorb' })).toBeInTheDocument()
   })
 })
 

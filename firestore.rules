@@ -39,17 +39,20 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && request.resource.data.createdAt == resource.data.createdAt;
 
-      // Bilder (Base64): users/{uid}/patterns/{patternId}/images/{imageId}
+      // Fotos (Base64) liegen in zwei Dokumenten, damit die Galerie nur kleine Daten lädt:
+      //   images/{imageId}     Metadaten und Vorschaubild (wird mit der Galerie geladen)
+      //   imageData/{imageId}  das Hauptbild (wird erst beim Vergrößern geladen)
       // Grenzen müssen zu src/domain/image.ts passen (Dokument < 1 MiB, wir bleiben unter 930 KB).
       match /images/{imageId} {
+        // `data` (Hauptbild im selben Dokument) gibt es nur bei alten Fotos vor der Aufteilung; sie werden
+        // beim Öffnen der Galerie umgezogen (Feld `data` wird entfernt).
         function validImageShape() {
           let d = request.resource.data;
-          return d.data is string && d.thumb is string
-            && d.data.size() < 900000
-            && d.data.size() + d.thumb.size() < 900000
+          return d.thumb is string
             && d.thumb.size() < 30000
             && d.width is int && d.height is int
-            && (!('caption' in d) || (d.caption is string && d.caption.size() < 200));
+            && (!('caption' in d) || (d.caption is string && d.caption.size() < 200))
+            && (!('data' in d) || (d.data is string && d.data.size() + d.thumb.size() < 900000));
         }
 
         allow read, delete: if isOwner(uid);
@@ -57,10 +60,27 @@ service cloud.firestore {
         allow create: if isOwner(uid) && validImageShape()
           && request.resource.data.createdAt is timestamp
           && request.resource.data.createdAt <= request.time;
-        // Bilddaten sind unveränderlich; nur Untertitel dürfen sich ändern.
+        // Bilddaten sind unveränderlich (nur Entfernen beim Umzug); sonst dürfen sich nur Untertitel ändern.
         allow update: if isOwner(uid) && validImageShape()
-          && request.resource.data.data == resource.data.data
+          && (!('data' in resource.data) || !('data' in request.resource.data)
+              || request.resource.data.data == resource.data.data)
           && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      // Hauptbild: users/{uid}/patterns/{patternId}/imageData/{imageId}
+      match /imageData/{imageId} {
+        function validImageData() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['data'])
+            && d.data is string
+            && d.data.size() < 900000;
+        }
+
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validImageData();
+        // Unveränderlich; erneutes Schreiben desselben Bildes (zweiter Umzug) bleibt erlaubt.
+        allow update: if isOwner(uid) && validImageData()
+          && request.resource.data.data == resource.data.data;
       }
     }
   }

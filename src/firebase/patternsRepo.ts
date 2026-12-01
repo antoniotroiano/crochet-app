@@ -26,6 +26,8 @@ const patternsCol = (uid: string) => collection(getDb(), 'users', uid, 'patterns
 const patternDoc = (uid: string, id: string) => doc(getDb(), 'users', uid, 'patterns', id)
 const imagesCol = (uid: string, id: string) =>
   collection(getDb(), 'users', uid, 'patterns', id, 'images')
+const imageDataCol = (uid: string, id: string) =>
+  collection(getDb(), 'users', uid, 'patterns', id, 'imageData')
 
 /** Fehlertext (Deutsch) für Firestore-Fehler. */
 export function firestoreErrorMessage(error: unknown): string {
@@ -89,11 +91,15 @@ export function restorePattern(uid: string, id: string): Promise<void> {
   })
 }
 
-/** Löscht die Anleitung endgültig samt Bildern (Subcollection `images`). */
+/** Löscht die Anleitung endgültig samt Bildern (Subcollections `images` und `imageData`). */
 export async function deletePattern(uid: string, id: string): Promise<void> {
   let imageRefs: DocumentReference[] = []
   try {
-    imageRefs = (await getDocs(imagesCol(uid, id))).docs.map((d) => d.ref)
+    const [images, imageData] = await Promise.all([
+      getDocs(imagesCol(uid, id)),
+      getDocs(imageDataCol(uid, id)),
+    ])
+    imageRefs = [...images.docs, ...imageData.docs].map((d) => d.ref)
   } catch (e) {
     console.warn('Bilder konnten nicht gelöscht werden', e)
   }

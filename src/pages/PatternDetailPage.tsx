@@ -18,6 +18,7 @@ import { percentDone, setCurrentRow } from '@/domain/progress'
 import { restorePattern, trashPattern, updateProgress } from '@/firebase/patternsRepo'
 import { useAuth } from '@/hooks/useAuth'
 import { usePattern } from '@/hooks/usePattern'
+import { useImageData } from '@/hooks/useImageData'
 import { usePatternImages } from '@/hooks/usePatternImages'
 import { TRASH_DAYS, trashDaysLeft } from '@/domain/trash'
 import { exportJson } from '@/io/exportJson'
@@ -37,6 +38,9 @@ export default function PatternDetailPage() {
   const navigate = useNavigate()
   const { pattern, loading, error } = usePattern(id)
   const { images } = usePatternImages(id)
+  // Titelbild groß: das Hauptbild kommt einzeln nach, bis dahin steht das Vorschaubild da.
+  const cover = images.find((i) => i.id === pattern?.coverImageId) ?? images[0]
+  const { data: coverData } = useImageData(id, cover)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const toast = useToast()
 
@@ -150,7 +154,6 @@ export default function PatternDetailPage() {
   ]
   const abbreviations = Object.entries(pattern.abbreviations ?? {})
 
-  const cover = images.find((i) => i.id === pattern.coverImageId) ?? images[0]
   const fileBase = safeFileName(pattern.title)
 
   return (
@@ -165,7 +168,7 @@ export default function PatternDetailPage() {
         </Link>
         {cover && (
           <img
-            src={cover.data}
+            src={coverData ?? cover.thumb}
             alt={cover.caption ?? 'Titelbild'}
             className="mt-1 aspect-video w-full rounded-xl bg-stone-100 object-cover dark:bg-stone-800"
           />

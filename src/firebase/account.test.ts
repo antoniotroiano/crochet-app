@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const m = vi.hoisted(() => ({
   calls: [] as string[],
   currentUser: null as unknown,
-  patternDocs: [] as { ref: { path: string }; images: { ref: { path: string } }[] }[],
+  patternDocs: [] as {
+    ref: { path: string }
+    images: { ref: { path: string } }[]
+    imageData?: { ref: { path: string } }[]
+  }[],
   batches: [] as { deletes: string[]; commit: ReturnType<typeof vi.fn> }[],
 }))
 
@@ -42,7 +46,9 @@ vi.mock('firebase/firestore', () => ({
   getDocs: (col: { path: string }) => {
     if (col.path === 'users/u1/patterns') return Promise.resolve({ docs: m.patternDocs })
     const owner = m.patternDocs.find((p) => `${p.ref.path}/images` === col.path)
-    return Promise.resolve({ docs: owner?.images ?? [] })
+    if (owner) return Promise.resolve({ docs: owner.images })
+    const dataOwner = m.patternDocs.find((p) => `${p.ref.path}/imageData` === col.path)
+    return Promise.resolve({ docs: dataOwner?.imageData ?? [] })
   },
   writeBatch: () => {
     const batch = { deletes: [] as string[], commit: vi.fn(() => Promise.resolve()) }
@@ -126,6 +132,7 @@ describe('deleteAllUserData', () => {
       {
         ref: { path: 'users/u1/patterns/p1' },
         images: [{ ref: { path: 'users/u1/patterns/p1/images/i1' } }],
+        imageData: [{ ref: { path: 'users/u1/patterns/p1/imageData/i1' } }],
       },
       { ref: { path: 'users/u1/patterns/p2' }, images: [] },
     ]
@@ -133,6 +140,7 @@ describe('deleteAllUserData', () => {
     const all = m.batches.flatMap((b) => b.deletes)
     expect(all).toEqual([
       'users/u1/patterns/p1/images/i1',
+      'users/u1/patterns/p1/imageData/i1', // auch das Hauptbild
       'users/u1/patterns/p1',
       'users/u1/patterns/p2',
       'users/u1',

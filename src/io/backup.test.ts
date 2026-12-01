@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PatternImage } from '@/domain/image'
+import type { FullImage } from '@/domain/image'
 import { emptyProgress, type Pattern } from '@/domain/pattern'
 import { BACKUP_FORMAT, exportBackup, parseBackup, type BackupPattern } from './backup'
 
@@ -39,7 +39,7 @@ const pattern: Pattern = {
   updatedAt: Date.UTC(2026, 5, 3),
 }
 
-const image = (id: string, createdAt: number, over: Partial<PatternImage> = {}): PatternImage => ({
+const image = (id: string, createdAt: number, over: Partial<FullImage> = {}): FullImage => ({
   id,
   data: 'data:image/webp;base64,AAAA',
   thumb: 'data:image/webp;base64,TT',

@@ -5,7 +5,7 @@ import { Button, ButtonLink } from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 import { useToast } from '@/components/ui/toast-context'
-import type { PatternImage } from '@/domain/image'
+import type { FullImage } from '@/domain/image'
 import { fetchImages } from '@/firebase/imagesRepo'
 import { useAuth } from '@/hooks/useAuth'
 import { usePatterns } from '@/hooks/usePatterns'
@@ -36,7 +36,7 @@ export default function BackupCard() {
     if (!user) return
     setBackupError(null)
     try {
-      const imagesByPattern: Record<string, PatternImage[]> = {}
+      const imagesByPattern: Record<string, FullImage[]> = {}
       for (const [i, p] of patterns.entries()) {
         setStatus(`Fotos werden gesammelt … (${i + 1} von ${patterns.length})`)
         imagesByPattern[p.id] = await fetchImages(user.uid, p.id)

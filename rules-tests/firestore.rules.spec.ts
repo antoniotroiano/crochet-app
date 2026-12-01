@@ -16,8 +16,9 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore'
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 let env: RulesTestEnvironment
 
@@ -34,12 +35,18 @@ const pattern = (uid: string, over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
+// Neues Format: Metadaten und Vorschaubild in `images`, das Hauptbild in `imageData`.
 const image = (over: Record<string, unknown> = {}) => ({
-  data: 'data:image/webp;base64,AAAA',
   thumb: 'data:image/webp;base64,BB',
   width: 1280,
   height: 960,
   createdAt: serverTimestamp(),
+  ...over,
+})
+const legacyImage = (over: Record<string, unknown> = {}) =>
+  image({ data: 'data:image/webp;base64,AAAA', ...over })
+const imageData = (over: Record<string, unknown> = {}) => ({
+  data: 'data:image/webp;base64,AAAA',
   ...over,
 })
 
@@ -175,6 +182,75 @@ describe('Profil und Bilder', () => {
       setDoc(doc(alice(), 'users/alice/patterns/p1/images/i2'), image({ createdAt: future })),
     )
   })
+  it('Bildgrenzen der Metadaten: Vorschau, Pflichtfelder, Untertitel', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1/images/i1')
+    await assertSucceeds(setDoc(ref, image({ thumb: 'b'.repeat(29_000) })))
+    await assertFails(setDoc(ref, image({ thumb: 'b'.repeat(30_000) })))
+    await assertFails(setDoc(ref, image({ thumb: 5 })))
+    await assertFails(setDoc(ref, image({ width: 'breit' })))
+    await assertFails(setDoc(ref, image({ caption: 'c'.repeat(200) })))
+    await assertFails(setDoc(ref, image({ createdAt: 'gestern' })))
+    const ohneThumb: Record<string, unknown> = image()
+    delete ohneThumb.thumb
+    await assertFails(setDoc(ref, ohneThumb))
+  })
+  it('Hauptbild (imageData): nur Besitzerin, nur `data`, unter 900 KB', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1/imageData/i1')
+    await assertSucceeds(setDoc(ref, imageData({ data: 'a'.repeat(890_000) })))
+    await assertSucceeds(getDoc(ref))
+    await assertFails(getDoc(doc(bob(), 'users/alice/patterns/p1/imageData/i1')))
+    await assertFails(setDoc(doc(bob(), 'users/alice/patterns/p1/imageData/i2'), imageData()))
+    const other = doc(alice(), 'users/alice/patterns/p1/imageData/i2')
+    await assertFails(setDoc(other, imageData({ data: 'a'.repeat(900_000) })))
+    await assertFails(setDoc(other, imageData({ data: 5 })))
+    await assertFails(setDoc(other, imageData({ extra: 'x' })))
+    await assertFails(setDoc(other, {}))
+    await assertSucceeds(deleteDoc(ref))
+  })
+  it('Hauptbild ist unveränderlich; dasselbe Bild noch einmal schreiben (zweiter Umzug) geht', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1/imageData/i1')
+    await setDoc(ref, imageData())
+    await assertFails(setDoc(ref, imageData({ data: 'data:image/webp;base64,ZZZZ' })))
+    await assertSucceeds(setDoc(ref, imageData()))
+  })
+  it('Alte Fotos: Hauptbild im selben Dokument ist erlaubt, wird beim Umzug entfernt', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1/images/i1')
+    await assertSucceeds(setDoc(ref, legacyImage({ data: 'a'.repeat(600_000) })))
+    await assertFails(
+      setDoc(
+        doc(alice(), 'users/alice/patterns/p1/images/i2'),
+        legacyImage({ data: 'a'.repeat(899_990) }),
+      ),
+    )
+    await assertFails(
+      setDoc(doc(alice(), 'users/alice/patterns/p1/images/i3'), legacyImage({ data: 5 })),
+    )
+    const db = alice()
+    // Umzug: data entfernen (Hauptbild in imageData) – atomar in einem Batch
+    const batch = writeBatch(db)
+    batch.set(
+      doc(db, 'users/alice/patterns/p1/imageData/i1'),
+      imageData({ data: 'a'.repeat(600_000) }),
+    )
+    batch.update(doc(db, 'users/alice/patterns/p1/images/i1'), { data: deleteField() })
+    await assertSucceeds(batch.commit())
+    const snapshot = await getDoc(doc(db, 'users/alice/patterns/p1/images/i1'))
+    expect(snapshot.data()).not.toHaveProperty('data')
+  })
+  it('Alte Fotos: das Hauptbild lässt sich nicht gegen ein anderes austauschen', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1/images/i1')
+    await setDoc(ref, legacyImage())
+    await assertFails(updateDoc(ref, { data: 'data:image/webp;base64,ZZZZ' }))
+    await assertSucceeds(updateDoc(ref, { caption: 'Fertig!' }))
+  })
+  it('Bilder aus einem Backup behalten ihren Zeitpunkt (Reihenfolge), nie aus der Zukunft', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1/images/i1')
+    await assertSucceeds(setDoc(ref, image({ createdAt: new Date('2026-01-02T10:00:00Z') })))
+    const future = new Date(Date.now() + 24 * 60 * 60 * 1000)
+    await assertFails(
+      setDoc(doc(alice(), 'users/alice/patterns/p1/images/i2'), image({ createdAt: future })),
+    )
+  })
   it('Bildgrenzen: Hauptbild, Vorschau, Pflichtfelder', async () => {
     const ref = doc(alice(), 'users/alice/patterns/p1/images/i1')
     await assertSucceeds(setDoc(ref, image({ data: 'a'.repeat(600_000) })))
@@ -189,11 +265,12 @@ describe('Profil und Bilder', () => {
     delete ohneThumb.thumb
     await assertFails(setDoc(ref, ohneThumb))
   })
-  it('Bilddaten sind nach dem Anlegen unveränderlich', async () => {
+  it('Metadaten: nur der Untertitel darf sich ändern, createdAt nicht', async () => {
     const ref = doc(alice(), 'users/alice/patterns/p1/images/i1')
     await setDoc(ref, image())
-    await assertFails(setDoc(ref, image({ data: 'anderes-bild' })))
     await assertSucceeds(updateDoc(ref, { caption: 'Fertig!' }))
+    await assertFails(updateDoc(ref, { createdAt: new Date(0) }))
+    await assertFails(updateDoc(ref, { thumb: 5 }))
   })
   it('coverThumb ist auf 30 KB begrenzt', async () => {
     const ref = doc(alice(), 'users/alice/patterns/p1')

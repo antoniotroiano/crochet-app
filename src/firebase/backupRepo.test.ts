@@ -78,7 +78,16 @@ describe('restoreBackup', () => {
     await result.committed
     expect(result).toMatchObject({ restored: 1, skipped: 0, images: 2 })
     expect(m.batches).toHaveLength(1)
-    const [pattern, img1, img2] = m.batches[0].sets
+    expect(m.batches[0].sets.map((s) => s.path)).toEqual([
+      'users/u1/patterns/p1',
+      'users/u1/patterns/p1/imageData/i1',
+      'users/u1/patterns/p1/images/i1',
+      'users/u1/patterns/p1/imageData/i2',
+      'users/u1/patterns/p1/images/i2',
+    ])
+    const [pattern, main1, img1, , img2] = m.batches[0].sets
+    expect(main1.data).toEqual({ data: 'data:image/webp;base64,AA' }) // Hauptbild getrennt vom Vorschaubild
+    expect(img1.data).not.toHaveProperty('data')
     expect(pattern.path).toBe('users/u1/patterns/p1')
     expect(pattern.data).toMatchObject({
       ownerId: 'u1',
@@ -90,7 +99,7 @@ describe('restoreBackup', () => {
     expect((pattern.data.createdAt as { toMillis: () => number }).toMillis()).toBe(
       Date.UTC(2026, 0, 2),
     )
-    expect(img1.path).toBe('users/u1/patterns/p1/images/i1')
+    expect(img1.data).toMatchObject({ thumb: 'data:image/webp;base64,T', width: 1 })
     expect(img2.data).toMatchObject({ caption: 'x' })
     expect(img1.data).not.toHaveProperty('caption')
     expect(m.batches[0].commit).toHaveBeenCalledOnce()
@@ -105,9 +114,10 @@ describe('restoreBackup', () => {
   it('legt Dubletten im Modus „copy“ mit neuer ID und „(Kopie)“ an', () => {
     const result = restoreBackup('u1', [item('p1')], new Set(['p1']), 'copy')
     expect(result).toMatchObject({ restored: 1, skipped: 0 })
-    const [pattern, img] = m.batches[0].sets
+    const [pattern, main, img] = m.batches[0].sets
     expect(pattern.path).toBe('users/u1/patterns/neueId')
     expect(pattern.data.title).toBe('Wal p1 (Kopie)')
+    expect(main.path).toBe('users/u1/patterns/neueId/imageData/i1')
     expect(img.path).toBe('users/u1/patterns/neueId/images/i1')
   })
 
@@ -135,7 +145,7 @@ describe('restoreBackup', () => {
     )
     await result.committed
     expect(m.batches.length).toBeGreaterThan(1)
-    expect(m.batches.flatMap((b) => b.sets)).toHaveLength(4)
+    expect(m.batches.flatMap((b) => b.sets)).toHaveLength(7) // Anleitung + je Foto zwei Dokumente
     m.batches.forEach((b) => expect(b.commit).toHaveBeenCalledOnce())
   })
 

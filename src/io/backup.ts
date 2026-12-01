@@ -3,7 +3,7 @@ import {
   MAX_IMAGES_PER_PATTERN,
   MAX_THUMB_CHARS,
   imageSizeProblem,
-  type PatternImage,
+  type FullImage,
 } from '@/domain/image'
 import { patternSchema, type Pattern } from '@/domain/pattern'
 import { cleanProgress } from '@/domain/progress'
@@ -49,7 +49,7 @@ const backupPatternSchema = patternSchema
   })
 
 /** Eine Anleitung aus einem Backup, bereit zum Wiederherstellen (ohne ownerId; mit Fotos). */
-export type BackupPattern = Omit<Pattern, 'ownerId' | 'deletedAt'> & { images: PatternImage[] }
+export type BackupPattern = Omit<Pattern, 'ownerId' | 'deletedAt'> & { images: FullImage[] }
 
 export interface BackupItem {
   /** Kurzer Name für Fehlermeldungen („Eintrag 2“, sonst der Titel). */
@@ -68,7 +68,7 @@ export interface ParsedBackup {
  */
 export function exportBackup(
   patterns: readonly Pattern[],
-  imagesByPattern: Readonly<Record<string, readonly PatternImage[]>>,
+  imagesByPattern: Readonly<Record<string, readonly FullImage[]>>,
   now: Date = new Date(),
 ): string {
   const data = {

@@ -119,12 +119,16 @@ describe('trashPattern / restorePattern', () => {
 
 describe('deletePattern', () => {
   it('löscht Bilder und Anleitung in einem Batch', async () => {
-    const ref1 = { path: 'img1' }
-    m.getDocs.mockResolvedValue({ empty: false, docs: [{ ref: ref1 }] })
+    const meta = { path: 'users/u1/patterns/p1/images/i1' }
+    const main = { path: 'users/u1/patterns/p1/imageData/i1' }
+    m.getDocs.mockImplementation((col: { path: string }) =>
+      Promise.resolve({ docs: [{ ref: col.path.endsWith('/images') ? meta : main }] }),
+    )
     await deletePattern('u1', 'p1')
-    expect(m.batchDelete).toHaveBeenCalledTimes(2)
-    expect(m.batchDelete.mock.calls[0][0]).toBe(ref1)
-    expect(m.batchDelete.mock.calls[1][0].path).toBe('users/u1/patterns/p1')
+    expect(m.batchDelete).toHaveBeenCalledTimes(3)
+    expect(m.batchDelete.mock.calls[0][0]).toBe(meta)
+    expect(m.batchDelete.mock.calls[1][0]).toBe(main) // auch das Hauptbild (imageData)
+    expect(m.batchDelete.mock.calls[2][0].path).toBe('users/u1/patterns/p1')
     expect(m.batchCommit).toHaveBeenCalledTimes(1)
     expect(m.deleteDoc).not.toHaveBeenCalled()
   })

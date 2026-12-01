@@ -68,8 +68,11 @@ export async function deleteAllUserData(uid: string): Promise<void> {
     ops = 0
   }
   for (const p of patterns.docs) {
-    const images = await getDocs(collection(p.ref, 'images'))
-    for (const img of images.docs) {
+    const [images, imageData] = await Promise.all([
+      getDocs(collection(p.ref, 'images')),
+      getDocs(collection(p.ref, 'imageData')),
+    ])
+    for (const img of [...images.docs, ...imageData.docs]) {
       batch.delete(img.ref)
       if (++ops >= 400) await flush()
     }

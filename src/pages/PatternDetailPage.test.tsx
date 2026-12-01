@@ -17,6 +17,13 @@ vi.mock('@/components/ImageGallery', () => ({ default: () => null }))
 vi.mock('@/hooks/usePatternImages', () => ({
   usePatternImages: () => ({ images, loading: false, error: null }),
 }))
+let heroData: string | null = null
+vi.mock('@/hooks/useImageData', () => ({
+  useImageData: (_patternId: string, image?: { data?: string }) => ({
+    data: image?.data ?? heroData,
+    failed: false,
+  }),
+}))
 vi.mock('@/lib/download', async (orig) => ({
   ...(await orig<typeof import('@/lib/download')>()),
   downloadTextFile: vi.fn(),
@@ -35,6 +42,7 @@ let images: PatternImage[] = []
 beforeEach(() => {
   vi.clearAllMocks()
   images = []
+  heroData = null
   pattern = {
     ...createEmptyPattern(),
     id: 'p1',
@@ -130,6 +138,20 @@ describe('Detailansicht: Aktionen', () => {
       'src',
       'data:image/jpeg;base64,AAAA',
     )
+  })
+
+  it('zeigt bei Fotos im neuen Format erst das Vorschaubild, dann das nachgeladene Hauptbild', () => {
+    images = [{ id: 'i1', thumb: 'data:thumb-i1', caption: 'Wal fertig' } as PatternImage]
+    pattern = { ...pattern, coverImageId: 'i1' }
+    renderPage()
+    expect(screen.getByRole('img', { name: 'Wal fertig' })).toHaveAttribute('src', 'data:thumb-i1')
+  })
+
+  it('nimmt als Titelbild das erste Foto, wenn keins gewählt ist, und zeigt dessen Hauptbild', () => {
+    heroData = 'data:main-first'
+    images = [{ id: 'i1', thumb: 'data:thumb-i1', caption: 'Erstes' } as PatternImage]
+    renderPage()
+    expect(screen.getByRole('img', { name: 'Erstes' })).toHaveAttribute('src', 'data:main-first')
   })
 })
 

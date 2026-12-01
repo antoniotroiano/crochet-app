@@ -63,10 +63,10 @@ export function restoreBackup(
         chars = 0
       }
       chars += size
+      batch.set(doc(db, 'users', uid, 'patterns', ref.id, 'imageData', img.id), { data: img.data })
       batch.set(
         doc(db, 'users', uid, 'patterns', ref.id, 'images', img.id),
         stripUndefined({
-          data: img.data,
           thumb: img.thumb,
           width: img.width,
           height: img.height,

@@ -6,6 +6,7 @@ import Card from '@/components/ui/Card'
 import { MAX_IMAGES_PER_PATTERN, type PatternImage } from '@/domain/image'
 import { addImage, deleteImage, setCoverImage } from '@/firebase/imagesRepo'
 import { useAuth } from '@/hooks/useAuth'
+import { useImageData } from '@/hooks/useImageData'
 import { usePatternImages } from '@/hooks/usePatternImages'
 import { compressImage } from '@/lib/imageCompress'
 import { awaitIfOnline } from '@/lib/online'
@@ -186,6 +187,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
 
       {viewing !== null && images[viewing] && (
         <Lightbox
+          patternId={patternId}
           images={images}
           index={viewing}
           onIndex={setViewing}
@@ -197,6 +199,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
 }
 
 interface LightboxProps {
+  patternId: string
   images: PatternImage[]
   index: number
   onIndex: (i: number) => void
@@ -204,9 +207,10 @@ interface LightboxProps {
 }
 
 /** Vollbildansicht: Schließen mit Esc/Tippen, Pfeiltasten und Buttons zum Blättern. */
-function Lightbox({ images, index, onIndex, onClose }: LightboxProps) {
+function Lightbox({ patternId, images, index, onIndex, onClose }: LightboxProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
   const image = images[index]
+  const { data, failed } = useImageData(patternId, image)
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -230,10 +234,18 @@ function Lightbox({ images, index, onIndex, onClose }: LightboxProps) {
       onClick={onClose}
     >
       <img
-        src={image.data}
+        src={data ?? image.thumb}
         alt={image.caption ?? `Foto ${index + 1}`}
         className="max-h-full max-w-full object-contain"
       />
+      {data === null && (
+        <p
+          role={failed ? 'alert' : 'status'}
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-4 py-2 text-sm text-white"
+        >
+          {failed ? 'Das Foto konnte nicht geladen werden.' : 'Lade Foto …'}
+        </p>
+      )}
       <button
         ref={closeRef}
         type="button"

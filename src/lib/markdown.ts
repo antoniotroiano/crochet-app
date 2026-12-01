@@ -1,36 +1,24 @@
-import { Marked } from 'marked'
+/**
+ * Markdown wird erst bei Bedarf geladen: `marked` steckt im eigenen Chunk (`markdownRenderer`) und
+ * gehört damit nicht zum Start. Bis er da ist (oder wenn er offline fehlt), zeigt `Markdown.tsx` den Text.
+ */
+export type MarkdownRenderer = (source: string) => string
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
+let renderer: MarkdownRenderer | undefined
+let loading: Promise<MarkdownRenderer> | undefined
+
+/** Der Renderer, falls schon geladen. */
+export function getMarkdownRenderer(): MarkdownRenderer | undefined {
+  return renderer
 }
 
-const SAFE_URL = /^(https?:|mailto:)/i
-
-const marked = new Marked({
-  gfm: true,
-  breaks: true,
-  renderer: {
-    // Rohes HTML im Eingabetext wird als Text angezeigt, nie ausgeführt.
-    html({ text }) {
-      return escapeHtml(text)
-    },
-    link({ href, tokens }) {
-      if (!SAFE_URL.test(href.trim())) return this.parser.parseInline(tokens)
-      return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${this.parser.parseInline(tokens)}</a>`
-    },
-    // Keine Fremdbilder (Tracking, Datenschutz): nur der Alternativtext bleibt.
-    image({ text }) {
-      return escapeHtml(text)
-    },
-  },
-})
-
-/** Markdown → HTML. Eingabe-HTML wird escaped, unsichere Link-Protokolle werden entfernt. */
-export function renderMarkdown(source: string): string {
-  return marked.parse(source, { async: false })
+/** Lädt den Renderer (einmal; schlägt der Abruf fehl, klappt ein späterer Aufruf erneut). */
+export function loadMarkdownRenderer(): Promise<MarkdownRenderer> {
+  loading ??= import('./markdownRenderer')
+    .then((m) => (renderer = m.renderMarkdown))
+    .catch((e: unknown) => {
+      loading = undefined
+      throw e
+    })
+  return loading
 }

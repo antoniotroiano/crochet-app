@@ -9,6 +9,12 @@ import { compressImage } from '@/lib/imageCompress'
 import ImageGallery from './ImageGallery'
 
 let images: PatternImage[] = []
+// Ohne Vorgabe wie in der echten App: alte Fotos tragen ihr Hauptbild selbst.
+let mainData: { data: string | null; failed: boolean } | null = null
+vi.mock('@/hooks/useImageData', () => ({
+  useImageData: (_patternId: string, image?: { data?: string }) =>
+    mainData ?? { data: image?.data ?? null, failed: false },
+}))
 vi.mock('@/hooks/usePatternImages', () => ({
   usePatternImages: () => ({ images, loading: false, error: null }),
 }))
@@ -54,6 +60,7 @@ const pick = (files: File[]) =>
 beforeEach(() => {
   vi.clearAllMocks()
   images = []
+  mainData = null
 })
 
 describe('ImageGallery', () => {
@@ -125,5 +132,44 @@ describe('ImageGallery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Foto 1 löschen' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Löschen' }))
     await waitFor(() => expect(deleteImage).toHaveBeenCalledWith('u1', 'p1', 'a', true))
+  })
+})
+
+describe('ImageGallery: Hauptbild der Vollansicht', () => {
+  const open = () => {
+    images = [img('a')]
+    renderGallery()
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 1 vergrößern' }))
+    return screen.getByRole('dialog')
+  }
+
+  it('zeigt in der Galerie nur Vorschaubilder', () => {
+    images = [img('a'), img('b')]
+    renderGallery()
+    const sources = screen.getAllByRole('img').map((e) => e.getAttribute('src'))
+    expect(sources).toEqual(['data:thumb-a', 'data:thumb-b'])
+  })
+
+  it('zeigt beim Vergrößern erst das Vorschaubild mit „Lade Foto …“', () => {
+    images = [{ ...img('a'), data: undefined }]
+    renderGallery()
+    fireEvent.click(screen.getByRole('button', { name: 'Foto 1 vergrößern' }))
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.querySelector('img')).toHaveAttribute('src', 'data:thumb-a')
+    expect(within(dialog).getByRole('status')).toHaveTextContent('Lade Foto')
+  })
+
+  it('wechselt auf das Hauptbild, sobald es da ist', () => {
+    mainData = { data: 'data:main-a', failed: false }
+    const dialog = open()
+    expect(dialog.querySelector('img')).toHaveAttribute('src', 'data:main-a')
+    expect(within(dialog).queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('meldet, wenn das Hauptbild nicht geladen werden kann', () => {
+    mainData = { data: null, failed: true }
+    const dialog = open()
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('nicht geladen werden')
+    expect(dialog.querySelector('img')).toHaveAttribute('src', 'data:thumb-a')
   })
 })
