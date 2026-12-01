@@ -158,7 +158,7 @@ etwas Lauffähiges und Getestetes steht.
 - [x] **P1** Projektgerüst
 - [x] **P2** Domänenmodell und Schemas
 - [x] **P3** Import/Export-Logik (ohne UI) + Importformat-Doku
-- [ ] **P4** Firebase-Anbindung und Login
+- [x] **P4** Firebase-Anbindung und Login
 - [ ] **P5** Datenzugriff (Repository, Hooks, Offline, Regeln)
 - [ ] **P6** Deployment auf GitHub Pages
 - [ ] **P7** Anleitungsliste mit Suche und Tags
@@ -454,6 +454,16 @@ _(Hier trägt jede Session nach ihrem Paket ein: Datum, Paket, Abweichungen, off
   - Tests prüfen, dass `docs/import-format.md` die Fixtures und `AI_PROMPT_TEMPLATE` unverändert enthält → bei Änderungen an Prompt/Fixtures die Doku nachziehen.
   - Das Sammlungsformat (`crochet-pattern-collection`) kommt wie geplant in P10.
   - Hinweis: Prettier wandelte `/^\uFEFF/` in ein echtes BOM-Zeichen um (ESLint-Fehler); deshalb Prüfung per `charCodeAt`.
+- **2026-12-01 · P4 umgesetzt, manuelle Abnahme steht aus.** Abweichungen/offen:
+  - `.env.local`: `VITE_FIREBASE_APP_ID` und `VITE_FIREBASE_MESSAGING_SENDER_ID` waren vertauscht und wurden lokal getauscht (Werte nicht ausgegeben).
+  - Fehlende Env-Werte crashen nicht beim Import: `app.ts` initialisiert lazy (`getFirebaseApp()`, `getDb()`); `AuthProvider` zeigt `ConfigErrorScreen`.
+    Pflicht sind API_KEY, AUTH_DOMAIN, PROJECT_ID, APP_ID (Sender-ID wird nicht gebraucht).
+  - Zusätzliche Datei `src/firebase/userProfile.ts` (`ensureUserProfile`): legt `users/{uid}` nur an, wenn es fehlt (so wird `createdAt` nicht überschrieben).
+    **Solange die Firestore-Regeln (P5) nicht deployt sind, schlägt das mit `permission-denied` fehl** – wird nur geloggt, die Anmeldung bleibt unberührt.
+  - Google: Popup; bei blockiertem Popup oder auf Mobilgeräten bei Fehler Redirect. Redirect-Fehler landen über `consumeRedirectResult` in `useAuth().error`.
+  - Registrierung hat ein optionales Namensfeld. Nach dem Login geht es zur zuvor angefragten Seite zurück.
+  - Automatisch geprüft: Lint, Build, 74 Tests, Anmeldeseite lädt im Browser ohne Konsolenfehler. **Nicht geprüft:** echte Anmeldung (Google/E-Mail), Reload-Persistenz, Abmelden.
+  - Build meldet eine Chunk-Größen-Warnung (Firebase, ~500 kB); unkritisch, ggf. in P13.
 
 ## 9. Allgemeine Regeln für die Umsetzung
 - Kleine, fokussierte Commits; nach jedem Paket `npm run lint && npm test && npm run build` grün.
