@@ -21,6 +21,7 @@ export function patternToExportObject(p: PatternDraft) {
     sections: p.sections.map((s) => ({
       title: s.title,
       notes: s.notes,
+      repeat: s.repeat !== undefined && s.repeat > 1 ? s.repeat : undefined,
       rows: s.rows.map((r) => ({
         label: r.label,
         instruction: r.instruction,

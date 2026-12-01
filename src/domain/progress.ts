@@ -4,13 +4,20 @@ type PatternRows = Pick<Pattern, 'sections'>
 
 interface FlatRow {
   sectionId: string
+  section: Section
   row: Row
 }
 
 const repeatOf = (row: Row): number => row.repeat ?? 1
+const sectionRepeatOf = (section: Section): number => section.repeat ?? 1
+/** Aktueller Durchgang (ab 0), nie über den letzten Durchgang des Abschnitts hinaus. */
+const passIn = (progress: Progress, section: Section): number =>
+  Math.min(progress.sectionPass ?? 0, sectionRepeatOf(section) - 1)
 
 function flatten(pattern: PatternRows): FlatRow[] {
-  return pattern.sections.flatMap((s) => s.rows.map((row) => ({ sectionId: s.id, row })))
+  return pattern.sections.flatMap((section) =>
+    section.rows.map((row) => ({ sectionId: section.id, section, row })),
+  )
 }
 
 /** Index der aktuellen Reihe; fehlt/ungültig → erste nicht erledigte Reihe, sonst 0. */
@@ -23,14 +30,41 @@ function currentIndex(flat: FlatRow[], progress: Progress): number {
 
 function deriveStatus(flat: FlatRow[], progress: Progress): Progress['status'] {
   const done = flat.filter((f) => progress.doneRowIds.includes(f.row.id)).length
-  if (flat.length > 0 && done === flat.length) return 'fertig'
+  if (flat.length > 0 && done === flat.length && repeatsFinished(flat, progress)) return 'fertig'
   if (done > 0 || progress.repeatDone > 0 || progress.rowId !== undefined) return 'in_arbeit'
   return 'offen'
 }
 
-function withCursor(progress: Progress, f: FlatRow, repeatDone: number): Progress {
-  return { ...progress, sectionId: f.sectionId, rowId: f.row.id, repeatDone }
+/**
+ * Sind alle Durchgänge wiederholter Abschnitte erledigt? Abschnitte vor dem Cursor gelten als
+ * komplett, der Cursor-Abschnitt muss im letzten Durchgang stehen; alle anderen zählen nur einmal.
+ */
+function repeatsFinished(flat: FlatRow[], progress: Progress): boolean {
+  const sections = [...new Map(flat.map((f) => [f.sectionId, f.section])).values()]
+  const cursor = sections.findIndex((s) => s.rows.some((r) => r.id === progress.rowId))
+  return sections.every((s, i) => {
+    if (sectionRepeatOf(s) === 1 || i < cursor) return true
+    return i === cursor && passIn(progress, s) >= sectionRepeatOf(s) - 1
+  })
 }
+
+/**
+ * Setzt den Cursor auf eine Reihe. Der Durchgang bleibt, solange der Abschnitt derselbe ist,
+ * sonst beginnt er bei 0; `pass` überschreibt das.
+ */
+function withCursor(progress: Progress, f: FlatRow, repeatDone: number, pass?: number): Progress {
+  const p = pass ?? (f.sectionId === progress.sectionId ? passIn(progress, f.section) : 0)
+  return {
+    ...progress,
+    sectionId: f.sectionId,
+    rowId: f.row.id,
+    repeatDone,
+    sectionPass: p > 0 ? p : undefined,
+  }
+}
+
+const withoutRows = (ids: readonly string[], rows: readonly Row[]): string[] =>
+  ids.filter((id) => !rows.some((r) => r.id === id))
 
 export interface StepOptions {
   /** Maschenzähler beim Weiter-/Zurückgehen auf 0 setzen (nur wenn sich wirklich etwas ändert). */
@@ -63,7 +97,10 @@ function nextRowCore(pattern: PatternRows, progress: Progress): Progress {
   const cur = flat[idx]
   const repeat = repeatOf(cur.row)
   if (progress.repeatDone >= repeat && progress.doneRowIds.includes(cur.row.id)) {
-    return progress // letzte Reihe bereits abgeschlossen
+    const last = !flat[idx + 1] || flat[idx + 1].sectionId !== cur.sectionId
+    if (!last || passIn(progress, cur.section) >= sectionRepeatOf(cur.section) - 1) {
+      return progress // letzte Reihe bereits abgeschlossen
+    }
   }
   const counted = Math.min(repeat, progress.repeatDone + 1)
   if (counted < repeat) {
@@ -74,11 +111,24 @@ function nextRowCore(pattern: PatternRows, progress: Progress): Progress {
     ? progress.doneRowIds
     : [...progress.doneRowIds, cur.row.id]
   const following = flat[idx + 1]
-  const next = following
-    ? withCursor({ ...progress, doneRowIds }, following, 0)
-    : withCursor({ ...progress, doneRowIds }, cur, repeat)
-  return { ...next, status: deriveStatus(flat, next) }
+  const pass = passIn(progress, cur.section)
+  if (following && following.sectionId === cur.sectionId) {
+    return finish(flat, withCursor({ ...progress, doneRowIds }, following, 0, pass))
+  }
+  // Letzte Reihe des Abschnitts: noch ein Durchgang oder weiter zum nächsten Abschnitt.
+  if (pass + 1 < sectionRepeatOf(cur.section)) {
+    const first = flat.find((f) => f.sectionId === cur.sectionId) as FlatRow
+    const reset = withoutRows(doneRowIds, cur.section.rows)
+    return finish(flat, withCursor({ ...progress, doneRowIds: reset }, first, 0, pass + 1))
+  }
+  if (following) return finish(flat, withCursor({ ...progress, doneRowIds }, following, 0, 0))
+  return finish(flat, withCursor({ ...progress, doneRowIds }, cur, repeat, pass))
 }
+
+const finish = (flat: FlatRow[], next: Progress): Progress => ({
+  ...next,
+  status: deriveStatus(flat, next),
+})
 
 export function nextRow(pattern: PatternRows, progress: Progress, options?: StepOptions): Progress {
   return withCounter(progress, nextRowCore(pattern, progress), options)
@@ -99,13 +149,34 @@ function prevRowCore(pattern: PatternRows, progress: Progress): Progress {
     return { ...next, status: deriveStatus(flat, next) }
   }
   const prev = flat[idx - 1]
-  if (!prev) return progress
-  const next = withCursor(
-    { ...progress, doneRowIds: progress.doneRowIds.filter((id) => id !== prev.row.id) },
-    prev,
-    repeatOf(prev.row) - 1,
+  const pass = passIn(progress, cur.section)
+  if (!prev || prev.sectionId !== cur.sectionId) {
+    // Erste Reihe des Abschnitts: zurück in den vorigen Durchgang (letzte Reihe) dieses Abschnitts.
+    if (pass > 0) {
+      const lastRow = cur.section.rows[cur.section.rows.length - 1]
+      const lastFlat = flat.find((f) => f.row.id === lastRow.id) as FlatRow
+      const others = cur.section.rows.slice(0, -1).map((r) => r.id)
+      const done = [...new Set([...progress.doneRowIds, ...others])].filter(
+        (id) => id !== lastRow.id,
+      )
+      return finish(
+        flat,
+        withCursor({ ...progress, doneRowIds: done }, lastFlat, repeatOf(lastRow) - 1, pass - 1),
+      )
+    }
+    if (!prev) return progress
+  }
+  // Vorige Reihe; in einem früheren Abschnitt steht dieser im letzten Durchgang.
+  const prevPass = prev.sectionId === cur.sectionId ? pass : sectionRepeatOf(prev.section) - 1
+  return finish(
+    flat,
+    withCursor(
+      { ...progress, doneRowIds: progress.doneRowIds.filter((id) => id !== prev.row.id) },
+      prev,
+      repeatOf(prev.row) - 1,
+      prevPass,
+    ),
   )
-  return { ...next, status: deriveStatus(flat, next) }
 }
 
 /** Reihe abhaken bzw. Haken entfernen (z. B. in der Detailansicht). */
@@ -128,17 +199,25 @@ export function prevRow(pattern: PatternRows, progress: Progress, options?: Step
   return withCounter(progress, prevRowCore(pattern, progress), options)
 }
 
-/** Fortschritt in ganzen Prozent (0–100), gewichtet nach Wiederholungen. */
+/** Fortschritt in ganzen Prozent (0–100), gewichtet nach Wiederholungen und Durchgängen. */
 export function percentDone(pattern: PatternRows, progress: Progress): number {
-  const flat = flatten(pattern)
-  const total = flat.reduce((sum, f) => sum + repeatOf(f.row), 0)
-  if (total === 0) return 0
+  const cursor = flatten(pattern).find((f) => f.row.id === progress.rowId)
+  let total = 0
   let done = 0
-  for (const f of flat) {
-    if (progress.doneRowIds.includes(f.row.id)) done += repeatOf(f.row)
-    else if (f.row.id === progress.rowId) done += Math.min(progress.repeatDone, repeatOf(f.row))
+  for (const section of pattern.sections) {
+    const weight = section.rows.reduce((sum, r) => sum + repeatOf(r), 0)
+    const rowsDone = section.rows.reduce((sum, r) => {
+      if (progress.doneRowIds.includes(r.id)) return sum + repeatOf(r)
+      if (r.id === progress.rowId) return sum + Math.min(progress.repeatDone, repeatOf(r))
+      return sum
+    }, 0)
+    total += weight * sectionRepeatOf(section)
+    if (cursor?.sectionId === section.id) done += passIn(progress, section) * weight + rowsDone
+    else if (section.rows.every((r) => progress.doneRowIds.includes(r.id))) {
+      done += weight * sectionRepeatOf(section)
+    } else done += rowsDone
   }
-  return Math.round((done / total) * 100)
+  return total === 0 ? 0 : Math.round((done / total) * 100)
 }
 
 /**
@@ -150,14 +229,25 @@ export function cleanProgress(pattern: PatternRows, progress: Progress): Progres
   const ids = new Set(flat.map((f) => f.row.id))
   const doneRowIds = progress.doneRowIds.filter((id) => ids.has(id))
   const cur = flat.find((f) => f.row.id === progress.rowId)
+  const pass = cur ? passIn(progress, cur.section) : 0
   const next: Progress = cur
     ? {
         ...progress,
         doneRowIds,
         sectionId: cur.sectionId,
         repeatDone: Math.min(progress.repeatDone, repeatOf(cur.row)),
+        sectionPass: pass > 0 ? pass : undefined,
       }
-    : { ...progress, doneRowIds, sectionId: undefined, rowId: undefined, repeatDone: 0 }
+    : {
+        ...progress,
+        doneRowIds,
+        sectionId: undefined,
+        rowId: undefined,
+        repeatDone: 0,
+        sectionPass: undefined,
+      }
+  const notes = Object.entries(progress.rowNotes ?? {}).filter(([id]) => ids.has(id))
+  next.rowNotes = notes.length > 0 ? Object.fromEntries(notes) : undefined
   return { ...next, status: deriveStatus(flat, next) }
 }
 
@@ -174,7 +264,22 @@ export function setCurrentRow(pattern: PatternRows, progress: Progress, rowId: s
     flat[idx],
     0,
   )
-  return { ...next, status: deriveStatus(flat, next) }
+  return finish(flat, next)
+}
+
+/** Kurze Notiz zu einer Reihe setzen; leerer Text entfernt sie. Unbekannte Reihe → unverändert. */
+export function setRowNote(
+  pattern: PatternRows,
+  progress: Progress,
+  rowId: string,
+  text: string,
+): Progress {
+  if (!flatten(pattern).some((f) => f.row.id === rowId)) return progress
+  const notes = { ...progress.rowNotes }
+  const note = text.trim()
+  if (note) notes[rowId] = note
+  else delete notes[rowId]
+  return { ...progress, rowNotes: Object.keys(notes).length > 0 ? notes : undefined }
 }
 
 /** Freier Zähler (unabhängig von den Reihen), nie unter 0. */
@@ -209,6 +314,9 @@ export interface CurrentPosition {
   /** Wiederholungen der aktuellen Reihe: erledigte und insgesamt. */
   repeatDone: number
   repeat: number
+  /** Durchgang des Abschnitts: aktueller (ab 1) und insgesamt. */
+  pass: number
+  passes: number
   /** Nächste Reihe (kann in einem anderen Abschnitt liegen). */
   next?: { section: Section; row: Row }
 }
@@ -228,6 +336,8 @@ export function locateCurrent(pattern: PatternRows, progress: Progress): Current
     total: rows.length,
     repeatDone: Math.min(progress.repeatDone, repeatOf(cur.row)),
     repeat: repeatOf(cur.row),
+    pass: passIn(progress, cur.section) + 1,
+    passes: sectionRepeatOf(cur.section),
     next: following,
   }
 }

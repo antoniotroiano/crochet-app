@@ -12,7 +12,14 @@ interface Props {
 export default function SectionView({ section, progress, onSelectRow }: Props) {
   return (
     <Card as="section">
-      <h2 className="text-lg font-semibold">{section.title || 'Ohne Titel'}</h2>
+      <h2 className="text-lg font-semibold">
+        {section.title || 'Ohne Titel'}
+        {section.repeat && section.repeat > 1 && (
+          <span className="ml-2 text-sm font-normal text-stone-500 dark:text-stone-400">
+            {section.repeat}× häkeln
+          </span>
+        )}
+      </h2>
       {section.notes && (
         <div className="mt-2 text-sm text-stone-700 dark:text-stone-300">
           <Markdown source={section.notes} />
@@ -39,6 +46,11 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
                     {row.repeat && row.repeat > 1 && row.stitchCount !== undefined && ' · '}
                     {row.stitchCount !== undefined && <span>{row.stitchCount} Maschen</span>}
                   </span>
+                  {progress.rowNotes?.[row.id] && (
+                    <span className="mt-1 block break-words text-xs italic text-amber-800 dark:text-amber-200">
+                      Notiz: {progress.rowNotes[row.id]}
+                    </span>
+                  )}
                 </span>
                 {done && <span className="sr-only">erledigt</span>}
               </>

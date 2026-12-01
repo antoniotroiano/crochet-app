@@ -37,7 +37,8 @@ Regeln:
 - "difficulty" ist einer von: "anfaenger", "mittel", "fortgeschritten".
 - "stitchCount" ist die Maschenzahl am Ende der Reihe (ganze Zahl).
 - Mehrere gleiche Reihen hintereinander als eine Reihe mit "repeat" (ganze Zahl ab 2) und passendem Label wie "R3–5".
-- Ein Abschnitt pro Bauteil (z. B. "Kopf", "Arme (2x)"), in der Reihenfolge des Häkelns.
+- Ein Abschnitt pro Bauteil (z. B. "Kopf", "Arme"), in der Reihenfolge des Häkelns.
+- Wird ein Bauteil mehrfach gehäkelt (z. B. zwei Arme), steht das im Abschnitt als "repeat" (ganze Zahl ab 2), die Reihen nur einmal.
 - "tags" klein geschrieben. Keine IDs, keine weiteren Felder.`
 
 export function buildAiPrompt(wish: string): string {

@@ -9,6 +9,12 @@ import { Button, IconButton } from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import { Input, Textarea } from '@/components/ui/Input'
 
+function toInt(value: string): number | undefined {
+  if (value.trim() === '') return undefined
+  const n = Number(value)
+  return Number.isFinite(n) ? Math.trunc(n) : undefined
+}
+
 interface Props {
   section: Section
   index: number
@@ -65,6 +71,20 @@ export default function SectionEditor({
             onChange={(e) => onChange({ ...section, title: e.target.value })}
             placeholder="z. B. Kopf, Arme (2x)"
             className="mt-1"
+          />
+        </label>
+        <label className="w-20 shrink-0 text-sm font-medium text-stone-700 dark:text-stone-300">
+          <span className="sr-only">{`Abschnitt ${n} Durchgänge`}</span>
+          <Input
+            type="number"
+            min={1}
+            inputMode="numeric"
+            title="Wie oft wird der ganze Abschnitt gehäkelt? (z. B. 2 für zwei Arme)"
+            placeholder="Mal"
+            aria-invalid={errors[`sections.${index}.repeat`] ? true : undefined}
+            value={section.repeat ?? ''}
+            onChange={(e) => onChange({ ...section, repeat: toInt(e.target.value) })}
+            className="px-2 sm:px-3"
           />
         </label>
         <IconButton

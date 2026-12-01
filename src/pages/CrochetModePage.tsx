@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, ChevronLeft, Keyboard, Minus, Plus, Undo2 } from 'lucide-react'
 import InstructionText from '@/components/crochet/InstructionText'
+import RowNote from '@/components/crochet/RowNote'
 import InfoDialog from '@/components/ui/InfoDialog'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
@@ -16,6 +17,7 @@ import {
   nextRow,
   percentDone,
   prevRow,
+  setRowNote,
 } from '@/domain/progress'
 import { emptyProgress } from '@/domain/pattern'
 import { useCrochetShortcuts } from '@/hooks/useCrochetShortcuts'
@@ -150,7 +152,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
     toggleHelp: () => setHelpOpen((o) => !o),
   })
   function reset() {
-    act(emptyProgress())
+    act({ ...emptyProgress(), rowNotes: progress.rowNotes }) // Notizen bleiben
     setConfirmReset(false)
   }
 
@@ -175,7 +177,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
     )
   }
 
-  const { section, row, repeat, repeatDone, next, index, total } = position
+  const { section, row, repeat, repeatDone, next, index, total, pass, passes } = position
   const repeatShown = Math.min(repeatDone + 1, repeat)
   const target = row.stitchCount
   const counter = counterState(progress.freeCounter, target)
@@ -240,7 +242,8 @@ function Counter({ pattern }: { pattern: Pattern }) {
         onConfirm={reset}
         onCancel={() => setConfirmReset(false)}
       >
-        Alle Reihen und der Zähler beginnen von vorn. Mit „Rückgängig“ lässt sich das zurücknehmen.
+        Alle Reihen und der Zähler beginnen von vorn, deine Reihennotizen bleiben. Mit „Rückgängig“
+        lässt sich das zurücknehmen.
       </ConfirmDialog>
 
       <InfoDialog open={helpOpen} title="Tastenkürzel" onClose={() => setHelpOpen(false)}>
@@ -297,11 +300,20 @@ function Counter({ pattern }: { pattern: Pattern }) {
                 = {row.stitchCount} Maschen
               </p>
             )}
+            {passes > 1 && (
+              <p className="mt-1 text-sm font-medium text-stone-600 dark:text-stone-300">
+                Durchgang {pass} von {passes}
+              </p>
+            )}
             {repeat > 1 && (
               <p className="mt-3 inline-block rounded-full bg-rose-50 dark:bg-rose-950 px-4 py-1 text-lg font-medium text-rose-800 dark:text-rose-200">
                 Wiederholung {repeatShown} von {repeat}
               </p>
             )}
+            <RowNote
+              note={progress.rowNotes?.[row.id]}
+              onSave={(text) => setProgress(setRowNote(pattern, progress, row.id, text))}
+            />
           </section>
         </div>
 

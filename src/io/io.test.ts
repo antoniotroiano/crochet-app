@@ -323,3 +323,45 @@ describe('Doku und KI-Prompt', () => {
     expect(buildAiPrompt('  ')).toContain('[hier den Wunsch eintragen')
   })
 })
+
+describe('Abschnitte mit Durchgängen', () => {
+  const json = JSON.stringify({
+    title: 'Wal',
+    sections: [
+      { title: 'Arme', repeat: 2, rows: [{ instruction: '6 fM' }] },
+      { title: 'Rumpf', repeat: 1, rows: [{ instruction: '8 fM' }] },
+    ],
+  })
+
+  it('JSON: liest repeat; 1 wird nicht gespeichert', () => {
+    const d = value(importJson(json))
+    expect(d.sections.map((s) => s.repeat)).toEqual([2, undefined])
+    expect(errors(importJson('{"title":"a","sections":[{"repeat":0,"rows":[]}]}'))[0].path).toBe(
+      'sections[0].repeat',
+    )
+  })
+
+  it('JSON und Markdown: Rundreise erhält die Durchgänge', () => {
+    const d = value(importJson(json))
+    expect(value(importJson(exportJson(d))).sections.map((s) => s.repeat)).toEqual([2, undefined])
+    const md = exportMarkdown(d)
+    expect(md).toContain('## Arme x2')
+    expect(md).toContain('## Rumpf\n')
+    const back = value(importMarkdown(md))
+    expect(back.sections.map((s) => [s.title, s.repeat])).toEqual([
+      ['Arme', 2],
+      ['Rumpf', undefined],
+    ])
+  })
+
+  it('Markdown: „×2“ und Großschreibung gehen, „x1“ und Titel ohne Zahl bleiben wie sie sind', () => {
+    const d = value(
+      importMarkdown('# T\n\n## Beine ×2\n- a\n\n## Teil X1\n- b\n\n## Version x\n- c\n'),
+    )
+    expect(d.sections.map((s) => [s.title, s.repeat])).toEqual([
+      ['Beine', 2],
+      ['Teil X1', undefined],
+      ['Version x', undefined],
+    ])
+  })
+})

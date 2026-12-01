@@ -18,6 +18,7 @@ export interface RowInput {
 export interface SectionInput {
   title?: string
   notes?: string
+  repeat?: number
   rows: RowInput[]
 }
 export interface DraftInput {
@@ -48,7 +49,10 @@ export function clean(s: string | null | undefined): string | undefined {
 
 export function buildDraft(input: DraftInput): PatternDraft {
   const sections: Section[] = (input.sections ?? []).map((s) => ({
-    ...compact({ notes: clean(s.notes) }),
+    ...compact({
+      notes: clean(s.notes),
+      repeat: s.repeat !== undefined && s.repeat > 1 ? s.repeat : undefined,
+    }),
     id: newId(),
     title: s.title?.trim() ?? '',
     rows: s.rows.map((r, i): Row => {

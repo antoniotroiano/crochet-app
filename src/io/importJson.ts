@@ -16,6 +16,7 @@ const rowIn = z.object({
 const sectionIn = z.object({
   title: nn(z.string()),
   notes: nn(z.string()),
+  repeat: nn(z.number().int().min(1)),
   rows: nn(z.array(rowIn)),
 })
 
@@ -66,6 +67,7 @@ export function importJson(text: string): Result<PatternDraft, ImportError[]> {
       sections: (p.sections ?? []).map((s) => ({
         title: s.title ?? undefined,
         notes: s.notes ?? undefined,
+        repeat: s.repeat ?? undefined,
         rows: (s.rows ?? []).map((r) => ({
           label: r.label ?? undefined,
           instruction: r.instruction,

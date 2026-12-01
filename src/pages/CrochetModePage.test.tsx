@@ -331,7 +331,8 @@ describe('Häkelmodus: Abkürzungen', () => {
 
   it('ohne Wörterbuch ist die Anweisung reiner Text', () => {
     renderPage()
-    expect(within(row()).queryByRole('button')).not.toBeInTheDocument()
+    const buttons = within(row()).queryAllByRole('button', { name: (n) => !n.startsWith('Notiz') })
+    expect(buttons).toHaveLength(0) // nur der Notiz-Button gehört nicht zur Anweisung
   })
 })
 
@@ -395,5 +396,85 @@ describe('SectionView: Reihe antippen', () => {
   it('ohne Handler gibt es keine Buttons (Vorschau)', () => {
     render(<SectionView section={base.sections[0]} progress={emptyProgress()} />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})
+
+describe('Häkelmodus: Abschnitt mit Durchgängen', () => {
+  const arms: Pattern = {
+    ...base,
+    sections: [
+      {
+        id: 'arm',
+        title: 'Arme',
+        repeat: 2,
+        rows: [
+          { id: 'x', label: 'R1', instruction: '6 fM' },
+          { id: 'y', label: 'R2', instruction: '12 fM' },
+        ],
+      },
+    ],
+  }
+
+  it('zeigt „Durchgang 1 von 2“, springt zurück an den Anfang und endet bei 100 %', () => {
+    renderPage(arms)
+    expect(row()).toHaveTextContent('Durchgang 1 von 2')
+    click('Fertig / Weiter') // x
+    click('Fertig / Weiter') // y → zweiter Durchgang
+    expect(row()).toHaveTextContent('R1')
+    expect(row()).toHaveTextContent('Durchgang 2 von 2')
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+    click('Fertig / Weiter')
+    click('Fertig / Weiter')
+    expect(screen.getByText(/Geschafft/)).toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
+  })
+
+  it('ohne Durchgänge erscheint keine Anzeige', () => {
+    renderPage()
+    expect(row()).not.toHaveTextContent('Durchgang')
+  })
+})
+
+describe('Häkelmodus: Reihennotizen', () => {
+  it('speichert eine Notiz zur Reihe, zeigt sie an und behält sie beim Zurücksetzen', async () => {
+    renderPage()
+    click('Notiz zur Reihe hinzufügen')
+    fireEvent.change(screen.getByLabelText('Notiz zur Reihe'), { target: { value: ' Rot ' } })
+    click('Fertig')
+    expect(within(row()).getByText('Rot')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(updateProgress).toHaveBeenCalledWith(
+        'u1',
+        'p1',
+        expect.objectContaining({ rowNotes: { a: 'Rot' } }),
+      ),
+    )
+    click('Zurücksetzen')
+    click('Ja, zurücksetzen')
+    expect(within(row()).getByText('Rot')).toBeInTheDocument()
+  })
+
+  it('leerer Text entfernt die Notiz; Tasten im Feld lösen keine Kürzel aus', () => {
+    renderPage()
+    click('Notiz zur Reihe hinzufügen')
+    const field = screen.getByLabelText('Notiz zur Reihe')
+    fireEvent.change(field, { target: { value: 'x' } })
+    fireEvent.keyDown(field, { key: 'Backspace' })
+    fireEvent.keyDown(field, { key: ' ' })
+    expect(row()).toHaveTextContent('R1')
+    fireEvent.change(field, { target: { value: '  ' } })
+    click('Fertig')
+    expect(screen.getByRole('button', { name: 'Notiz zur Reihe hinzufügen' })).toBeInTheDocument()
+  })
+})
+
+describe('SectionView: Durchgänge und Notizen', () => {
+  it('zeigt „2× häkeln“ und die Reihennotiz', () => {
+    const section = { ...base.sections[0], repeat: 2 }
+    render(
+      <SectionView section={section} progress={{ ...emptyProgress(), rowNotes: { a: 'Rot' } }} />,
+    )
+    expect(screen.getByRole('heading')).toHaveTextContent('2× häkeln')
+    expect(screen.getByText('Notiz: Rot')).toBeInTheDocument()
   })
 })

@@ -73,6 +73,19 @@ describe('PatternForm', () => {
     expect(screen.getByLabelText('Reihe 2 Wiederholungen')).toHaveValue(2)
   })
 
+  it('speichert die Durchgänge eines Abschnitts („Arme 2×“)', async () => {
+    const onSubmit = vi.fn((d: PatternDraft) => Promise.resolve(void d))
+    setup(onSubmit)
+    type('Titel', 'Wal')
+    type('Abschnitt 1 Titel', 'Arme')
+    type('Abschnitt 1 Durchgänge', '2')
+    fireEvent.click(screen.getByRole('button', { name: 'Reihe hinzufügen' }))
+    type('Reihe 1 Anweisung', '6 fM')
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
+    expect(onSubmit.mock.calls[0][0].sections[0]).toMatchObject({ title: 'Arme', repeat: 2 })
+  })
+
   it('fügt Tags per Enter hinzu', () => {
     setup()
     const input = screen.getByLabelText('Tags')

@@ -63,8 +63,16 @@ export function parseRowLine(raw: string): RowInput {
   return { label, instruction: rest.trim(), stitchCount, repeat }
 }
 
+/** „Arme x2“ → Titel „Arme“, 2 Durchgänge. Ohne Zahl bleibt der Titel unverändert. */
+export function splitSectionRepeat(heading: string): { title: string; repeat?: number } {
+  const m = /^(.*?)\s+[x×]\s*(\d+)$/i.exec(heading)
+  if (!m || !m[1].trim() || Number(m[2]) < 2) return { title: heading }
+  return { title: m[1].trim(), repeat: Number(m[2]) }
+}
+
 interface MutableSection {
   title: string
+  repeat?: number
   noteLines: string[]
   rows: RowInput[]
 }
@@ -113,7 +121,7 @@ export function importMarkdown(input: string): Result<PatternDraft, ImportError[
         current = null
       } else {
         notesLines = null
-        current = { title, noteLines: [], rows: [] }
+        current = { ...splitSectionRepeat(title), noteLines: [], rows: [] }
         sections.push(current)
       }
       continue
@@ -164,6 +172,7 @@ export function importMarkdown(input: string): Result<PatternDraft, ImportError[
 
   const sectionInputs: SectionInput[] = sections.map((s) => ({
     title: s.title,
+    repeat: s.repeat,
     notes: tidy(s.noteLines),
     rows: s.rows,
   }))

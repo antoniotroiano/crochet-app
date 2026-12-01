@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { emptyProgress, type Pattern, type Progress } from './pattern'
 import {
   adjustFreeCounter,
+  cleanProgress,
   counterState,
   justReachedTarget,
   incrementRepeat,
@@ -10,6 +11,7 @@ import {
   percentDone,
   prevRow,
   setCurrentRow,
+  setRowNote,
   toggleRowDone,
 } from './progress'
 
@@ -247,5 +249,116 @@ describe('Zähler pro Reihe', () => {
     expect(prevRow(p, inB).freeCounter).toBe(9)
     const start = { ...emptyProgress(), freeCounter: 3 }
     expect(prevRow(p, start, { resetCounter: true })).toBe(start)
+  })
+})
+
+describe('Abschnitt mit Durchgängen („Arme 2×“)', () => {
+  // Körper (1×): k1; Arme (2×): a1, a2 (a2 selbst 2 Wiederholungen); Rand (1×): r1
+  const q = {
+    sections: [
+      { id: 'k', title: 'Körper', rows: [{ id: 'k1', label: 'R1', instruction: 'x' }] },
+      {
+        id: 'arm',
+        title: 'Arme',
+        repeat: 2,
+        rows: [
+          { id: 'a1', label: 'R1', instruction: 'x' },
+          { id: 'a2', label: 'R2', instruction: 'x', repeat: 2 },
+        ],
+      },
+      { id: 'r', title: 'Rand', rows: [{ id: 'r1', label: 'R1', instruction: 'x' }] },
+    ],
+  } satisfies Pick<Pattern, 'sections'>
+  const steps = (n: number) => {
+    let s = emptyProgress()
+    for (let i = 0; i < n; i++) s = nextRow(q, s)
+    return s
+  }
+
+  it('springt nach der letzten Reihe zurück an den Anfang des Abschnitts', () => {
+    // k1 | a1, a2, a2 | a1, a2, a2 | r1  → 8 Schritte bis fertig
+    expect(steps(1)).toMatchObject({ rowId: 'a1', sectionPass: undefined })
+    const s = steps(4) // k1, a1, a2, a2 erledigt
+    expect(s).toMatchObject({ rowId: 'a1', sectionId: 'arm', sectionPass: 1, repeatDone: 0 })
+    expect(s.doneRowIds).toEqual(['k1']) // die Reihen des Abschnitts beginnen von vorn
+    expect(locateCurrent(q, s)).toMatchObject({ pass: 2, passes: 2 })
+  })
+
+  it('geht nach dem letzten Durchgang weiter und setzt den Durchgang zurück', () => {
+    const s = steps(7)
+    expect(s).toMatchObject({ rowId: 'r1', sectionId: 'r', sectionPass: undefined })
+    expect(s.doneRowIds).toEqual(['k1', 'a1', 'a2'])
+    expect(steps(8)).toMatchObject({ status: 'fertig' })
+    expect(steps(9)).toEqual(steps(8)) // bleibt stehen
+  })
+
+  it('Prozentwert zählt alle Durchgänge mit (Gesamt 1 + 6 + 1 = 8)', () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => percentDone(q, steps(n)))).toEqual([
+      0, 13, 25, 38, 50, 63, 75, 88, 100,
+    ])
+  })
+
+  it('prevRow macht jeden Schritt rückwärts exakt rückgängig', () => {
+    for (let n = 8; n > 1; n--) {
+      const back = prevRow(q, steps(n))
+      expect({ ...back, status: 0 }).toEqual({ ...steps(n - 1), status: 0 })
+    }
+  })
+
+  it('setCurrentRow bleibt im Durchgang, wenn der Abschnitt derselbe ist', () => {
+    const inPass2 = steps(4) // arm, Durchgang 2, a1
+    const s = setCurrentRow(q, inPass2, 'a2')
+    expect(s).toMatchObject({ rowId: 'a2', sectionPass: 1 })
+    expect(percentDone(q, s)).toBe(Math.round(((1 + 3 + 1) / 8) * 100))
+    expect(setCurrentRow(q, inPass2, 'r1').sectionPass).toBeUndefined()
+  })
+
+  it('toggleRowDone auf allen Reihen des ersten Durchgangs ist noch nicht „fertig“', () => {
+    let s = setCurrentRow(q, emptyProgress(), 'k1')
+    for (const id of ['k1', 'a1', 'a2', 'r1']) s = toggleRowDone(q, s, id)
+    expect(s.status).toBe('in_arbeit')
+  })
+})
+
+describe('cleanProgress und Reihennotizen', () => {
+  const q = {
+    sections: [
+      {
+        id: 's',
+        title: '',
+        repeat: 2,
+        rows: [
+          { id: 'x', label: 'R1', instruction: '' },
+          { id: 'y', label: 'R2', instruction: '' },
+        ],
+      },
+    ],
+  } satisfies Pick<Pattern, 'sections'>
+
+  it('setRowNote speichert, trimmt und entfernt Notizen', () => {
+    let s = setRowNote(q, emptyProgress(), 'x', '  Rot  ')
+    expect(s.rowNotes).toEqual({ x: 'Rot' })
+    s = setRowNote(q, s, 'y', 'blau')
+    expect(Object.keys(s.rowNotes ?? {})).toEqual(['x', 'y'])
+    s = setRowNote(q, setRowNote(q, s, 'x', ' '), 'y', '')
+    expect(s.rowNotes).toBeUndefined()
+    const same = emptyProgress()
+    expect(setRowNote(q, same, 'nix', 'a')).toBe(same)
+  })
+
+  it('cleanProgress begrenzt den Durchgang und entfernt Notizen gelöschter Reihen', () => {
+    const progress = {
+      ...emptyProgress(),
+      rowId: 'x',
+      sectionId: 's',
+      sectionPass: 5,
+      rowNotes: { x: 'a', weg: 'b' },
+    }
+    expect(cleanProgress(q, progress)).toMatchObject({ sectionPass: 1, rowNotes: { x: 'a' } })
+    expect(cleanProgress({ sections: [] }, progress)).toMatchObject({
+      rowId: undefined,
+      sectionPass: undefined,
+      rowNotes: undefined,
+    })
   })
 })

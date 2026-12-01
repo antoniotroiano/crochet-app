@@ -18,6 +18,7 @@ export const sectionSchema = z.object({
   title: z.string(),
   notes: z.string().optional(), // Markdown
   rows: z.array(rowSchema),
+  repeat: z.number().int().min(1).optional(), // Durchgänge des ganzen Abschnitts, Standard 1 („Arme 2×“)
 })
 export type Section = z.infer<typeof sectionSchema>
 
@@ -28,6 +29,10 @@ export const progressSchema = z.object({
   sectionId: z.string().optional(),
   rowId: z.string().optional(),
   repeatDone: z.number().int().nonnegative(),
+  /** Aktueller Durchgang des aktuellen Abschnitts (ab 0); fehlt = 0. */
+  sectionPass: z.number().int().nonnegative().optional(),
+  /** Kurze Notizen je Reihe (Schlüssel: Reihen-ID). */
+  rowNotes: z.record(z.string(), z.string()).optional(),
   doneRowIds: z.array(z.string()),
   freeCounter: z.number().int(),
   status: progressStatusSchema,

@@ -38,21 +38,22 @@ aus einem KI-Chat ist erlaubt.
 }
 ```
 
-| Feld                                    | Pflicht | Bedeutung                                                          |
-| --------------------------------------- | ------- | ------------------------------------------------------------------ |
-| `format` / `version`                    | nein    | wenn angegeben: `"crochet-pattern"` / `1`                          |
-| `title`                                 | **ja**  | Titel                                                              |
-| `description`, `notes`                  | nein    | Markdown                                                           |
-| `category`, `hookSize`, `yarn`, `gauge` | nein    | Text                                                               |
-| `tags`                                  | nein    | Liste; wird klein geschrieben, ohne Duplikate                      |
-| `difficulty`                            | nein    | `anfaenger`, `mittel` oder `fortgeschritten`                       |
-| `materials`                             | nein    | Liste von Texten                                                   |
-| `abbreviations`                         | nein    | Objekt `"Kürzel": "Erklärung"`                                     |
-| `sections[].title` / `.notes`           | nein    | Abschnittstitel, Markdown-Notizen                                  |
-| `sections[].rows[].instruction`         | **ja**  | Anweisung                                                          |
-| `sections[].rows[].label`               | nein    | z. B. `R1`; fehlt es, wird `R<n>` (Position im Abschnitt) vergeben |
-| `sections[].rows[].stitchCount`         | nein    | Maschenzahl am Reihenende (ganze Zahl ≥ 0)                         |
-| `sections[].rows[].repeat`              | nein    | Wiederholungen (ganze Zahl ≥ 1, Standard 1)                        |
+| Feld                                    | Pflicht | Bedeutung                                                                |
+| --------------------------------------- | ------- | ------------------------------------------------------------------------ |
+| `format` / `version`                    | nein    | wenn angegeben: `"crochet-pattern"` / `1`                                |
+| `title`                                 | **ja**  | Titel                                                                    |
+| `description`, `notes`                  | nein    | Markdown                                                                 |
+| `category`, `hookSize`, `yarn`, `gauge` | nein    | Text                                                                     |
+| `tags`                                  | nein    | Liste; wird klein geschrieben, ohne Duplikate                            |
+| `difficulty`                            | nein    | `anfaenger`, `mittel` oder `fortgeschritten`                             |
+| `materials`                             | nein    | Liste von Texten                                                         |
+| `abbreviations`                         | nein    | Objekt `"Kürzel": "Erklärung"`                                           |
+| `sections[].title` / `.notes`           | nein    | Abschnittstitel, Markdown-Notizen                                        |
+| `sections[].repeat`                     | nein    | Durchgänge des ganzen Abschnitts („Arme 2×“; ganze Zahl ≥ 1, Standard 1) |
+| `sections[].rows[].instruction`         | **ja**  | Anweisung                                                                |
+| `sections[].rows[].label`               | nein    | z. B. `R1`; fehlt es, wird `R<n>` (Position im Abschnitt) vergeben       |
+| `sections[].rows[].stitchCount`         | nein    | Maschenzahl am Reihenende (ganze Zahl ≥ 0)                               |
+| `sections[].rows[].repeat`              | nein    | Wiederholungen (ganze Zahl ≥ 1, Standard 1)                              |
 
 ## 2. Markdown-Format
 
@@ -88,7 +89,7 @@ Regeln:
 - **Frontmatter** (zwischen `---`) = Metadaten; Felder wie im JSON (`title`, `category`, `tags`, `difficulty`, `hookSize`, `yarn`, `materials`, `gauge`, `abbreviations`).
 - Fehlt `title:`, wird eine Überschrift `# Titel` verwendet.
 - Text vor der ersten `##`-Überschrift = Beschreibung.
-- `## Überschrift` = Abschnitt. Ein Abschnitt namens **Notizen** ist die freie Notiz der ganzen Anleitung.
+- `## Überschrift` = Abschnitt; endet sie auf `xN` (z. B. `## Arme x2`), wird der Abschnitt N-mal gehäkelt (`repeat`). Ein Abschnitt namens **Notizen** ist die freie Notiz der ganzen Anleitung.
 - Listeneintrag (`-`, `*`, `+` oder `1.`) = Reihe: `- LABEL: Anweisung`. Das Label darf fett sein (`**R1:**`). Ohne `LABEL:` wird `R<n>` vergeben.
   Ein Label ist der kurze Text (bis 24 Zeichen, ohne Komma) vor dem ersten Doppelpunkt; beginnt er mit einer Zahl und enthält Buchstaben (`6 fM: …`), gilt er als Teil der Anweisung.
 - `(Zahl)` am Ende der Reihe = `stitchCount`; `xN` am Ende (nach `(Zahl)`) = `repeat`, z. B. `- R3–5: 12 fM (12) x3`.
@@ -211,6 +212,7 @@ Regeln:
 - "difficulty" ist einer von: "anfaenger", "mittel", "fortgeschritten".
 - "stitchCount" ist die Maschenzahl am Ende der Reihe (ganze Zahl).
 - Mehrere gleiche Reihen hintereinander als eine Reihe mit "repeat" (ganze Zahl ab 2) und passendem Label wie "R3–5".
-- Ein Abschnitt pro Bauteil (z. B. "Kopf", "Arme (2x)"), in der Reihenfolge des Häkelns.
+- Ein Abschnitt pro Bauteil (z. B. "Kopf", "Arme"), in der Reihenfolge des Häkelns.
+- Wird ein Bauteil mehrfach gehäkelt (z. B. zwei Arme), steht das im Abschnitt als "repeat" (ganze Zahl ab 2), die Reihen nur einmal.
 - "tags" klein geschrieben. Keine IDs, keine weiteren Felder.
 ```

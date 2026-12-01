@@ -39,7 +39,8 @@ export function exportMarkdown(p: PatternDraft): string {
   const blocks: string[] = [`---\n${fmLines.join('\n')}\n---`]
   if (p.description?.trim()) blocks.push(p.description.trim())
   for (const s of p.sections) {
-    const parts = [`## ${s.title.trim() || 'Abschnitt'}`]
+    const times = s.repeat !== undefined && s.repeat > 1 ? ` x${s.repeat}` : ''
+    const parts = [`## ${s.title.trim() || 'Abschnitt'}${times}`]
     if (s.notes?.trim()) parts.push(s.notes.trim())
     if (s.rows.length > 0) parts.push(s.rows.map(rowLine).join('\n'))
     blocks.push(parts.join('\n\n'))
