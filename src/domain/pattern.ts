@@ -83,12 +83,15 @@ export function createEmptyPattern(): PatternDraft {
   }
 }
 
-/** Tags: getrimmt, klein geschrieben, ohne Leereinträge und Duplikate (Reihenfolge bleibt). */
+/**
+ * Tags: Kommas werden zu Leerzeichen (die URL trennt Tags an `,`), Leerraum zusammengefasst,
+ * getrimmt, klein geschrieben, ohne Leereinträge und Duplikate (Reihenfolge bleibt).
+ */
 export function normalizeTags(tags: readonly string[]): string[] {
   const seen = new Set<string>()
   const result: string[] = []
   for (const tag of tags) {
-    const t = tag.trim().toLowerCase()
+    const t = tag.replace(/[,\s]+/g, ' ').trim().toLowerCase()
     if (t && !seen.has(t)) {
       seen.add(t)
       result.push(t)

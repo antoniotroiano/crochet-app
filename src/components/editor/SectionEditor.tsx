@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { duplicateRow, emptyRow, insertAfter, moveItem } from '@/domain/editor'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import type { Row, Section } from '@/domain/pattern'
 import { parseQuickRows } from '@/io/quickRows'
 import RowEditor from './RowEditor'
@@ -36,11 +37,11 @@ export default function SectionEditor({
     setQuick('')
   }
 
+  const [confirmRemove, setConfirmRemove] = useState(false)
+
   function remove() {
-    if (rows.length > 0 && !window.confirm(`Abschnitt ${n} mit ${rows.length} Reihe(n) löschen?`)) {
-      return
-    }
-    onRemove()
+    if (rows.length > 0) setConfirmRemove(true)
+    else onRemove()
   }
 
   return (
@@ -85,6 +86,19 @@ export default function SectionEditor({
           ×
         </button>
       </div>
+
+      <ConfirmDialog
+        open={confirmRemove}
+        title={`Abschnitt ${n} löschen?`}
+        confirmLabel="Löschen"
+        onConfirm={() => {
+          setConfirmRemove(false)
+          onRemove()
+        }}
+        onCancel={() => setConfirmRemove(false)}
+      >
+        Der Abschnitt enthält {rows.length} Reihe(n), die mit gelöscht werden.
+      </ConfirmDialog>
 
       <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
         {`Abschnitt ${n} Notizen (Markdown)`}

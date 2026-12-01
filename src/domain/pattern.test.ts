@@ -12,6 +12,13 @@ describe('normalizeTags', () => {
   it('trimmt, setzt klein und entfernt Duplikate und Leeres', () => {
     expect(normalizeTags([' Tier ', 'tier', 'MEER', '', '  '])).toEqual(['tier', 'meer'])
   })
+  it('wandelt Kommas in Leerzeichen um und fasst Leerraum zusammen', () => {
+    expect(normalizeTags(['Tier, Meer', 'a,,b', ',', 'zwei   Wörter'])).toEqual([
+      'tier meer',
+      'a b',
+      'zwei wörter',
+    ])
+  })
   it('liefert bei leerer Liste eine leere Liste', () => {
     expect(normalizeTags([])).toEqual([])
   })

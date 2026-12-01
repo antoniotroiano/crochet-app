@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { PatternDraft } from '@/domain/pattern'
 import { exportJson } from '@/io/exportJson'
 import { exportMarkdown } from '@/io/exportMarkdown'
@@ -9,8 +10,32 @@ const item =
 /** „Exportieren“-Auswahl: Anleitung als JSON oder Markdown herunterladen. */
 export default function ExportMenu({ pattern }: { pattern: PatternDraft }) {
   const base = safeFileName(pattern.title)
+  const ref = useRef<HTMLDetailsElement>(null)
+
+  // Schließt bei Klick/Tipp außerhalb und mit Esc.
+  useEffect(() => {
+    const close = () => ref.current?.removeAttribute('open')
+    const onPointer = (e: Event) => {
+      if (ref.current?.open && !ref.current.contains(e.target as Node)) close()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && ref.current?.open) close()
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [])
+
+  function download(fileName: string, text: string, mime: string) {
+    downloadTextFile(fileName, text, mime)
+    ref.current?.removeAttribute('open')
+  }
+
   return (
-    <details className="relative">
+    <details ref={ref} className="relative">
       <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-lg border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-4 text-sm font-medium text-stone-700 dark:text-stone-300">
         Exportieren
       </summary>
@@ -18,14 +43,14 @@ export default function ExportMenu({ pattern }: { pattern: PatternDraft }) {
         <button
           type="button"
           className={item}
-          onClick={() => downloadTextFile(`${base}.json`, exportJson(pattern), 'application/json')}
+          onClick={() => download(`${base}.json`, exportJson(pattern), 'application/json')}
         >
           Als JSON
         </button>
         <button
           type="button"
           className={item}
-          onClick={() => downloadTextFile(`${base}.md`, exportMarkdown(pattern), 'text/markdown')}
+          onClick={() => download(`${base}.md`, exportMarkdown(pattern), 'text/markdown')}
         >
           Als Markdown
         </button>

@@ -15,6 +15,7 @@ describe('safeFileName', () => {
 describe('downloadTextFile', () => {
   afterEach(() => vi.restoreAllMocks())
   it('klickt einen Download-Link mit dem Dateinamen', () => {
+    vi.useFakeTimers()
     const create = vi.fn(() => 'blob:x')
     const revoke = vi.fn()
     Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke })
@@ -26,7 +27,10 @@ describe('downloadTextFile', () => {
     })
     downloadTextFile('wal.json', '{}', 'application/json')
     expect(click).toHaveBeenCalledOnce()
+    expect(revoke).not.toHaveBeenCalled() // erst verzögert
+    vi.advanceTimersByTime(1000)
     expect(revoke).toHaveBeenCalledWith('blob:x')
     expect(document.querySelector('a[download]')).toBeNull()
+    vi.useRealTimers()
   })
 })

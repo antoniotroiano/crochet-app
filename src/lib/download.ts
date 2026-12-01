@@ -24,5 +24,6 @@ export function downloadTextFile(fileName: string, text: string, mime: string): 
   document.body.append(a)
   a.click()
   a.remove()
-  URL.revokeObjectURL(url)
+  // Nicht sofort freigeben: Safari und die iOS-PWA brechen den Download sonst teils ab.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

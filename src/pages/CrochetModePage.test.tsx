@@ -132,7 +132,7 @@ describe('Häkelmodus', () => {
     click('Zurücksetzen')
     click('Ja, zurücksetzen')
     expect(row()).toHaveTextContent('R1')
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     click('Rückgängig')
     expect(row()).toHaveTextContent('Wiederholung 1 von 3')
   })
@@ -168,13 +168,22 @@ describe('Häkelmodus', () => {
   })
 })
 
+describe('Häkelmodus: Zurück', () => {
+  it('ist auf der ersten Reihe deaktiviert und danach wieder aktiv', () => {
+    renderPage()
+    expect(screen.getByRole('button', { name: 'Zurück' })).toBeDisabled()
+    click('Fertig / Weiter')
+    expect(screen.getByRole('button', { name: 'Zurück' })).toBeEnabled()
+  })
+})
+
 describe('SectionView: Reihe antippen', () => {
   it('meldet die angetippte Reihe', () => {
     const onSelect = vi.fn()
     render(
       <SectionView section={base.sections[0]} progress={emptyProgress()} onSelectRow={onSelect} />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'R2–4 als aktuelle Reihe setzen' }))
+    fireEvent.click(screen.getByRole('button', { name: /Als aktuelle Reihe setzen:\s*R2–4/ }))
     expect(onSelect).toHaveBeenCalledWith('b')
   })
   it('ohne Handler gibt es keine Buttons (Vorschau)', () => {

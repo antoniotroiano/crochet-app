@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { usePatternImages } from '@/hooks/usePatternImages'
 import { compressImage } from '@/lib/imageCompress'
 import { awaitIfOnline } from '@/lib/online'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 import Loading from '@/components/ui/Loading'
 import { useToast } from '@/components/ui/toast-context'
@@ -22,6 +23,9 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
   const { images, loading, error } = usePatternImages(patternId)
   const [viewing, setViewing] = useState<number | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [pendingRemove, setPendingRemove] = useState<{ image: PatternImage; index: number } | null>(
+    null,
+  )
   const toast = useToast()
 
   const full = images.length >= MAX_IMAGES_PER_PATTERN
@@ -62,8 +66,10 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
     }
   }
 
-  function remove(image: PatternImage, index: number) {
-    if (!user || !window.confirm(`Foto ${index + 1} wirklich löschen?`)) return
+  function remove() {
+    if (!user || !pendingRemove) return
+    const { image } = pendingRemove
+    setPendingRemove(null)
     void run(() => deleteImage(user.uid, patternId, image.id, image.id === coverImageId))
   }
 
@@ -121,7 +127,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
                   )}
                   <button
                     type="button"
-                    onClick={() => remove(image, i)}
+                    onClick={() => setPendingRemove({ image, index: i })}
                     className={`${btnGhost} px-2 text-xs`}
                     aria-label={`Foto ${i + 1} löschen`}
                   >
@@ -166,6 +172,16 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingRemove !== null}
+        title={`Foto ${(pendingRemove?.index ?? 0) + 1} löschen?`}
+        confirmLabel="Löschen"
+        onConfirm={remove}
+        onCancel={() => setPendingRemove(null)}
+      >
+        Das Foto wird endgültig entfernt.
+      </ConfirmDialog>
 
       {viewing !== null && images[viewing] && (
         <Lightbox

@@ -46,17 +46,17 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
               <li
                 key={row.id}
                 aria-current={current ? 'step' : undefined}
-                className={`py-1 ${done ? 'text-stone-400 dark:text-stone-500' : ''} ${
-                  current ? 'rounded-lg bg-rose-50 dark:bg-rose-950 px-2' : ''
+                className={`rounded-lg px-2 py-1 ${done ? 'text-stone-400 dark:text-stone-500' : ''} ${
+                  current ? 'bg-rose-50 dark:bg-rose-950' : ''
                 }`}
               >
                 {onSelectRow ? (
                   <button
                     type="button"
                     onClick={() => onSelectRow(row.id)}
-                    aria-label={`${row.label} als aktuelle Reihe setzen`}
                     className="flex min-h-11 w-full gap-3 py-1 text-left"
                   >
+                    <span className="sr-only">Als aktuelle Reihe setzen: </span>
                     {content}
                   </button>
                 ) : (

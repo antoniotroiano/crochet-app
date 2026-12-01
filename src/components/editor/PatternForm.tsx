@@ -14,6 +14,7 @@ import ListInput from './ListInput'
 import SectionEditor from './SectionEditor'
 import { btnGhost, btnPrimary, inputClass } from './styles'
 import TagInput from './TagInput'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 
 const DIFFICULTY_LABEL: Record<Difficulty, string> = {
@@ -198,25 +199,16 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
         </button>
       </div>
 
-      {blocker.state === 'blocked' && (
-        <div
-          role="alertdialog"
-          aria-label="Ungespeicherte Änderungen"
-          className="rounded-lg bg-amber-50 dark:bg-amber-950 p-3"
-        >
-          <p className="text-sm text-amber-900 dark:text-amber-100">
-            Es gibt ungespeicherte Änderungen. Seite wirklich verlassen?
-          </p>
-          <div className="mt-2 flex gap-2">
-            <button type="button" onClick={() => blocker.proceed()} className={btnGhost}>
-              Verwerfen und verlassen
-            </button>
-            <button type="button" onClick={() => blocker.reset()} className={btnPrimary}>
-              Weiter bearbeiten
-            </button>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        title="Ungespeicherte Änderungen"
+        confirmLabel="Verwerfen und verlassen"
+        cancelLabel="Weiter bearbeiten"
+        onConfirm={() => blocker.state === 'blocked' && blocker.proceed()}
+        onCancel={() => blocker.state === 'blocked' && blocker.reset()}
+      >
+        Es gibt ungespeicherte Änderungen. Seite wirklich verlassen?
+      </ConfirmDialog>
     </form>
   )
 }

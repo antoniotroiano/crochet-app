@@ -92,7 +92,7 @@ describe('PatternForm', () => {
     const { router } = setup()
     type('Titel', 'Wal')
     fireEvent.click(screen.getByText('Weg'))
-    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Ungespeicherte Änderungen' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
     fireEvent.click(screen.getByRole('button', { name: 'Weiter bearbeiten' }))
     expect(router.state.location.pathname).toBe('/')

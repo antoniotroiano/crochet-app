@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ImageGallery from '@/components/ImageGallery'
 import ExportMenu from '@/components/ExportMenu'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 import Loading from '@/components/ui/Loading'
 import { useToast } from '@/components/ui/toast-context'
@@ -59,12 +60,26 @@ export default function PatternDetailPage() {
     }
   }
 
+  /** Setzt den Fortschritt sofort und bietet „Rückgängig“ an (alter Stand wird zurückgeschrieben). */
   async function selectRow(rowId: string) {
     if (!user || !pattern) return
+    const { uid } = user
+    const patternId = pattern.id
+    const before = pattern.progress
+    const label = pattern.sections.flatMap((s) => s.rows).find((r) => r.id === rowId)?.label
     try {
-      await awaitIfOnline(
-        updateProgress(user.uid, pattern.id, setCurrentRow(pattern, pattern.progress, rowId)),
-      )
+      await awaitIfOnline(updateProgress(uid, patternId, setCurrentRow(pattern, before, rowId)))
+      toast.show({
+        message: label ? `Aktuelle Reihe: ${label}` : 'Fortschritt geändert.',
+        duration: 8000,
+        action: {
+          label: 'Rückgängig',
+          onClick: () =>
+            void awaitIfOnline(updateProgress(uid, patternId, before)).catch((e: unknown) =>
+              toast.error(e instanceof Error ? e.message : 'Rückgängig fehlgeschlagen.'),
+            ),
+        },
+      })
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
     }
@@ -136,33 +151,18 @@ export default function PatternDetailPage() {
         </button>
       </div>
 
-      {confirmDelete && (
-        <div
-          role="alertdialog"
-          aria-label="Löschen bestätigen"
-          className="rounded-lg bg-red-50 dark:bg-red-950 p-3"
-        >
-          <p className="text-sm text-red-900 dark:text-red-100">
-            „{pattern.title}“ wirklich löschen? Das kann nicht rückgängig gemacht werden.
-          </p>
-          <div className="mt-2 flex gap-2">
-            <button
-              type="button"
-              onClick={() => void remove()}
-              className={`${btn} bg-red-700 text-white`}
-            >
-              Endgültig löschen
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(false)}
-              className={`${btn} border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900`}
-            >
-              Abbrechen
-            </button>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Anleitung löschen?"
+        confirmLabel="Endgültig löschen"
+        onConfirm={() => {
+          setConfirmDelete(false)
+          void remove()
+        }}
+        onCancel={() => setConfirmDelete(false)}
+      >
+        „{pattern.title}“ wirklich löschen? Das kann nicht rückgängig gemacht werden.
+      </ConfirmDialog>
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-4 text-sm">
         {meta.map(

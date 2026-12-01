@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 import Loading from '@/components/ui/Loading'
 import type { Pattern, Progress } from '@/domain/pattern'
@@ -162,33 +163,15 @@ function Counter({ pattern }: { pattern: Pattern }) {
         )}
       </header>
 
-      {confirmReset && (
-        <div
-          role="alertdialog"
-          aria-label="Zurücksetzen bestätigen"
-          className="m-3 rounded-xl bg-red-50 dark:bg-red-950 p-4"
-        >
-          <p className="text-sm text-red-900 dark:text-red-100">
-            Fortschritt wirklich zurücksetzen? Alle Reihen und der Zähler beginnen von vorn.
-          </p>
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              onClick={reset}
-              className={`${big} min-h-12 flex-1 bg-red-700 px-4 text-white`}
-            >
-              Ja, zurücksetzen
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmReset(false)}
-              className={`${big} min-h-12 flex-1 border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 px-4`}
-            >
-              Abbrechen
-            </button>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={confirmReset}
+        title="Fortschritt zurücksetzen?"
+        confirmLabel="Ja, zurücksetzen"
+        onConfirm={reset}
+        onCancel={() => setConfirmReset(false)}
+      >
+        Alle Reihen und der Zähler beginnen von vorn. Mit „Rückgängig“ lässt sich das zurücknehmen.
+      </ConfirmDialog>
 
       <main className="flex flex-1 flex-col gap-4 p-4">
         {finished && (
@@ -280,6 +263,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
         <div className="flex gap-2">
           <button
             type="button"
+            disabled={prevRow(pattern, progress) === progress}
             onClick={() => act(prevRow(pattern, progress))}
             className={`${big} min-h-14 flex-1 border border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 text-base`}
           >

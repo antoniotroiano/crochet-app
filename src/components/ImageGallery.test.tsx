@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'firebase/auth'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PatternImage } from '@/domain/image'
@@ -118,11 +118,12 @@ describe('ImageGallery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Foto 2 als Titelbild setzen' }))
     await waitFor(() => expect(setCoverImage).toHaveBeenCalledWith('u1', 'p1', images[1]))
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     fireEvent.click(screen.getByRole('button', { name: 'Foto 1 löschen' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Abbrechen' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(deleteImage).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Foto 1 löschen' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Löschen' }))
     await waitFor(() => expect(deleteImage).toHaveBeenCalledWith('u1', 'p1', 'a', true))
-    confirm.mockRestore()
   })
 })

@@ -245,7 +245,7 @@ describe('Rundreise Export → Import', () => {
     ...full,
     title: 'Wal: Der "Große" – Teil 1',
     category: 'true',
-    tags: ['a b', 'x,y'],
+    tags: ['a b', 'x;y'],
     hookSize: '3,5 mm',
     yarn: 'Garn: Baumwolle, 50 g',
     materials: ['Watte #1', 'Augen [8 mm]'],

@@ -5,7 +5,17 @@ export default function Markdown({ source }: { source: string }) {
   const html = useMemo(() => renderMarkdown(source), [source])
   return (
     <div
-      className="space-y-2 break-words [&_a]:text-rose-700 dark:[&_a]:text-rose-300 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
+      className={[
+        'space-y-2 break-words',
+        '[&_a]:text-rose-700 dark:[&_a]:text-rose-300 [&_a]:underline',
+        '[&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5',
+        '[&_h1]:text-xl [&_h1]:font-bold [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:font-semibold',
+        '[&_h1]:mt-3 [&_h2]:mt-3 [&_h3]:mt-2',
+        '[&_blockquote]:border-l-4 [&_blockquote]:border-stone-300 dark:[&_blockquote]:border-stone-600 [&_blockquote]:pl-3 [&_blockquote]:italic',
+        '[&_code]:rounded [&_code]:bg-stone-100 dark:[&_code]:bg-stone-800 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.9em]',
+        '[&_pre]:overflow-x-auto [&_pre_code]:bg-transparent [&_pre_code]:px-0',
+        '[&_strong]:font-semibold [&_hr]:border-stone-200 dark:[&_hr]:border-stone-700',
+      ].join(' ')}
       // Sicher: renderMarkdown escaped HTML und filtert Link-Protokolle.
       dangerouslySetInnerHTML={{ __html: html }}
     />
