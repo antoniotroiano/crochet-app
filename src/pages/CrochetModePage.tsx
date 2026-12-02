@@ -30,6 +30,7 @@ import {
   setRowNote,
   startNewRun,
 } from '@/domain/progress'
+import { activeSize } from '@/domain/structure'
 import { useCrochetShortcuts } from '@/hooks/useCrochetShortcuts'
 import { useOnline } from '@/hooks/useOnline'
 import { usePattern } from '@/hooks/usePattern'
@@ -235,6 +236,8 @@ function Counter({ pattern }: { pattern: Pattern }) {
   }
 
   const { section, row, repeat, repeatDone, next, index, total, pass, passes } = position
+  const { rowNumber, rowTotal } = position
+  const size = activeSize(pattern, progress)
   const repeatShown = Math.min(repeatDone + 1, repeat)
   const target = row.stitchCount
   const counter = counterState(progress.freeCounter, target)
@@ -414,10 +417,29 @@ function Counter({ pattern }: { pattern: Pattern }) {
               <p className="text-sm text-stone-600 dark:text-stone-400">{section.title}</p>
             )}
             <p className="font-display mt-2 text-balance break-words text-2xl font-bold text-brand-700 dark:text-brand-300">
-              {row.label}
+              {row.label || (row.type === 'step' ? 'Arbeitsschritt' : '')}
             </p>
-            {(row.stitchCount !== undefined || passes > 1 || repeat > 1) && (
+            {row.group && (
+              <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
+                Gruppe {row.group.label} · Durchgang {row.group.pass} von {row.group.passes}
+                {row.group.instruction && ` · ${row.group.instruction}`}
+              </p>
+            )}
+            {(row.stitchCount !== undefined ||
+              passes > 1 ||
+              repeat > 1 ||
+              row.type !== 'row' ||
+              (rowNumber !== undefined && rowTotal > 1) ||
+              size) && (
               <div className="mt-2 flex flex-wrap justify-center gap-2 text-base font-medium">
+                {row.type === 'step' && <p className={CHIP}>Arbeitsschritt</p>}
+                {row.type === 'round' && <p className={CHIP}>Runde</p>}
+                {rowNumber !== undefined && rowTotal > 1 && (
+                  <p className={CHIP}>
+                    {row.type === 'round' ? 'Runde' : 'Reihe'} {rowNumber} von {rowTotal}
+                  </p>
+                )}
+                {size && <p className={CHIP}>Größe {size}</p>}
                 {passes > 1 && (
                   <p className={CHIP}>
                     Durchgang {pass} von {passes}

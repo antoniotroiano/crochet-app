@@ -4,6 +4,9 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import type { Row, Section } from '@/domain/pattern'
 import { parseQuickRows } from '@/io/quickRows'
 import RowEditor from './RowEditor'
+import FixedRowEditor, { isFixedRow } from './FixedRowEditor'
+import { formatSized } from '@/domain/format'
+import { isPerSize } from '@/domain/structure'
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import { Button, IconButton } from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
@@ -17,6 +20,8 @@ function toInt(value: string): number | undefined {
 
 interface Props {
   section: Section
+  /** Größen der Anleitung (nur zur Anzeige von Werten pro Größe). */
+  sizes?: readonly string[]
   index: number
   count: number
   errors: Record<string, string>
@@ -27,6 +32,7 @@ interface Props {
 
 export default function SectionEditor({
   section,
+  sizes,
   index,
   count,
   errors,
@@ -96,9 +102,10 @@ export default function SectionEditor({
                 min={1}
                 inputMode="numeric"
                 aria-label={`Abschnitt ${n} Durchgänge`}
-                placeholder="1"
                 aria-invalid={errors[`sections.${index}.repeat`] ? true : undefined}
-                value={section.repeat ?? ''}
+                value={isPerSize(section.repeat) ? '' : (section.repeat ?? '')}
+                placeholder={isPerSize(section.repeat) ? formatSized(section.repeat, sizes) : '1'}
+                disabled={isPerSize(section.repeat)}
                 onChange={(e) => onChange({ ...section, repeat: toInt(e.target.value) })}
                 className="px-2 sm:px-3"
               />
@@ -144,6 +151,30 @@ export default function SectionEditor({
       </ConfirmDialog>
 
       <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
+        {`Abschnitt ${n} Beschreibung (Markdown, steht über den Reihen)`}
+        <Textarea
+          rows={2}
+          value={section.description ?? ''}
+          onChange={(e) => onChange({ ...section, description: e.target.value })}
+          className="mt-1"
+        />
+      </label>
+      {section.dimensions && (
+        <p className="text-xs text-stone-600 dark:text-stone-400">
+          Maße aus dem Import:{' '}
+          {[
+            section.dimensions.length !== undefined &&
+              `Länge ${formatSized(section.dimensions.length, sizes)}`,
+            section.dimensions.width !== undefined &&
+              `Breite ${formatSized(section.dimensions.width, sizes)}`,
+          ]
+            .filter(Boolean)
+            .join(', ')}{' '}
+          {section.dimensions.unit ?? 'cm'}
+        </p>
+      )}
+
+      <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
         {`Abschnitt ${n} Notizen (Markdown)`}
         <Textarea
           rows={2}
@@ -157,23 +188,36 @@ export default function SectionEditor({
         <p className="text-sm text-stone-600 dark:text-stone-400">Noch keine Reihen.</p>
       ) : (
         <ol className="space-y-2">
-          {rows.map((row, ri) => (
-            <RowEditor
-              key={row.id}
-              row={row}
-              number={ri + 1}
-              isFirst={ri === 0}
-              isLast={ri === rows.length - 1}
-              errors={errors}
-              errorPrefix={`sections.${index}.rows.${ri}`}
-              autoFocus={row.id === focusRowId}
-              onEnter={() => addRowAt(ri + 1)}
-              onChange={(r) => setRows(rows.map((x, j) => (j === ri ? r : x)))}
-              onMove={(d) => setRows(moveItem(rows, ri, d))}
-              onDuplicate={() => setRows(insertAfter(rows, ri, duplicateRow(row)))}
-              onRemove={() => removeRow(ri)}
-            />
-          ))}
+          {rows.map((row, ri) =>
+            isFixedRow(row) ? (
+              <FixedRowEditor
+                key={row.id}
+                row={row}
+                number={ri + 1}
+                sizes={sizes}
+                isFirst={ri === 0}
+                isLast={ri === rows.length - 1}
+                onMove={(d) => setRows(moveItem(rows, ri, d))}
+                onRemove={() => removeRow(ri)}
+              />
+            ) : (
+              <RowEditor
+                key={row.id}
+                row={row}
+                number={ri + 1}
+                isFirst={ri === 0}
+                isLast={ri === rows.length - 1}
+                errors={errors}
+                errorPrefix={`sections.${index}.rows.${ri}`}
+                autoFocus={row.id === focusRowId}
+                onEnter={() => addRowAt(ri + 1)}
+                onChange={(r) => setRows(rows.map((x, j) => (j === ri ? r : x)))}
+                onMove={(d) => setRows(moveItem(rows, ri, d))}
+                onDuplicate={() => setRows(insertAfter(rows, ri, duplicateRow(row)))}
+                onRemove={() => removeRow(ri)}
+              />
+            ),
+          )}
         </ol>
       )}
 

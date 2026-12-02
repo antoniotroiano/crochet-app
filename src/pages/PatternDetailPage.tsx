@@ -26,8 +26,16 @@ import { useToast } from '@/components/ui/toast-context'
 import Markdown from '@/components/Markdown'
 import { lastCompletedText, STATUS_LABEL } from '@/components/PatternCard'
 import SectionView from '@/components/SectionView'
+import { PatternFacts, PatternLinks, SizePicker } from '@/components/PatternFacts'
 import { countRows, type Difficulty } from '@/domain/pattern'
-import { locateCurrent, percentDone, setCurrentRow, startNewRun } from '@/domain/progress'
+import {
+  cleanProgress,
+  locateCurrent,
+  percentDone,
+  setCurrentRow,
+  startNewRun,
+} from '@/domain/progress'
+import { activeSize, counterSections } from '@/domain/structure'
 import { restorePattern, trashPattern, updateProgress } from '@/firebase/patternsRepo'
 import { useAuth } from '@/hooks/useAuth'
 import { usePattern } from '@/hooks/usePattern'
@@ -126,7 +134,9 @@ export default function PatternDetailPage() {
     const { uid } = user
     const patternId = pattern.id
     const before = pattern.progress
-    const label = pattern.sections.flatMap((s) => s.rows).find((r) => r.id === rowId)?.label
+    const label = counterSections(pattern, before)
+      .flatMap((s) => s.rows)
+      .find((r) => r.id === rowId)?.label
     try {
       await awaitIfOnline(updateProgress(uid, patternId, setCurrentRow(pattern, before, rowId)))
       toast.show({
@@ -140,6 +150,18 @@ export default function PatternDetailPage() {
             ),
         },
       })
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
+    }
+  }
+
+  /** Größe wählen: gilt für Anzeige und Häkelmodus (gespeichert im Fortschritt). */
+  async function selectSize(size: string) {
+    if (!user || !pattern || size === activeSize(pattern, pattern.progress)) return
+    // Aufgelöste Gruppenreihen hängen von der Größe ab: Cursor und Haken danach bereinigen.
+    const next = cleanProgress(pattern, { ...pattern.progress, size })
+    try {
+      await awaitIfOnline(updateProgress(user.uid, pattern.id, next))
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
     }
@@ -199,7 +221,7 @@ export default function PatternDetailPage() {
   const moreMeta: [string, string | undefined][] = [
     ['Kategorie', pattern.category],
     ['Schwierigkeit', pattern.difficulty ? DIFFICULTY_LABEL[pattern.difficulty] : undefined],
-    ['Maschenprobe', pattern.gauge],
+    ['Maschenprobe', typeof pattern.gauge === 'string' ? pattern.gauge : undefined],
     [
       'Status',
       pattern.progress.status === 'in_arbeit'
@@ -216,6 +238,7 @@ export default function PatternDetailPage() {
   )
 
   const fileBase = safeFileName(pattern.title)
+  const size = activeSize(pattern, pattern.progress)
 
   return (
     <article className="space-y-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
@@ -285,8 +308,12 @@ export default function PatternDetailPage() {
             </span>
             <span className="ml-2">{current.row.instruction}</span>
             <span className="mt-0.5 block text-sm text-stone-600 dark:text-stone-400">
-              {current.section.title || 'Ohne Titel'} · Schritt {current.index + 1} von{' '}
-              {current.total}
+              {current.section.title || 'Ohne Titel'} ·{' '}
+              {current.rowNumber !== undefined
+                ? `Reihe ${current.rowNumber} von ${current.rowTotal}`
+                : 'Arbeitsschritt'}
+              {current.row.stitchCount !== undefined && ` · ${current.row.stitchCount} M`}
+              {size && ` · Größe ${size}`}
             </span>
           </p>
         )}
@@ -397,10 +424,15 @@ export default function PatternDetailPage() {
       </div>
 
       <div className="space-y-4">
+        {pattern.sizes && pattern.sizes.length > 0 && (
+          <SizePicker sizes={pattern.sizes} value={size} onChange={(s) => void selectSize(s)} />
+        )}
+        <PatternFacts pattern={pattern} size={size} />
         {pattern.sections.map((s) => (
           <SectionView
             key={s.id}
             section={s}
+            sizes={pattern.sizes}
             progress={pattern.progress}
             onSelectRow={(rowId) => void selectRow(rowId)}
           />
@@ -423,6 +455,7 @@ export default function PatternDetailPage() {
             </details>
           </Card>
         )}
+        {pattern.links && pattern.links.length > 0 && <PatternLinks links={pattern.links} />}
         {pattern.notes && (
           <Card as="section">
             <h2 className="text-xl">Notizen</h2>

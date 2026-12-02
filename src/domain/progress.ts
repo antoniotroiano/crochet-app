@@ -1,6 +1,17 @@
-import { emptyProgress, type Pattern, type Progress, type Row, type Section } from './pattern'
+import { emptyProgress, type Pattern, type Progress } from './pattern'
+import {
+  counterSections,
+  rowNumberIn,
+  sectionRowTotal,
+  type PlainRow,
+  type PlainSection,
+} from './structure'
 
-type PatternRows = Pick<Pattern, 'sections'>
+/** Abschnitte (und ggf. Größen) einer Anleitung; Gruppen werden für den Zähler aufgelöst. */
+type PatternRows = Pick<Pattern, 'sections'> & Partial<Pick<Pattern, 'sizes'>>
+
+type Row = PlainRow
+type Section = PlainSection
 
 interface FlatRow {
   sectionId: string
@@ -14,8 +25,9 @@ const sectionRepeatOf = (section: Section): number => section.repeat ?? 1
 const passIn = (progress: Progress, section: Section): number =>
   Math.min(progress.sectionPass ?? 0, sectionRepeatOf(section) - 1)
 
-function flatten(pattern: PatternRows): FlatRow[] {
-  return pattern.sections.flatMap((section) =>
+/** Alle Einzelreihen für die gewählte Größe (Gruppen aufgelöst). */
+function flatten(pattern: PatternRows, progress: Progress): FlatRow[] {
+  return counterSections(pattern, progress).flatMap((section) =>
     section.rows.map((row) => ({ sectionId: section.id, section, row })),
   )
 }
@@ -108,7 +120,7 @@ export function startNewRun(progress: Progress): Progress {
 
 /** Eine Wiederholung der aktuellen Reihe zählen; wechselt nie die Reihe. */
 export function incrementRepeat(pattern: PatternRows, progress: Progress): Progress {
-  const flat = flatten(pattern)
+  const flat = flatten(pattern, progress)
   if (flat.length === 0) return progress
   const cur = flat[currentIndex(flat, progress)]
   const repeatDone = Math.min(repeatOf(cur.row), progress.repeatDone + 1)
@@ -121,7 +133,7 @@ export function incrementRepeat(pattern: PatternRows, progress: Progress): Progr
  * wird sie abgehakt und die nächste Reihe wird aktuell. Nach der letzten Reihe: Status „fertig“.
  */
 function nextRowCore(pattern: PatternRows, progress: Progress): Progress {
-  const flat = flatten(pattern)
+  const flat = flatten(pattern, progress)
   if (flat.length === 0) return progress
   const idx = currentIndex(flat, progress)
   const cur = flat[idx]
@@ -167,7 +179,7 @@ export function nextRow(pattern: PatternRows, progress: Progress, options?: Step
 
 /** „Zurück“/„Rückgängig“: macht den letzten Schritt von `nextRow` rückgängig. */
 function prevRowCore(pattern: PatternRows, progress: Progress): Progress {
-  const flat = flatten(pattern)
+  const flat = flatten(pattern, progress)
   if (flat.length === 0) return progress
   const idx = currentIndex(flat, progress)
   const cur = flat[idx]
@@ -212,7 +224,7 @@ function prevRowCore(pattern: PatternRows, progress: Progress): Progress {
 
 /** Reihe abhaken bzw. Haken entfernen (z. B. in der Detailansicht). */
 export function toggleRowDone(pattern: PatternRows, progress: Progress, rowId: string): Progress {
-  const flat = flatten(pattern)
+  const flat = flatten(pattern, progress)
   const target = flat.find((f) => f.row.id === rowId)
   if (!target) return progress
   const isDone = progress.doneRowIds.includes(rowId)
@@ -236,10 +248,10 @@ export function prevRow(pattern: PatternRows, progress: Progress, options?: Step
 
 /** Fortschritt in ganzen Prozent (0–100), gewichtet nach Wiederholungen und Durchgängen. */
 export function percentDone(pattern: PatternRows, progress: Progress): number {
-  const cursor = flatten(pattern).find((f) => f.row.id === progress.rowId)
+  const cursor = flatten(pattern, progress).find((f) => f.row.id === progress.rowId)
   let total = 0
   let done = 0
-  for (const section of pattern.sections) {
+  for (const section of counterSections(pattern, progress)) {
     const weight = section.rows.reduce((sum, r) => sum + repeatOf(r), 0)
     const rowsDone = section.rows.reduce((sum, r) => {
       if (progress.doneRowIds.includes(r.id)) return sum + repeatOf(r)
@@ -261,7 +273,7 @@ export function percentDone(pattern: PatternRows, progress: Progress): number {
  * Fällt der Status dabei von „fertig“ zurück, wird der Durchgang wieder abgezogen (wie bei `prevRow`).
  */
 export function cleanProgress(pattern: PatternRows, progress: Progress): Progress {
-  const flat = flatten(pattern)
+  const flat = flatten(pattern, progress)
   const ids = new Set(flat.map((f) => f.row.id))
   const doneRowIds = progress.doneRowIds.filter((id) => ids.has(id))
   const cur = flat.find((f) => f.row.id === progress.rowId)
@@ -293,7 +305,7 @@ export function cleanProgress(pattern: PatternRows, progress: Progress): Progres
  * Unbekannte Reihe → unverändert. Der freie Zähler bleibt.
  */
 export function setCurrentRow(pattern: PatternRows, progress: Progress, rowId: string): Progress {
-  const flat = flatten(pattern)
+  const flat = flatten(pattern, progress)
   const idx = flat.findIndex((f) => f.row.id === rowId)
   if (idx < 0) return progress
   const next = withCursor(
@@ -311,7 +323,7 @@ export function setRowNote(
   rowId: string,
   text: string,
 ): Progress {
-  if (!flatten(pattern).some((f) => f.row.id === rowId)) return progress
+  if (!flatten(pattern, progress).some((f) => f.row.id === rowId)) return progress
   const notes = { ...progress.rowNotes }
   const note = text.trim()
   if (note) notes[rowId] = note
@@ -354,27 +366,33 @@ export interface CurrentPosition {
   /** Durchgang des Abschnitts: aktueller (ab 1) und insgesamt. */
   pass: number
   passes: number
+  /** Laufende Reihennummer im Abschnitt (Wiederholungen mitgezählt; bei Schritten undefined). */
+  rowNumber?: number
+  /** Gezählte Reihen im Abschnitt (ohne Schritte). */
+  rowTotal: number
   /** Nächste Reihe (kann in einem anderen Abschnitt liegen). */
   next?: { section: Section; row: Row }
 }
 
 /** Wo steht die Person gerade? `null`, wenn die Anleitung keine Reihen hat. */
 export function locateCurrent(pattern: PatternRows, progress: Progress): CurrentPosition | null {
-  const rows = pattern.sections.flatMap((section) => section.rows.map((row) => ({ section, row })))
-  if (rows.length === 0) return null
-  const flat = flatten(pattern)
+  const flat = flatten(pattern, progress)
+  if (flat.length === 0) return null
   const index = currentIndex(flat, progress)
-  const cur = rows[index]
-  const following = rows[index + 1]
+  const cur = flat[index]
+  const following = flat[index + 1]
+  const repeatDone = Math.min(progress.repeatDone, repeatOf(cur.row))
   return {
     section: cur.section,
     row: cur.row,
     index,
-    total: rows.length,
-    repeatDone: Math.min(progress.repeatDone, repeatOf(cur.row)),
+    total: flat.length,
+    repeatDone,
     repeat: repeatOf(cur.row),
     pass: passIn(progress, cur.section) + 1,
     passes: sectionRepeatOf(cur.section),
-    next: following,
+    rowNumber: rowNumberIn(cur.section, cur.row.id, repeatDone),
+    rowTotal: sectionRowTotal(cur.section),
+    next: following && { section: following.section, row: following.row },
   }
 }

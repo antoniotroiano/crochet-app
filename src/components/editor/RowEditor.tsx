@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, Copy, X } from 'lucide-react'
 import { IconButton } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
-import type { Row } from '@/domain/pattern'
+import { Input, Select } from '@/components/ui/Input'
+import type { Row, RowType } from '@/domain/pattern'
+import { typeOf } from '@/domain/structure'
+
+/** Arten, die der Editor anbietet (Gruppen nur per Import). */
+const TYPE_LABEL: Partial<Record<RowType, string>> = {
+  row: 'Reihe',
+  round: 'Runde',
+  step: 'Schritt',
+}
+
+/** Text einer einfachen Reihe (Werte pro Größe zeigt der Editor schreibgeschützt). */
+const text = (v: Row['label']) => (typeof v === 'string' ? v : '')
+const numberOrEmpty = (v: Row['stitchCount']) => (typeof v === 'number' ? v : '')
 
 interface Props {
   row: Row
@@ -64,6 +76,7 @@ export default function RowEditor(props: Props) {
   const repeatError = errors[`${errorPrefix}.repeat`]
   const stitchError = errors[`${errorPrefix}.stitchCount`]
   const [open, setOpen] = useState(false)
+  const isStep = typeOf(row) === 'step'
   const instructionRef = useRef<HTMLInputElement>(null)
   // Ein Fehler in den Details klappt sie auf, damit das Feld erreichbar ist.
   const detailsShown = open || Boolean(repeatError)
@@ -77,7 +90,7 @@ export default function RowEditor(props: Props) {
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
     e.preventDefault() // sonst schickt Enter das Formular ab
-    if (row.instruction.trim() !== '') props.onEnter()
+    if (text(row.instruction).trim() !== '') props.onEnter()
   }
 
   return (
@@ -90,7 +103,7 @@ export default function RowEditor(props: Props) {
         >
           <Input
             aria-label={`Reihe ${number} Label`}
-            value={row.label}
+            value={text(row.label)}
             onChange={(e) => onChange({ ...row, label: e.target.value })}
             className="px-2 sm:px-3"
           />
@@ -104,7 +117,7 @@ export default function RowEditor(props: Props) {
             ref={instructionRef}
             aria-label={`Reihe ${number} Anweisung`}
             aria-invalid={instructionError ? true : undefined}
-            value={row.instruction}
+            value={text(row.instruction)}
             onChange={(e) => onChange({ ...row, instruction: e.target.value })}
             onKeyDown={onKeyDown}
             enterKeyHint="next"
@@ -118,7 +131,8 @@ export default function RowEditor(props: Props) {
             inputMode="numeric"
             aria-label={`Reihe ${number} Maschenzahl`}
             aria-invalid={stitchError ? true : undefined}
-            value={row.stitchCount ?? ''}
+            value={numberOrEmpty(row.stitchCount)}
+            disabled={isStep}
             onChange={(e) => onChange({ ...row, stitchCount: toInt(e.target.value) })}
             className="px-2 sm:px-3"
           />
@@ -140,6 +154,29 @@ export default function RowEditor(props: Props) {
           id={`row-details-${row.id}`}
           className={`${detailsShown ? 'flex' : 'hidden'} order-last basis-full items-end gap-1 sm:order-none sm:flex sm:basis-auto`}
         >
+          <LabeledField label="Art" className="mr-1 w-28" hideFromSm={!isFirst}>
+            <Select
+              aria-label={`Reihe ${number} Art`}
+              value={typeOf(row)}
+              onChange={(e) => {
+                const type = e.target.value as RowType
+                // Schritte haben keine Maschenzahl und keine Wiederholung.
+                const next: Row = { ...row, type: type === 'row' ? undefined : type }
+                if (type === 'step') {
+                  delete next.stitchCount
+                  delete next.repeat
+                }
+                onChange(next)
+              }}
+              className="px-2 sm:px-3"
+            >
+              {Object.entries(TYPE_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </LabeledField>
           <LabeledField label="Wdh." className="mr-1 w-20" hideFromSm={!isFirst}>
             <Input
               type="number"
@@ -148,7 +185,8 @@ export default function RowEditor(props: Props) {
               aria-label={`Reihe ${number} Wiederholungen`}
               aria-invalid={repeatError ? true : undefined}
               title="Wiederholungen"
-              value={row.repeat ?? ''}
+              value={numberOrEmpty(row.repeat)}
+              disabled={isStep}
               onChange={(e) => onChange({ ...row, repeat: toInt(e.target.value) })}
               className="px-2 sm:px-3"
             />

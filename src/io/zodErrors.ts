@@ -30,14 +30,21 @@ function translate(issue: z.core.$ZodIssue): string {
       return `Muss mindestens ${String(issue.minimum)} sein.`
     case 'invalid_value':
       return `Ungültiger Wert (erlaubt: ${issue.values.map((v) => JSON.stringify(v)).join(', ')}).`
+    case 'invalid_union':
+      return 'Ungültiger Wert.'
     default:
       return issue.message
   }
 }
 
 export function zodIssuesToImportErrors(error: z.ZodError): ImportError[] {
-  return error.issues.map((issue) => ({
-    path: formatPath(issue.path),
-    message: translate(issue),
-  }))
+  return error.issues.flatMap((issue) =>
+    // Unbekannte Felder einzeln mit vollem Pfad melden (`sections[0].rows[1].foo: Unbekanntes Feld.`).
+    issue.code === 'unrecognized_keys'
+      ? issue.keys.map((key) => ({
+          path: formatPath([...issue.path, key]),
+          message: 'Unbekanntes Feld.',
+        }))
+      : [{ path: formatPath(issue.path), message: translate(issue) }],
+  )
 }

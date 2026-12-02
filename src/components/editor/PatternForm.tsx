@@ -21,6 +21,7 @@ import Card from '@/components/ui/Card'
 import { Input, Select, Textarea } from '@/components/ui/Input'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ErrorNotice from '@/components/ui/ErrorNotice'
+import { gaugeText } from '@/domain/format'
 
 const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   anfaenger: 'Anfänger',
@@ -156,13 +157,24 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel,
             />
           </Field>
         </div>
-        <Field label="Maschenprobe">
-          <Input
-            value={draft.gauge ?? ''}
-            onChange={(e) => patch({ gauge: orUndefined(e.target.value) })}
-            className="mt-1"
-          />
-        </Field>
+        {typeof draft.gauge === 'object' ? (
+          <div className="text-sm">
+            <p className="font-medium text-stone-700 dark:text-stone-300">Maschenprobe</p>
+            <p className="mt-1 break-words">{gaugeText(draft.gauge)}</p>
+            <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
+              Aus dem Import; Maschenprobe, Maße, Garnmenge und Links sind nur per JSON-Import
+              änderbar und bleiben beim Speichern erhalten.
+            </p>
+          </div>
+        ) : (
+          <Field label="Maschenprobe">
+            <Input
+              value={draft.gauge ?? ''}
+              onChange={(e) => patch({ gauge: orUndefined(e.target.value) })}
+              className="mt-1"
+            />
+          </Field>
+        )}
         <TagInput
           tags={draft.tags}
           suggestions={existingTags}
@@ -190,6 +202,7 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel,
         <SectionEditor
           key={s.id}
           section={s}
+          sizes={draft.sizes}
           index={i}
           count={draft.sections.length}
           errors={errors}

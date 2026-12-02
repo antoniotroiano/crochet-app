@@ -162,7 +162,7 @@ describe('Detailansicht: Aktuelle Reihe und Angaben', () => {
     const box = screen.getByLabelText('Aktuelle Reihe')
     expect(box).toHaveTextContent('R2')
     expect(box).toHaveTextContent('12 fM')
-    expect(box).toHaveTextContent('Körper · Schritt 2 von 3')
+    expect(box).toHaveTextContent('Körper · Reihe 2 von 3')
     cleanup()
     pattern = { ...pattern, progress: emptyProgress() }
     renderPage()

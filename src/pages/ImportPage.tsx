@@ -8,7 +8,7 @@ import Card from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
 import { Textarea } from '@/components/ui/Input'
 import PatternPreview from '@/components/PatternPreview'
-import { countRows, type PatternDraft } from '@/domain/pattern'
+import { rowSummary, type PatternDraft } from '@/domain/pattern'
 import { createPattern } from '@/firebase/patternsRepo'
 import { useAuth } from '@/hooks/useAuth'
 import { usePatterns } from '@/hooks/usePatterns'
@@ -278,8 +278,7 @@ function EntryCard({ entry, open, onSave, onEdit, onRemove }: CardProps) {
           <p className="text-xs text-stone-600 dark:text-stone-400">{where}</p>
           {result.ok && (
             <p className="mt-1 text-sm text-stone-700 dark:text-stone-300">
-              Erkannt: {result.value.sections.length} Abschnitt(e), {countRows(result.value)}{' '}
-              Reihe(n)
+              Erkannt: {result.value.sections.length} Abschnitt(e), {rowSummary(result.value)}
               {result.value.hookSize && ` · Nadel ${result.value.hookSize}`}
             </p>
           )}
@@ -301,6 +300,16 @@ function EntryCard({ entry, open, onSave, onEdit, onRemove }: CardProps) {
             <li key={i}>{formatImportError(e)}</li>
           ))}
         </ul>
+      )}
+      {result.ok && result.warnings && result.warnings.length > 0 && (
+        <div className="mt-2 rounded-2xl bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+          <p className="font-semibold">Hinweise (speichern geht trotzdem):</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {result.warnings.map((w, i) => (
+              <li key={i}>{formatImportError(w)}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {entry.error && (
         <p

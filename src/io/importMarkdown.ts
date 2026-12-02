@@ -1,7 +1,7 @@
 import fm from 'front-matter'
 import { z } from 'zod'
 import type { PatternDraft } from '@/domain/pattern'
-import { buildDraft, limitErrors, type RowInput, type SectionInput } from './build'
+import { buildDraft, limitErrors, type SectionInput } from './build'
 import { fail, ok, type ImportError, type Result } from './result'
 import { difficultyIn, nn } from './shared'
 import { prepareText } from './text'
@@ -30,8 +30,16 @@ const H1 = /^#\s+(.+?)\s*$/
 const LIST_ITEM = /^ {0,3}(?:[-*+]|\d+[.)])\s+(.*)$/
 const LABEL = /^([^:()]{1,24}?)\s*:\s*(.*)$/
 
+/** Eine Reihe aus einer Textzeile (ohne Größen und Gruppen). */
+export interface ParsedRowLine {
+  label?: string
+  instruction: string
+  stitchCount?: number
+  repeat?: number
+}
+
 /** „R3–5: 12 fM (12) x3“ → Reihe. Label nur, wenn es wie ein Label aussieht. */
-export function parseRowLine(raw: string): RowInput {
+export function parseRowLine(raw: string): ParsedRowLine {
   let rest = raw.trim().replace(/^(\*\*|__)(.+?)\1/, '$2')
   let label: string | undefined
   const m = LABEL.exec(rest)
@@ -74,7 +82,7 @@ interface MutableSection {
   title: string
   repeat?: number
   noteLines: string[]
-  rows: RowInput[]
+  rows: ParsedRowLine[]
 }
 
 const tidy = (lines: string[]) =>

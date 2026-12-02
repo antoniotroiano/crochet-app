@@ -27,9 +27,10 @@ service cloud.firestore {
     match /users/{uid}/patterns/{patternId} {
       function validPattern() {
         let d = request.resource.data;
-        // Grenzen müssen zu src/domain/pattern.ts passen (MAX_TAGS usw.).
+        // Grenzen müssen zu src/domain/pattern.ts passen (MAX_TAGS, MAX_MEASUREMENTS usw.).
         return d.keys().hasOnly(['title', 'description', 'category', 'tags', 'difficulty', 'hookSize',
-            'yarn', 'materials', 'gauge', 'abbreviations', 'sections', 'notes', 'coverImageId',
+            'yarn', 'yarnAmount', 'materials', 'gauge', 'measurements', 'links', 'sizes',
+            'abbreviations', 'sections', 'notes', 'coverImageId',
             'coverThumb', 'source', 'progress', 'ownerId', 'createdAt', 'updatedAt', 'deletedAt'])
           && d.ownerId == uid
           && d.source in ['manual', 'import']
@@ -40,6 +41,11 @@ service cloud.firestore {
           && d.materials is list && d.materials.size() <= 100
           && d.sections is list && d.sections.size() <= 200
           && d.progress is map
+          && (!('gauge' in d) || d.gauge is string || d.gauge is map)
+          && (!('yarnAmount' in d) || d.yarnAmount is map)
+          && (!('measurements' in d) || (d.measurements is list && d.measurements.size() <= 100))
+          && (!('links' in d) || (d.links is list && d.links.size() <= 50))
+          && (!('sizes' in d) || (d.sizes is list && d.sizes.size() <= 20))
           && (!('coverThumb' in d) || (d.coverThumb is string && d.coverThumb.size() < 30000))
           && (!('deletedAt' in d) || d.deletedAt is timestamp);
       }

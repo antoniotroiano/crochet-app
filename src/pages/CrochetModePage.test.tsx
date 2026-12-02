@@ -63,6 +63,7 @@ describe('Häkelmodus', () => {
     click('Fertig / Weiter')
     const chips = row().querySelectorAll('div.flex-wrap > p')
     expect(Array.from(chips).map((c) => c.textContent)).toEqual([
+      'Reihe 2 von 4',
       'Wiederholung 1 von 3',
       '= 12 Maschen',
     ])

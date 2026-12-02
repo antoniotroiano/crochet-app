@@ -82,14 +82,22 @@ export function overriddenAbbreviationRows(rows: readonly { key: string }[]): Se
 }
 
 const orUndefined = (s: string | undefined): string | undefined => s?.trim() || undefined
+/** Text trimmen; Text pro Größe (nur per Import) bleibt unverändert. */
+const trimText = <T extends string | Record<string, string>>(v: T): T =>
+  (typeof v === 'string' ? v.trim() : v) as T
 
 /** Bringt den Entwurf in Speicherform: getrimmt, leere Felder → undefined, Tags normalisiert, Fortschritt bereinigt. */
 export function prepareForSave(draft: PatternDraft): PatternDraft {
   const sections = draft.sections.map((s) => ({
     ...s,
     title: s.title.trim(),
+    description: orUndefined(s.description),
     notes: orUndefined(s.notes),
-    rows: s.rows.map((r) => ({ ...r, label: r.label.trim(), instruction: r.instruction.trim() })),
+    rows: s.rows.map((r) => ({
+      ...r,
+      label: trimText(r.label),
+      instruction: trimText(r.instruction),
+    })),
   }))
   const base: PatternDraft = {
     ...draft,
@@ -98,7 +106,7 @@ export function prepareForSave(draft: PatternDraft): PatternDraft {
     category: orUndefined(draft.category),
     hookSize: orUndefined(draft.hookSize),
     yarn: orUndefined(draft.yarn),
-    gauge: orUndefined(draft.gauge),
+    gauge: typeof draft.gauge === 'string' ? orUndefined(draft.gauge) : draft.gauge,
     notes: orUndefined(draft.notes),
     tags: normalizeTags(draft.tags),
     materials: draft.materials.map((m) => m.trim()).filter(Boolean),
@@ -119,7 +127,7 @@ export function validateDraft(draft: PatternDraft): DraftErrors {
   for (const problem of limitProblems(prepared)) errors[problem.path] ??= problem.message
   draft.sections.forEach((s, si) =>
     s.rows.forEach((r, ri) => {
-      if (!r.instruction.trim()) {
+      if (r.type !== 'group' && typeof r.instruction === 'string' && !r.instruction.trim()) {
         errors[`sections.${si}.rows.${ri}.instruction`] = 'Bitte gib eine Anweisung ein.'
       }
     }),

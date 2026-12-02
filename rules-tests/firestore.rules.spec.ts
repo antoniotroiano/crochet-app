@@ -104,6 +104,25 @@ describe('Anleitungen: Felder und Grenzen', () => {
       updateDoc(ref(), { deletedAt: serverTimestamp(), updatedAt: serverTimestamp() }),
     )
   })
+  it('akzeptiert die Felder von Importformat Version 2 und begrenzt Listen', async () => {
+    await assertSucceeds(
+      setDoc(
+        ref(),
+        pattern('alice', {
+          gauge: { stitches: 10, rows: 9, unit: 'cm' },
+          yarnAmount: { weight: 1100, unit: 'g' },
+          measurements: [{ name: 'Brust', body: 100 }],
+          links: [{ url: 'https://example.com' }],
+          sizes: ['S', 'M'],
+        }),
+      ),
+    )
+    const p2 = doc(alice(), 'users/alice/patterns/p2')
+    await assertFails(setDoc(p2, pattern('alice', { gauge: 5 })))
+    await assertFails(setDoc(p2, pattern('alice', { sizes: list(21) })))
+    await assertFails(setDoc(p2, pattern('alice', { links: list(51) })))
+    await assertFails(setDoc(p2, pattern('alice', { measurements: list(101) })))
+  })
   it('begrenzt tags, materials und sections', async () => {
     await assertSucceeds(setDoc(ref(), pattern('alice', { tags: list(50), materials: list(100) })))
     await assertFails(

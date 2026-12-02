@@ -8,29 +8,113 @@ export const MAX_TITLE_LENGTH = 199
 export const MAX_TAGS = 50
 export const MAX_MATERIALS = 100
 export const MAX_SECTIONS = 200
+export const MAX_MEASUREMENTS = 100
+export const MAX_LINKS = 50
+export const MAX_SIZES = 20
 /** Längster erlaubter Text für `description` und `notes` (Zeichen). */
 export const MAX_TEXT_LENGTH = 99_999
 
 export const difficultySchema = z.enum(['anfaenger', 'mittel', 'fortgeschritten'])
 export type Difficulty = z.infer<typeof difficultySchema>
 
-export const rowSchema = z.object({
+/** Wert, der bei mehreren Größen (`sizes`) auch ein Objekt pro Größe sein darf, z. B. `{ "S": 54, "M": 60 }`. */
+export const sizedSchema = <T extends z.ZodType>(value: T) =>
+  z.union([value, z.record(z.string(), value)])
+export type Sized<T> = T | Record<string, T>
+
+export const unitSchema = z.enum(['cm', 'in'])
+export type Unit = z.infer<typeof unitSchema>
+
+/** Art eines Eintrags in `rows`; fehlt = `row`. */
+export const rowTypeSchema = z.enum(['row', 'round', 'step', 'group'])
+export type RowType = z.infer<typeof rowTypeSchema>
+
+const rowFields = {
   id: z.string().min(1),
-  label: z.string(), // z. B. "R1", "Runde 3–5"
-  instruction: z.string(),
-  stitchCount: z.number().int().nonnegative().optional(),
-  repeat: z.number().int().min(1).optional(), // Standard 1
+  label: sizedSchema(z.string()), // z. B. "R1", "Runde 3–5"
+  instruction: sizedSchema(z.string()),
+  type: rowTypeSchema.optional(),
+  stitchCount: sizedSchema(z.number().int().nonnegative()).optional(),
+  repeat: sizedSchema(z.number().int().min(1)).optional(), // Standard 1
+  /** Änderung der Maschenzahl gegenüber der vorigen Reihe (nur in Gruppen). */
+  stitchChange: sizedSchema(z.number().int()).optional(),
+}
+
+/** Reihe innerhalb einer Wiederholungsgruppe (keine verschachtelten Gruppen). */
+export const groupRowSchema = z.object(rowFields)
+export type GroupRow = z.infer<typeof groupRowSchema>
+
+export const rowSchema = z.object({
+  ...rowFields,
+  /** Nur bei `type: "group"`: die Reihen eines Durchgangs. */
+  rows: z.array(groupRowSchema).optional(),
 })
 export type Row = z.infer<typeof rowSchema>
+
+export const dimensionsSchema = z.object({
+  length: sizedSchema(z.number().nonnegative()).optional(),
+  width: sizedSchema(z.number().nonnegative()).optional(),
+  unit: unitSchema.optional(),
+})
+export type Dimensions = z.infer<typeof dimensionsSchema>
 
 export const sectionSchema = z.object({
   id: z.string().min(1),
   title: z.string(),
+  /** Markdown, steht über den Reihen. */
+  description: z.string().optional(),
   notes: z.string().optional(), // Markdown
+  dimensions: dimensionsSchema.optional(),
   rows: z.array(rowSchema),
-  repeat: z.number().int().min(1).optional(), // Durchgänge des ganzen Abschnitts, Standard 1 („Arme 2×“)
+  repeat: sizedSchema(z.number().int().min(1)).optional(), // Durchgänge des ganzen Abschnitts, Standard 1 („Arme 2×“)
 })
 export type Section = z.infer<typeof sectionSchema>
+
+export const gaugeDetailsSchema = z.object({
+  stitches: z.number().nonnegative().optional(),
+  rows: z.number().nonnegative().optional(),
+  width: z.number().nonnegative().optional(),
+  height: z.number().nonnegative().optional(),
+  unit: unitSchema.optional(),
+  stitch: z.string().optional(),
+  hookSize: z.string().optional(),
+  note: z.string().optional(),
+})
+export type GaugeDetails = z.infer<typeof gaugeDetailsSchema>
+
+export const measurementSchema = z.object({
+  name: z.string(),
+  /** Körpermaß */
+  body: sizedSchema(z.number().nonnegative()).optional(),
+  /** Fertigmaß */
+  finished: sizedSchema(z.number().nonnegative()).optional(),
+  unit: unitSchema.optional(),
+})
+export type Measurement = z.infer<typeof measurementSchema>
+
+export const yarnAmountSchema = z.object({
+  weight: sizedSchema(z.number().nonnegative()).optional(),
+  unit: z.enum(['g', 'oz']).optional(),
+  skeins: sizedSchema(z.number().nonnegative()).optional(),
+  skeinWeight: z.number().nonnegative().optional(),
+  skeinLength: z.number().nonnegative().optional(),
+  color: z.string().optional(),
+  dyeLot: z.string().optional(),
+  note: z.string().optional(),
+})
+export type YarnAmount = z.infer<typeof yarnAmountSchema>
+
+/** Nur http(s)-Adressen (andere Schemata wie `javascript:` werden nie als Link angezeigt). */
+export const linkUrlSchema = z
+  .string()
+  .trim()
+  .regex(/^https?:\/\/\S+$/i, 'Muss mit http:// oder https:// beginnen.')
+
+export const linkSchema = z.object({
+  title: z.string().optional(),
+  url: linkUrlSchema,
+})
+export type Link = z.infer<typeof linkSchema>
 
 export const progressStatusSchema = z.enum(['offen', 'in_arbeit', 'fertig'])
 export type ProgressStatus = z.infer<typeof progressStatusSchema>
@@ -50,6 +134,8 @@ export const progressSchema = z.object({
   completedRuns: z.number().int().nonnegative().optional(),
   /** Wann der letzte Durchgang fertig wurde (ms seit 1970). */
   lastCompletedAt: z.number().optional(),
+  /** Gewählte Größe (nur bei Anleitungen mit `sizes`). */
+  size: z.string().optional(),
 })
 export type Progress = z.infer<typeof progressSchema>
 
@@ -65,7 +151,13 @@ export const patternSchema = z.object({
   hookSize: z.string().optional(),
   yarn: z.string().optional(),
   materials: z.array(z.string()),
-  gauge: z.string().optional(),
+  /** Text (Version 1, Editor) oder strukturierte Maschenprobe (Version 2). */
+  gauge: z.union([z.string(), gaugeDetailsSchema]).optional(),
+  yarnAmount: yarnAmountSchema.optional(),
+  measurements: z.array(measurementSchema).optional(),
+  links: z.array(linkSchema).optional(),
+  /** Größen, z. B. `["S", "M", "L"]`; dann dürfen viele Zahlen ein Objekt pro Größe sein. */
+  sizes: z.array(z.string()).optional(),
   abbreviations: z.record(z.string(), z.string()).optional(),
   sections: z.array(sectionSchema),
   notes: z.string().optional(), // Markdown
@@ -125,14 +217,38 @@ export function normalizeTags(tags: readonly string[]): string[] {
   return result
 }
 
-/** Anzahl der Reihen über alle Abschnitte (Wiederholungen zählen nicht mehrfach). */
+/** Anzahl der Einträge über alle Abschnitte (Wiederholungen zählen nicht mehrfach, Gruppen als einer). */
 export function countRows(pattern: Pick<PatternDraft, 'sections'>): number {
   return pattern.sections.reduce((sum, s) => sum + s.rows.length, 0)
 }
 
+/** Anzahl der Arbeitsschritte (`type: "step"`) über alle Abschnitte. */
+export function countSteps(pattern: Pick<PatternDraft, 'sections'>): number {
+  return pattern.sections.reduce(
+    (sum, s) => sum + s.rows.filter((r) => r.type === 'step').length,
+    0,
+  )
+}
+
+/** „16 Reihe(n), 14 Arbeitsschritt(e)“ – Schritte nur, wenn es welche gibt. */
+export function rowSummary(pattern: Pick<PatternDraft, 'sections'>): string {
+  const steps = countSteps(pattern)
+  const rows = `${countRows(pattern) - steps} Reihe(n)`
+  return steps > 0 ? `${rows}, ${steps} Arbeitsschritt(e)` : rows
+}
+
 /** Eine verletzte Grenze: `path` ist das Feld (`title`, `tags`, …), `message` der deutsche Text. */
 export interface LimitProblem {
-  path: 'title' | 'description' | 'notes' | 'tags' | 'materials' | 'sections'
+  path:
+    | 'title'
+    | 'description'
+    | 'notes'
+    | 'tags'
+    | 'materials'
+    | 'sections'
+    | 'measurements'
+    | 'links'
+    | 'sizes'
   message: string
 }
 
@@ -141,7 +257,8 @@ export interface LimitProblem {
  * eine verständliche Meldung geben statt „Keine Berechtigung“. Der Titel zählt getrimmt.
  */
 export function limitProblems(
-  draft: Pick<PatternDraft, 'title' | 'description' | 'notes' | 'tags' | 'materials' | 'sections'>,
+  draft: Pick<PatternDraft, 'title' | 'description' | 'notes' | 'tags' | 'materials' | 'sections'> &
+    Partial<Pick<PatternDraft, 'measurements' | 'links' | 'sizes'>>,
 ): LimitProblem[] {
   const problems: LimitProblem[] = []
   if (draft.title.trim().length > MAX_TITLE_LENGTH) {
@@ -160,11 +277,14 @@ export function limitProblems(
   }
   text('description', 'Die Beschreibung')
   text('notes', 'Die Notiz')
-  const count = (path: 'tags' | 'materials' | 'sections', n: number, max: number, what: string) => {
+  const count = (path: LimitProblem['path'], n: number, max: number, what: string) => {
     if (n > max) problems.push({ path, message: `Zu viele ${what} (höchstens ${max}).` })
   }
   count('tags', draft.tags.length, MAX_TAGS, 'Tags')
   count('materials', draft.materials.length, MAX_MATERIALS, 'Materialien')
   count('sections', draft.sections.length, MAX_SECTIONS, 'Abschnitte')
+  count('measurements', draft.measurements?.length ?? 0, MAX_MEASUREMENTS, 'Maße')
+  count('links', draft.links?.length ?? 0, MAX_LINKS, 'Links')
+  count('sizes', draft.sizes?.length ?? 0, MAX_SIZES, 'Größen')
   return problems
 }

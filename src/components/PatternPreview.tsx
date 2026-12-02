@@ -1,7 +1,9 @@
 import type { PatternDraft } from '@/domain/pattern'
-import { countRows } from '@/domain/pattern'
+import { rowSummary } from '@/domain/pattern'
 import Markdown from './Markdown'
 import SectionView from './SectionView'
+import { PatternFacts, PatternLinks } from './PatternFacts'
+import { activeSize } from '@/domain/structure'
 
 /** Schreibgeschützte Vorschau eines Entwurfs (Import), baut auf den Bausteinen der Detailansicht auf. */
 export default function PatternPreview({ draft }: { draft: PatternDraft }) {
@@ -13,7 +15,7 @@ export default function PatternPreview({ draft }: { draft: PatternDraft }) {
       <div>
         <h3 className="break-words text-xl">{draft.title}</h3>
         <p className="text-sm text-stone-600 dark:text-stone-400">
-          {draft.sections.length} Abschnitt(e), {countRows(draft)} Reihe(n)
+          {draft.sections.length} Abschnitt(e), {rowSummary(draft)}
           {facts.length > 0 && ` · ${facts.join(' · ')}`}
         </p>
         {draft.tags.length > 0 && (
@@ -30,9 +32,16 @@ export default function PatternPreview({ draft }: { draft: PatternDraft }) {
         )}
       </div>
       {draft.description && <Markdown source={draft.description} />}
+      {draft.sizes && draft.sizes.length > 0 && (
+        <p className="text-sm text-stone-700 dark:text-stone-300">
+          Größen: {draft.sizes.join(', ')} (Vorschau zeigt {activeSize(draft)})
+        </p>
+      )}
+      <PatternFacts pattern={draft} size={activeSize(draft)} />
       {draft.sections.map((s) => (
-        <SectionView key={s.id} section={s} progress={draft.progress} />
+        <SectionView key={s.id} section={s} sizes={draft.sizes} progress={draft.progress} />
       ))}
+      {draft.links && draft.links.length > 0 && <PatternLinks links={draft.links} />}
       {draft.notes && (
         <div className="text-sm">
           <h4 className="font-semibold">Notizen</h4>

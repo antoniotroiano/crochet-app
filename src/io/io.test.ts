@@ -312,7 +312,7 @@ describe('Rundreise Export → Import', () => {
     expect(json).not.toMatch(/ownerId|progress|coverImageId|"id"|source/)
     const md = exportMarkdown(withExtras)
     expect(md).not.toMatch(/ownerId|progress|coverImage/)
-    expect(JSON.parse(json)).toMatchObject({ format: 'crochet-pattern', version: 1 })
+    expect(JSON.parse(json)).toMatchObject({ format: 'crochet-pattern', version: 2 })
   })
   it('Markdown-Export hat die erwartete Gestalt', () => {
     expect(exportMarkdown(full)).toBe(
@@ -336,7 +336,9 @@ describe('Doku und KI-Prompt', () => {
       AI_PROMPT_TEMPLATE.indexOf('{\n  "format"'),
       AI_PROMPT_TEMPLATE.indexOf('\n\nRegeln:'),
     )
-    expect(value(importJson(json)).title).toBe('Kleiner Wal')
+    const r = importJson(json)
+    expect(value(r).title).toBe('Einfacher Pullunder')
+    expect(r.ok && r.warnings).toBeFalsy()
   })
   it('setzt den Wunsch ein', () => {
     const p = buildAiPrompt('Amigurumi-Fuchs, 15 cm')
