@@ -92,6 +92,14 @@
   dialog[open]::backdrop {
     animation: fade-in 150ms ease-out;
   }
+  /* Platzhalter: Standard (50 % Textfarbe) liegt unter 4,5:1 */
+  ::placeholder {
+    color: var(--color-stone-500);
+    opacity: 1;
+  }
+  .dark ::placeholder {
+    color: var(--color-stone-400);
+  }
   /* Sichtbarer Fokus für Tastatur und Screenreader-Nutzung */
   :focus-visible {
     outline: 3px solid var(--color-rose-600);

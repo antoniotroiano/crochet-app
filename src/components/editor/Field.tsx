@@ -14,7 +14,7 @@ export default function Field({ label, error, hint, children }: Props) {
       {label}
       {children}
       {hint && !error && (
-        <span className="mt-1 block text-xs font-normal text-stone-500 dark:text-stone-400">
+        <span className="mt-1 block text-xs font-normal text-stone-600 dark:text-stone-400">
           {hint}
         </span>
       )}

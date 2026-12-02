@@ -55,7 +55,7 @@ function NewPattern() {
   return (
     <section>
       <h1 className="text-2xl font-bold">Neue Anleitung</h1>
-      <p className="mb-4 mt-1 text-sm text-stone-500 dark:text-stone-400">
+      <p className="mb-4 mt-1 text-sm text-stone-600 dark:text-stone-400">
         Fotos kannst du nach dem ersten Speichern hinzufügen.
       </p>
       <PatternForm
@@ -113,7 +113,7 @@ function EditForm({ pattern }: { pattern: Pattern }) {
       <h1 className="mb-4 text-2xl font-bold">Anleitung bearbeiten</h1>
       <div className="mb-4">
         <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} editable />
-        <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+        <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">
           Änderungen an Fotos werden sofort gespeichert, nicht erst mit „Speichern“.
         </p>
       </div>

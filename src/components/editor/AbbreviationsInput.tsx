@@ -31,7 +31,7 @@ export default function AbbreviationsInput({ initial, onChange }: Props) {
       <legend className="text-sm font-medium text-stone-700 dark:text-stone-300">
         Abkürzungen
       </legend>
-      <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+      <p className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
         Erklärungen erscheinen in der Detailansicht, z. B. fM = feste Masche.
       </p>
       <ul className="mt-1 space-y-2">

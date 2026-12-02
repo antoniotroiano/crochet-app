@@ -83,7 +83,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
     <Card as="section" aria-label="Fotos" className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Fotos</h2>
-        <span className="text-sm text-stone-500 dark:text-stone-400">
+        <span className="text-sm text-stone-600 dark:text-stone-400">
           {images.length} von {MAX_IMAGES_PER_PATTERN}
         </span>
       </div>
@@ -163,7 +163,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
             />
           </label>
           {full && (
-            <p className="text-sm text-stone-500 dark:text-stone-400">
+            <p className="text-sm text-stone-600 dark:text-stone-400">
               Mehr als {MAX_IMAGES_PER_PATTERN} Fotos sind nicht möglich. Lösche erst eins.
             </p>
           )}

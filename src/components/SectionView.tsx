@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import type { Progress, Section } from '@/domain/pattern'
 import Card from '@/components/ui/Card'
 import Markdown from './Markdown'
@@ -15,7 +16,7 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
       <h2 className="text-lg font-semibold">
         {section.title || 'Ohne Titel'}
         {section.repeat && section.repeat > 1 && (
-          <span className="ml-2 text-sm font-normal text-stone-500 dark:text-stone-400">
+          <span className="ml-2 text-sm font-normal text-stone-600 dark:text-stone-400">
             {section.repeat}× häkeln
           </span>
         )}
@@ -26,7 +27,7 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
         </div>
       )}
       {section.rows.length === 0 ? (
-        <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Keine Reihen.</p>
+        <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">Keine Reihen.</p>
       ) : (
         <ol className="mt-3 divide-y divide-stone-100 dark:divide-stone-800">
           {section.rows.map((row) => {
@@ -41,7 +42,7 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
                   <span className={`break-words ${done ? 'line-through' : ''}`}>
                     {row.instruction}
                   </span>
-                  <span className="mt-0.5 block text-xs text-stone-500 dark:text-stone-400">
+                  <span className="mt-0.5 block text-xs text-stone-600 dark:text-stone-400">
                     {row.repeat && row.repeat > 1 && <span>{row.repeat}× wiederholen</span>}
                     {row.repeat && row.repeat > 1 && row.stitchCount !== undefined && ' · '}
                     {row.stitchCount !== undefined && <span>{row.stitchCount} Maschen</span>}
@@ -52,14 +53,23 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
                     </span>
                   )}
                 </span>
-                {done && <span className="sr-only">erledigt</span>}
+                {done && (
+                  <>
+                    <Check
+                      size={18}
+                      aria-hidden="true"
+                      className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-400"
+                    />
+                    <span className="sr-only">erledigt</span>
+                  </>
+                )}
               </>
             )
             return (
               <li
                 key={row.id}
                 aria-current={current ? 'step' : undefined}
-                className={`rounded-lg px-2 py-1 ${done ? 'text-stone-400 dark:text-stone-500' : ''} ${
+                className={`rounded-lg px-2 py-1 ${done ? 'text-stone-600 dark:text-stone-400' : ''} ${
                   current ? 'bg-rose-50 dark:bg-rose-950' : ''
                 }`}
               >

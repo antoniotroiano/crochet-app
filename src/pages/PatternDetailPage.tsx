@@ -246,14 +246,14 @@ export default function PatternDetailPage() {
             ([label, value]) =>
               value && (
                 <div key={label} className="contents">
-                  <dt className="text-stone-500 dark:text-stone-400">{label}</dt>
+                  <dt className="text-stone-600 dark:text-stone-400">{label}</dt>
                   <dd className="break-words">{value}</dd>
                 </div>
               ),
           )}
           {pattern.materials.length > 0 && (
             <div className="contents">
-              <dt className="text-stone-500 dark:text-stone-400">Material</dt>
+              <dt className="text-stone-600 dark:text-stone-400">Material</dt>
               <dd>
                 <ul className="list-disc pl-4">
                   {pattern.materials.map((m, i) => (

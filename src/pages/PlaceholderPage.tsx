@@ -11,7 +11,7 @@ export default function PlaceholderPage({ title, note }: Props) {
   return (
     <section>
       <h1 className="text-2xl font-bold">{title}</h1>
-      {id && <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">ID: {id}</p>}
+      {id && <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">ID: {id}</p>}
       <p className="mt-3 text-stone-600 dark:text-stone-400">
         {note ?? 'Platzhalter – folgt in einem späteren Paket.'}
       </p>

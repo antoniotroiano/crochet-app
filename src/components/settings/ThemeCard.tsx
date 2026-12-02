@@ -19,7 +19,7 @@ export default function ThemeCard() {
           </ToggleChip>
         ))}
       </div>
-      <p className="text-sm text-stone-500 dark:text-stone-400">
+      <p className="text-sm text-stone-600 dark:text-stone-400">
         „System“ folgt der Einstellung deines Geräts.
       </p>
     </Card>

@@ -91,7 +91,7 @@ export default function BackupCard() {
       </div>
       {error && <ErrorNotice>{error}</ErrorNotice>}
       {!loading && patterns.length === 0 && !error && (
-        <p className="text-sm text-stone-500 dark:text-stone-400">
+        <p className="text-sm text-stone-600 dark:text-stone-400">
           Noch keine Anleitungen zum Exportieren.
         </p>
       )}

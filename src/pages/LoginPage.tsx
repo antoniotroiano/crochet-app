@@ -110,7 +110,7 @@ export default function LoginPage() {
         Mit Google anmelden
       </Button>
 
-      <p className="my-4 text-center text-sm text-stone-500 dark:text-stone-400">oder mit E-Mail</p>
+      <p className="my-4 text-center text-sm text-stone-600 dark:text-stone-400">oder mit E-Mail</p>
 
       <form onSubmit={onSubmit} className="space-y-3">
         {mode === 'signup' && (

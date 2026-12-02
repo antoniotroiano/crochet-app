@@ -62,7 +62,7 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
               ))}
             </ul>
           )}
-          <div className="mt-3 flex items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
+          <div className="mt-3 flex items-center gap-3 text-xs text-stone-600 dark:text-stone-400">
             <div
               role="progressbar"
               aria-label="Fortschritt"

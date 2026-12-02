@@ -175,7 +175,7 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
 
       <h2 className="text-lg font-semibold">Abschnitte</h2>
       {draft.sections.length === 0 && (
-        <p className="text-sm text-stone-500 dark:text-stone-400">Noch keine Abschnitte.</p>
+        <p className="text-sm text-stone-600 dark:text-stone-400">Noch keine Abschnitte.</p>
       )}
       {draft.sections.map((s, i) => (
         <SectionEditor

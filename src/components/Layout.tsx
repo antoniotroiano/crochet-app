@@ -12,7 +12,7 @@ const topNavClass = ({ isActive }: { isActive: boolean }) =>
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium ${
-    isActive ? 'text-rose-700 dark:text-rose-300' : 'text-stone-500 dark:text-stone-400'
+    isActive ? 'text-rose-700 dark:text-rose-300' : 'text-stone-600 dark:text-stone-400'
   }`
 
 const ITEMS: {

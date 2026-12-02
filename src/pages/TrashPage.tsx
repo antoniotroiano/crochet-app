@@ -103,7 +103,7 @@ export default function TrashPage() {
             <Card as="li" key={p.id} className="space-y-2">
               <div>
                 <h2 className="break-words text-lg font-semibold">{p.title}</h2>
-                <p className="text-sm text-stone-500 dark:text-stone-400">
+                <p className="text-sm text-stone-600 dark:text-stone-400">
                   Noch {days} {days === 1 ? 'Tag' : 'Tage'} bis zum endgültigen Löschen
                 </p>
               </div>

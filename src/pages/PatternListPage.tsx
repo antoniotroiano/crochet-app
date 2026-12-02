@@ -66,7 +66,7 @@ export default function PatternListPage() {
       {!loading && !error && patterns.length === 0 && (
         <Card className="mt-6 border-dashed p-6 text-center">
           <p className="text-stone-700 dark:text-stone-300">Noch keine Anleitungen.</p>
-          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
+          <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
             Schreibe eine eigene oder importiere eine Datei.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -149,7 +149,7 @@ export default function PatternListPage() {
             </div>
           </div>
 
-          <p className="mt-3 text-sm text-stone-500 dark:text-stone-400" role="status">
+          <p className="mt-3 text-sm text-stone-600 dark:text-stone-400" role="status">
             {visible.length} von {patterns.length} Anleitungen
             {hasFilter && (
               <>
@@ -183,7 +183,7 @@ export default function PatternListPage() {
         <p className="mt-6 text-center text-sm">
           <Link
             to="/trash"
-            className="inline-flex min-h-11 items-center text-stone-500 underline dark:text-stone-400"
+            className="inline-flex min-h-11 items-center text-stone-600 underline dark:text-stone-400"
           >
             Papierkorb ({trashed.length})
           </Link>

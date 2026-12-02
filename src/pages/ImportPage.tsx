@@ -241,7 +241,7 @@ function EntryCard({ entry, open, onSave, onEdit, onRemove }: CardProps) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="break-words font-medium">{name}</p>
-          <p className="text-xs text-stone-500 dark:text-stone-400">{where}</p>
+          <p className="text-xs text-stone-600 dark:text-stone-400">{where}</p>
         </div>
         <Chip className="shrink-0" tone={entry.savedId ? 'emerald' : result.ok ? 'neutral' : 'red'}>
           {entry.savedId ? 'Gespeichert' : result.ok ? 'Bereit' : 'Fehler'}
