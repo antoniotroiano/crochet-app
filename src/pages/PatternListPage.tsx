@@ -104,7 +104,7 @@ export default function PatternListPage() {
               {activeFilters > 0 && (
                 <span
                   aria-label={`${activeFilters} aktiv`}
-                  className="inline-flex size-5 items-center justify-center rounded-full bg-rose-600 text-xs text-white"
+                  className="inline-flex size-5 items-center justify-center rounded-full bg-brand-600 text-xs text-white"
                 >
                   {activeFilters}
                 </span>
@@ -156,7 +156,7 @@ export default function PatternListPage() {
                 {' · '}
                 <button
                   type="button"
-                  className="min-h-11 text-rose-700 dark:text-rose-300 underline"
+                  className="min-h-11 text-brand-700 dark:text-brand-300 underline"
                   onClick={() => setParams({}, { replace: true })}
                 >
                   Filter zurücksetzen
@@ -193,7 +193,7 @@ export default function PatternListPage() {
       <Link
         to="/new"
         aria-label="Neue Anleitung"
-        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg sm:hidden"
+        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg sm:hidden"
       >
         <Plus size={28} aria-hidden="true" />
       </Link>

@@ -19,6 +19,29 @@
 @theme static {
   /* Wärmere Flächen: leicht cremiger Grund statt kaltem Grau */
   --color-paper: #faf6ef;
+  /* Marke: Salbeigrün; Akzent: Terrakotta (Wiederholungen, Notizen) */
+  --color-brand-50: #f3f6f1;
+  --color-brand-100: #e4ebe0;
+  --color-brand-200: #c9d8c2;
+  --color-brand-300: #a6bd9c;
+  --color-brand-400: #7fa072;
+  --color-brand-500: #5f8553;
+  --color-brand-600: #4a6b41;
+  --color-brand-700: #3b5535;
+  --color-brand-800: #2f4429;
+  --color-brand-900: #243420;
+  --color-brand-950: #131d11;
+  --color-accent-50: #fbf1ec;
+  --color-accent-100: #f6ddd1;
+  --color-accent-200: #efc4b0;
+  --color-accent-300: #e3a183;
+  --color-accent-400: #d27d57;
+  --color-accent-500: #c26437;
+  --color-accent-600: #a8532a;
+  --color-accent-700: #8a4322;
+  --color-accent-800: #70371d;
+  --color-accent-900: #5a2e19;
+  --color-accent-950: #2f1609;
   --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --animate-fade-in: fade-in 180ms ease-out;
   --animate-pop: pop 150ms ease-out;
@@ -102,11 +125,11 @@
   }
   /* Sichtbarer Fokus für Tastatur und Screenreader-Nutzung */
   :focus-visible {
-    outline: 3px solid var(--color-rose-600);
+    outline: 3px solid var(--color-brand-600);
     outline-offset: 2px;
   }
   .dark :focus-visible {
-    outline-color: var(--color-rose-400);
+    outline-color: var(--color-brand-400);
   }
   /* Bewegung reduzieren, wenn das System es wünscht */
   @media (prefers-reduced-motion: reduce) {

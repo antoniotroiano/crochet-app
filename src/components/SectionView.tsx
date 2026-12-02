@@ -48,7 +48,7 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
                     {row.stitchCount !== undefined && <span>{row.stitchCount} Maschen</span>}
                   </span>
                   {progress.rowNotes?.[row.id] && (
-                    <span className="mt-1 block break-words text-xs italic text-amber-800 dark:text-amber-200">
+                    <span className="mt-1 block break-words text-xs italic text-accent-800 dark:text-accent-200">
                       Notiz: {progress.rowNotes[row.id]}
                     </span>
                   )}
@@ -70,7 +70,7 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
                 key={row.id}
                 aria-current={current ? 'step' : undefined}
                 className={`rounded-lg px-2 py-1 ${done ? 'text-stone-600 dark:text-stone-400' : ''} ${
-                  current ? 'bg-rose-50 dark:bg-rose-950' : ''
+                  current ? 'bg-brand-50 dark:bg-brand-950' : ''
                 }`}
               >
                 {onSelectRow ? (

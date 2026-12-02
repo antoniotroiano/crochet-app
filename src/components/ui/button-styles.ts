@@ -5,7 +5,7 @@ const BASE =
   'inline-flex items-center justify-center gap-2 font-medium transition-colors duration-150 disabled:opacity-50'
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-rose-600 text-white hover:bg-rose-700',
+  primary: 'bg-brand-600 text-white hover:bg-brand-700',
   secondary:
     'border border-stone-300 bg-white text-stone-700 hover:bg-stone-100 dark:border-stone-600 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800',
   ghost: 'text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800',

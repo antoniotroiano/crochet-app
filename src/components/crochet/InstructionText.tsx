@@ -39,7 +39,7 @@ export default function InstructionText({ text, abbreviations, className = 'text
               type="button"
               aria-expanded={open === part.abbreviation}
               onClick={() => setOpen((o) => (o === part.abbreviation ? null : part.abbreviation!))}
-              className="select-text rounded underline decoration-rose-400 decoration-dotted decoration-2 underline-offset-4"
+              className="select-text rounded underline decoration-brand-400 decoration-dotted decoration-2 underline-offset-4"
             >
               {part.text}
             </button>
@@ -51,7 +51,7 @@ export default function InstructionText({ text, abbreviations, className = 'text
       {open && (
         <p
           role="status"
-          className="animate-pop mt-2 inline-flex items-center gap-2 rounded-xl bg-rose-50 py-1 pl-3 pr-1 text-base text-rose-900 dark:bg-rose-950 dark:text-rose-100"
+          className="animate-pop mt-2 inline-flex items-center gap-2 rounded-xl bg-brand-50 py-1 pl-3 pr-1 text-base text-brand-900 dark:bg-brand-950 dark:text-brand-100"
         >
           <span>
             <strong>{open}</strong> = {abbreviations?.[open] || 'keine Erklärung hinterlegt'}
@@ -60,7 +60,7 @@ export default function InstructionText({ text, abbreviations, className = 'text
             type="button"
             aria-label="Erklärung schließen"
             onClick={() => setOpen(null)}
-            className="inline-flex size-11 items-center justify-center rounded-full hover:bg-rose-100 dark:hover:bg-rose-900"
+            className="inline-flex size-11 items-center justify-center rounded-full hover:bg-brand-100 dark:hover:bg-brand-900"
           >
             <X size={18} aria-hidden="true" />
           </button>

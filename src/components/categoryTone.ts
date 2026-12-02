@@ -1,5 +1,5 @@
 const TONES = [
-  'bg-rose-100 text-rose-500 dark:bg-rose-950 dark:text-rose-400',
+  'bg-accent-100 text-accent-600 dark:bg-accent-950 dark:text-accent-400',
   'bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400',
   'bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400',
   'bg-sky-100 text-sky-600 dark:bg-sky-950 dark:text-sky-400',

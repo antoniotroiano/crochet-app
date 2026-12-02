@@ -69,7 +69,7 @@ export default function TrashPage() {
     <section className="space-y-4">
       <Link
         to="/settings"
-        className="inline-flex min-h-11 items-center gap-1 text-sm text-rose-700 dark:text-rose-300"
+        className="inline-flex min-h-11 items-center gap-1 text-sm text-brand-700 dark:text-brand-300"
       >
         <ArrowLeft size={18} aria-hidden="true" />
         Einstellungen

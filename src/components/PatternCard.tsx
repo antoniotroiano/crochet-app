@@ -1,4 +1,4 @@
-import { Shirt } from 'lucide-react'
+import YarnBall from '@/components/ui/YarnBall'
 import { Link } from 'react-router-dom'
 import { Chip, type ChipTone } from '@/components/ui/Chip'
 import { categoryTone } from './categoryTone'
@@ -27,7 +27,7 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
     <li>
       <Link
         to={`/pattern/${pattern.id}`}
-        className="flex h-full gap-3 rounded-xl border border-stone-200 bg-white p-4 transition-colors duration-150 hover:border-rose-300 lg:flex-col lg:gap-0 lg:p-0 dark:border-stone-700 dark:bg-stone-900 dark:hover:border-rose-700"
+        className="flex h-full gap-3 rounded-xl border border-stone-200 bg-white p-4 transition-colors duration-150 hover:border-brand-300 lg:flex-col lg:gap-0 lg:p-0 dark:border-stone-700 dark:bg-stone-900 dark:hover:border-brand-700"
       >
         {pattern.coverThumb ? (
           <img
@@ -40,7 +40,7 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
             aria-hidden="true"
             className={`${size} flex items-center justify-center ${categoryTone(pattern.category)}`}
           >
-            <Shirt size={32} />
+            <YarnBall size={36} />
           </div>
         )}
         <div className="min-w-0 flex-1 lg:p-4">
@@ -72,7 +72,7 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
               className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700"
             >
               <div
-                className="h-full bg-rose-500 transition-[width] duration-300"
+                className="h-full bg-brand-500 transition-[width] duration-300"
                 style={{ width: `${percent}%` }}
               />
             </div>

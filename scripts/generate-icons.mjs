@@ -16,8 +16,8 @@ await writeFile(out('apple-touch-icon.png'), await png(180))
 const rounded = source
   .toString()
   .replace(
-    '<rect width="512" height="512" fill="#e11d48"/>',
-    '<rect width="512" height="512" rx="112" fill="#e11d48"/>',
+    '<rect width="512" height="512" fill="#4a6b41"/>',
+    '<rect width="512" height="512" rx="112" fill="#4a6b41"/>',
   )
 await writeFile(out('favicon.svg'), rounded)
 console.log('Icons geschrieben nach public/')

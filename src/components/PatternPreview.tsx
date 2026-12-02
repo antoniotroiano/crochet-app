@@ -21,7 +21,7 @@ export default function PatternPreview({ draft }: { draft: PatternDraft }) {
             {draft.tags.map((t) => (
               <li
                 key={t}
-                className="rounded-full bg-rose-50 dark:bg-rose-950 px-2 py-0.5 text-xs text-rose-800 dark:text-rose-200"
+                className="rounded-full bg-brand-50 dark:bg-brand-950 px-2 py-0.5 text-xs text-brand-800 dark:text-brand-200"
               >
                 {t}
               </li>

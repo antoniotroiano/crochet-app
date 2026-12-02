@@ -141,7 +141,7 @@ export default function BackupRestore({ source, parsed, existingIds, onClose }: 
                 name="duplicate-mode"
                 checked={mode === value}
                 onChange={() => setMode(value)}
-                className="size-5 accent-rose-600"
+                className="size-5 accent-brand-600"
               />
               {label}
             </label>

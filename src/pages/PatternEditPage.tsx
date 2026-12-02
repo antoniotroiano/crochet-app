@@ -83,7 +83,7 @@ function EditExisting({ id }: { id: string }) {
         </p>
         <Link
           to="/"
-          className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-rose-600 px-4 text-sm font-medium text-white"
+          className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white"
         >
           Zur Liste
         </Link>

@@ -196,7 +196,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
       <Screen>
         <Link
           to={`/pattern/${pattern.id}`}
-          className="inline-flex min-h-11 items-center gap-1 text-sm text-rose-700 dark:text-rose-300"
+          className="inline-flex min-h-11 items-center gap-1 text-sm text-brand-700 dark:text-brand-300"
         >
           <ArrowLeft size={18} aria-hidden="true" />
           Zurück zur Anleitung
@@ -224,11 +224,11 @@ function Counter({ pattern }: { pattern: Pattern }) {
           <Link
             to={`/pattern/${pattern.id}`}
             aria-label="Beenden"
-            className="inline-flex size-11 items-center justify-center rounded-lg text-rose-700 dark:text-rose-300"
+            className="inline-flex size-11 items-center justify-center rounded-lg text-brand-700 dark:text-brand-300"
           >
             <ArrowLeft size={22} aria-hidden="true" />
           </Link>
-          <p className="min-w-0 truncate text-sm font-medium">{pattern.title}</p>
+          <p className="font-display min-w-0 truncate text-base font-semibold">{pattern.title}</p>
           <IconButton
             variant="ghost"
             aria-label="Anzeige und Einstellungen"
@@ -247,7 +247,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
             className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700"
           >
             <div
-              className="h-full bg-rose-500 transition-[width] duration-300"
+              className="h-full bg-brand-500 transition-[width] duration-300"
               style={{ width: `${percent}%` }}
             />
           </div>
@@ -320,7 +320,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
               type="checkbox"
               checked={autoReset}
               onChange={(e) => setAutoReset(e.target.checked)}
-              className="size-5 accent-rose-600"
+              className="size-5 accent-brand-600"
             />
             Zähler bei „Fertig / Weiter“ auf 0 setzen
           </label>
@@ -379,7 +379,9 @@ function Counter({ pattern }: { pattern: Pattern }) {
             <p className="text-sm text-stone-600 dark:text-stone-400">
               {section.title || 'Ohne Titel'}
             </p>
-            <p className="mt-2 text-4xl font-bold text-rose-700 dark:text-rose-300">{row.label}</p>
+            <p className="font-display mt-2 text-5xl font-bold text-brand-700 dark:text-brand-300">
+              {row.label}
+            </p>
             <InstructionText
               text={row.instruction}
               abbreviations={pattern.abbreviations}
@@ -396,7 +398,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
               </p>
             )}
             {repeat > 1 && (
-              <p className="mt-3 inline-block rounded-full bg-rose-50 dark:bg-rose-950 px-4 py-1 text-lg font-medium text-rose-800 dark:text-rose-200">
+              <p className="mt-3 inline-block rounded-full bg-accent-50 dark:bg-accent-950 px-4 py-1 text-lg font-medium text-accent-800 dark:text-accent-200">
                 Wiederholung {repeatShown} von {repeat}
               </p>
             )}
@@ -451,7 +453,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
             </Button>
             <output
               aria-label="Zählerstand"
-              className={`min-w-0 flex-1 text-center text-4xl font-bold tabular-nums transition-colors duration-150 ${
+              className={`font-display min-w-0 flex-1 text-center text-4xl font-bold tabular-nums transition-colors duration-150 ${
                 counter === 'reached'
                   ? 'text-emerald-700 dark:text-emerald-400'
                   : counter === 'over'
@@ -503,7 +505,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
               <button
                 type="button"
                 onClick={restoreCounter}
-                className="inline-flex min-h-11 items-center px-2 font-medium text-rose-700 underline dark:text-rose-300"
+                className="inline-flex min-h-11 items-center px-2 font-medium text-brand-700 underline dark:text-brand-300"
               >
                 Zurückholen
               </button>

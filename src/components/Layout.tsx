@@ -6,13 +6,13 @@ import { useOnline } from '@/hooks/useOnline'
 const topNavClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
     isActive
-      ? 'bg-rose-100 dark:bg-rose-900 text-rose-800 dark:text-rose-200'
+      ? 'bg-brand-100 dark:bg-brand-900 text-brand-800 dark:text-brand-200'
       : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
   }`
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium ${
-    isActive ? 'text-rose-700 dark:text-rose-300' : 'text-stone-600 dark:text-stone-400'
+    isActive ? 'text-brand-700 dark:text-brand-300' : 'text-stone-600 dark:text-stone-400'
   }`
 
 const ITEMS: {
@@ -36,7 +36,7 @@ export default function Layout() {
         <div className="mx-auto flex max-w-3xl lg:max-w-5xl items-center justify-between gap-2 px-4 py-2">
           <Link
             to="/"
-            className="inline-flex min-h-11 items-center text-lg font-bold text-rose-700 dark:text-rose-300"
+            className="inline-flex min-h-11 items-center font-display text-xl font-bold text-brand-700 dark:text-brand-300"
           >
             Maschenwerk
           </Link>

@@ -168,7 +168,7 @@ export default function LoginPage() {
         {mode === 'signin' && (
           <button
             type="button"
-            className="min-h-11 text-rose-700 dark:text-rose-300 underline"
+            className="min-h-11 text-brand-700 dark:text-brand-300 underline"
             disabled={busy}
             onClick={onForgotPassword}
           >
@@ -177,7 +177,7 @@ export default function LoginPage() {
         )}
         <button
           type="button"
-          className="min-h-11 text-rose-700 dark:text-rose-300 underline"
+          className="min-h-11 text-brand-700 dark:text-brand-300 underline"
           onClick={() => {
             setMode(mode === 'signin' ? 'signup' : 'signin')
             setError(null)

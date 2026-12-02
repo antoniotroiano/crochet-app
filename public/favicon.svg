@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- Quelle der App-Icons (npm run icons). Motiv bleibt innerhalb der „Maskable“-Sicherheitszone. -->
-  <rect width="512" height="512" rx="112" fill="#e11d48"/>
+  <rect width="512" height="512" rx="112" fill="#4a6b41"/>
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
     <path d="M206 336 L354 152" stroke="#fde68a" stroke-width="24"/>
     <path d="M354 152 Q374 126 350 114" stroke="#fde68a" stroke-width="24"/>
-    <circle cx="236" cy="282" r="118" fill="#fff1f2"/>
-    <path d="M128 262 Q236 190 344 262" stroke="#fb7185" stroke-width="12"/>
-    <path d="M122 306 Q236 226 350 306" stroke="#fb7185" stroke-width="12"/>
-    <path d="M140 352 Q236 270 332 352" stroke="#fb7185" stroke-width="12"/>
-    <path d="M318 384 Q380 396 392 352 Q402 322 372 322" stroke="#fff1f2" stroke-width="12"/>
+    <circle cx="236" cy="282" r="118" fill="#f3f6f1"/>
+    <path d="M128 262 Q236 190 344 262" stroke="#7fa072" stroke-width="12"/>
+    <path d="M122 306 Q236 226 350 306" stroke="#7fa072" stroke-width="12"/>
+    <path d="M140 352 Q236 270 332 352" stroke="#7fa072" stroke-width="12"/>
+    <path d="M318 384 Q380 396 392 352 Q402 322 372 322" stroke="#f3f6f1" stroke-width="12"/>
   </g>
 </svg>

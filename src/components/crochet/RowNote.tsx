@@ -45,7 +45,7 @@ export default function RowNote({ note, onSave }: Props) {
   return (
     <div className="mt-3 flex items-start justify-center gap-2 text-sm">
       {note && (
-        <p className="min-w-0 break-words rounded-lg bg-amber-50 px-3 py-1.5 text-left text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        <p className="min-w-0 break-words rounded-lg bg-accent-50 px-3 py-1.5 text-left text-accent-900 dark:bg-accent-950 dark:text-accent-100">
           {note}
         </p>
       )}

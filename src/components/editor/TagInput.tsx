@@ -67,7 +67,7 @@ export default function TagInput({ tags, suggestions, onChange }: Props) {
                   type="button"
                   aria-label={`Tag ${t} entfernen`}
                   onClick={() => onChange(tags.filter((x) => x !== t))}
-                  className="-my-1.5 inline-flex size-11 items-center justify-center rounded-full hover:bg-rose-100 dark:hover:bg-rose-900"
+                  className="-my-1.5 inline-flex size-11 items-center justify-center rounded-full hover:bg-brand-100 dark:hover:bg-brand-900"
                 >
                   <X size={16} aria-hidden="true" />
                 </button>

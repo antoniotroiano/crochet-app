@@ -139,7 +139,7 @@ export default function ImportPage() {
         onDrop={onDrop}
         className={`space-y-2 border-2 border-dashed transition-colors duration-150 ${
           dragging
-            ? 'border-rose-500 bg-rose-50 dark:bg-rose-950'
+            ? 'border-brand-500 bg-brand-50 dark:bg-brand-950'
             : 'border-stone-300 dark:border-stone-600'
         }`}
       >
@@ -157,7 +157,7 @@ export default function ImportPage() {
             void readFiles(Array.from(e.target.files ?? []))
             e.target.value = '' // dieselbe Datei erneut wählbar
           }}
-          className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-rose-600 file:px-4 file:text-white"
+          className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-brand-600 file:px-4 file:text-white"
         />
       </Card>
 
@@ -269,7 +269,7 @@ function EntryCard({ entry, open, onSave, onEdit, onRemove }: CardProps) {
 
       {result.ok && (
         <details open={open} className="mt-2">
-          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-rose-700 dark:text-rose-300">
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-brand-700 dark:text-brand-300">
             Vorschau
           </summary>
           <PatternPreview draft={result.value} />

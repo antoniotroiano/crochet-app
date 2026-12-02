@@ -68,7 +68,7 @@ export default function BackupCard() {
         <p className="text-sm text-stone-600 dark:text-stone-400">
           Alle Anleitungen mit Fortschritt, Fotos und Zeitstempeln in einer Datei. Wiederherstellen
           kannst du sie auf der{' '}
-          <Link to="/import" className="text-rose-700 underline dark:text-rose-300">
+          <Link to="/import" className="text-brand-700 underline dark:text-brand-300">
             Importseite
           </Link>
           , auch in einem neuen Konto.

@@ -107,7 +107,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
                   className="aspect-square w-full object-cover"
                 />
                 {image.id === coverImageId && (
-                  <span className="absolute left-1 top-1 rounded-full bg-rose-600 px-2 py-0.5 text-xs text-white">
+                  <span className="absolute left-1 top-1 rounded-full bg-brand-600 px-2 py-0.5 text-xs text-white">
                     Titelbild
                   </span>
                 )}
