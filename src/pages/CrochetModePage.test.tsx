@@ -412,7 +412,9 @@ describe('SectionView: Reihe antippen', () => {
     render(
       <SectionView section={base.sections[0]} progress={emptyProgress()} onSelectRow={onSelect} />,
     )
-    fireEvent.click(screen.getByRole('button', { name: /Als aktuelle Reihe setzen:\s*R2–4/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Reihe wählen:\s*R2–4/ }))
+    expect(onSelect).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Hier weiter häkeln' }))
     expect(onSelect).toHaveBeenCalledWith('b')
   })
   it('ohne Handler gibt es keine Buttons (Vorschau)', () => {

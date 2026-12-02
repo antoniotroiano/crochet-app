@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'firebase/auth'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -155,10 +155,35 @@ describe('Detailansicht: Aktionen', () => {
   })
 })
 
+describe('Detailansicht: Aktuelle Reihe und Angaben', () => {
+  it('zeigt die aktuelle Reihe nahe am Button, bei offenen Anleitungen nicht', () => {
+    renderPage()
+    const box = screen.getByLabelText('Aktuelle Reihe')
+    expect(box).toHaveTextContent('R2')
+    expect(box).toHaveTextContent('12 fM')
+    expect(box).toHaveTextContent('Körper · Reihe 2 von 3')
+    cleanup()
+    pattern = { ...pattern, progress: emptyProgress() }
+    renderPage()
+    expect(screen.queryByLabelText('Aktuelle Reihe')).not.toBeInTheDocument()
+  })
+
+  it('zeigt Nadel und Garn gleich, die übrigen Angaben unter „Mehr Angaben“', () => {
+    pattern = { ...pattern, hookSize: '3 mm', yarn: 'Baumwolle', category: 'Amigurumi' }
+    renderPage()
+    expect(screen.getByText('3 mm')).toBeVisible()
+    const more = screen.getByText('Mehr Angaben').closest('details')!
+    expect(more).not.toHaveAttribute('open')
+    expect(within(more).getByText('Amigurumi')).toBeInTheDocument()
+  })
+})
+
 describe('Detailansicht: Reihe antippen', () => {
   it('setzt die Reihe und bietet „Rückgängig“ mit dem alten Stand an', async () => {
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: /Als aktuelle Reihe setzen:\s*R3/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Reihe wählen:\s*R3/ }))
+    expect(updateProgress).not.toHaveBeenCalled() // erst „Hier weiter häkeln“ ändert den Fortschritt
+    fireEvent.click(screen.getByRole('button', { name: 'Hier weiter häkeln' }))
     await waitFor(() => expect(updateProgress).toHaveBeenCalledTimes(1))
     expect(vi.mocked(updateProgress).mock.calls[0][2].rowId).toBe('c')
 

@@ -1,16 +1,20 @@
-import { Check } from 'lucide-react'
+import { useState } from 'react'
+import { Check, Play } from 'lucide-react'
 import type { Progress, Section } from '@/domain/pattern'
+import { Button } from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import Markdown from './Markdown'
 
 interface Props {
   section: Section
   progress: Progress
-  /** Wenn gesetzt, lässt sich eine Reihe antippen, um sie als aktuelle Reihe zu setzen. */
+  /** Wenn gesetzt, lässt sich eine Reihe antippen und mit „Hier weiter“ als aktuelle Reihe setzen. */
   onSelectRow?: (rowId: string) => void
 }
 
 export default function SectionView({ section, progress, onSelectRow }: Props) {
+  /** Angetippte Reihe: erst „Hier weiter“ ändert den Fortschritt. */
+  const [picked, setPicked] = useState<string>()
   return (
     <Card as="section">
       <h2 className="text-lg font-semibold">
@@ -74,14 +78,31 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
                 }`}
               >
                 {onSelectRow ? (
-                  <button
-                    type="button"
-                    onClick={() => onSelectRow(row.id)}
-                    className="flex min-h-11 w-full gap-3 py-1 text-left"
-                  >
-                    <span className="sr-only">Als aktuelle Reihe setzen: </span>
-                    {content}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      aria-expanded={picked === row.id}
+                      onClick={() => setPicked(picked === row.id ? undefined : row.id)}
+                      className="flex min-h-11 w-full gap-3 py-1 text-left"
+                    >
+                      <span className="sr-only">Reihe wählen: </span>
+                      {content}
+                    </button>
+                    {picked === row.id && (
+                      <Button
+                        variant="primary"
+                        block
+                        className="mb-1"
+                        onClick={() => {
+                          setPicked(undefined)
+                          onSelectRow(row.id)
+                        }}
+                      >
+                        <Play size={18} aria-hidden="true" />
+                        Hier weiter häkeln
+                      </Button>
+                    )}
+                  </>
                 ) : (
                   <div className="flex gap-3 py-1">{content}</div>
                 )}

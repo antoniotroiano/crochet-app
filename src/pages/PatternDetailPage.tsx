@@ -14,7 +14,7 @@ import Markdown from '@/components/Markdown'
 import { STATUS_LABEL } from '@/components/PatternCard'
 import SectionView from '@/components/SectionView'
 import { countRows, type Difficulty } from '@/domain/pattern'
-import { percentDone, setCurrentRow } from '@/domain/progress'
+import { locateCurrent, percentDone, setCurrentRow } from '@/domain/progress'
 import { restorePattern, trashPattern, updateProgress } from '@/firebase/patternsRepo'
 import { useAuth } from '@/hooks/useAuth'
 import { usePattern } from '@/hooks/usePattern'
@@ -144,14 +144,19 @@ export default function PatternDetailPage() {
   }
 
   const percent = Math.round(percentDone(pattern, pattern.progress))
-  const meta: [string, string | undefined][] = [
-    ['Kategorie', pattern.category],
-    ['Schwierigkeit', pattern.difficulty ? DIFFICULTY_LABEL[pattern.difficulty] : undefined],
+  const keyMeta: [string, string | undefined][] = [
     ['Nadelstärke', pattern.hookSize],
     ['Garn', pattern.yarn],
+  ]
+  const moreMeta: [string, string | undefined][] = [
+    ['Kategorie', pattern.category],
+    ['Schwierigkeit', pattern.difficulty ? DIFFICULTY_LABEL[pattern.difficulty] : undefined],
     ['Maschenprobe', pattern.gauge],
     ['Status', `${STATUS_LABEL[pattern.progress.status]} (${percent} %)`],
   ]
+  const hasMore = moreMeta.some(([, v]) => v) || pattern.materials.length > 0
+  const current =
+    pattern.progress.status === 'in_arbeit' ? locateCurrent(pattern, pattern.progress) : null
   const abbreviations = Object.entries(pattern.abbreviations ?? {})
 
   const fileBase = safeFileName(pattern.title)
@@ -184,6 +189,18 @@ export default function PatternDetailPage() {
           </ul>
         )}
       </header>
+
+      {current && (
+        <p className="rounded-xl bg-brand-50 p-3 dark:bg-brand-950" aria-label="Aktuelle Reihe">
+          <span className="font-display text-lg font-bold text-brand-800 dark:text-brand-200">
+            {current.row.label}
+          </span>
+          <span className="ml-2">{current.row.instruction}</span>
+          <span className="mt-0.5 block text-sm text-stone-600 dark:text-stone-400">
+            {current.section.title || 'Ohne Titel'} · Reihe {current.index + 1} von {current.total}
+          </span>
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         {countRows(pattern) > 0 ? (
@@ -240,31 +257,49 @@ export default function PatternDetailPage() {
         wiederherstellen.
       </ConfirmDialog>
 
-      <Card as="div" className="text-sm">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-          {meta.map(
-            ([label, value]) =>
-              value && (
-                <div key={label} className="contents">
-                  <dt className="text-stone-600 dark:text-stone-400">{label}</dt>
-                  <dd className="break-words">{value}</dd>
-                </div>
-              ),
+      {(keyMeta.some(([, v]) => v) || hasMore) && (
+        <Card as="div" className="text-sm">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            {keyMeta.map(
+              ([label, value]) =>
+                value && (
+                  <div key={label} className="contents">
+                    <dt className="text-stone-600 dark:text-stone-400">{label}</dt>
+                    <dd className="break-words">{value}</dd>
+                  </div>
+                ),
+            )}
+          </dl>
+          {hasMore && (
+            <details className={keyMeta.some(([, v]) => v) ? 'mt-2' : ''}>
+              <summary className="min-h-11 cursor-pointer py-2 font-medium">Mehr Angaben</summary>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                {moreMeta.map(
+                  ([label, value]) =>
+                    value && (
+                      <div key={label} className="contents">
+                        <dt className="text-stone-600 dark:text-stone-400">{label}</dt>
+                        <dd className="break-words">{value}</dd>
+                      </div>
+                    ),
+                )}
+                {pattern.materials.length > 0 && (
+                  <div className="contents">
+                    <dt className="text-stone-600 dark:text-stone-400">Material</dt>
+                    <dd>
+                      <ul className="list-disc pl-4">
+                        {pattern.materials.map((m, i) => (
+                          <li key={`${m}-${i}`}>{m}</li>
+                        ))}
+                      </ul>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </details>
           )}
-          {pattern.materials.length > 0 && (
-            <div className="contents">
-              <dt className="text-stone-600 dark:text-stone-400">Material</dt>
-              <dd>
-                <ul className="list-disc pl-4">
-                  {pattern.materials.map((m, i) => (
-                    <li key={`${m}-${i}`}>{m}</li>
-                  ))}
-                </ul>
-              </dd>
-            </div>
-          )}
-        </dl>
-      </Card>
+        </Card>
+      )}
 
       <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} />
 
