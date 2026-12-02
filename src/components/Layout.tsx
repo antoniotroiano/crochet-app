@@ -51,16 +51,27 @@ export default function Layout() {
   const online = useOnline()
   useTypingAttribute()
   const { pathname } = useLocation()
+  // Editor ist ein Fokus-Modus: keine Tab-Leiste, die Speichern-Leiste sitzt ganz unten.
+  const editing = pathname === '/new' || /^\/pattern\/[^/]+\/edit$/.test(pathname)
+  const tabBar = user && !editing
   return (
     <div className="min-h-screen bg-paper text-stone-900 dark:bg-stone-950 dark:text-stone-100">
       <header
-        className={`bg-paper pt-[env(safe-area-inset-top)] shadow-soft dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none`}
+        className={`bg-paper pt-[env(safe-area-inset-top)] shadow-soft standalone:pt-[calc(1rem+env(safe-area-inset-top))] dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none`}
       >
         <div className="mx-auto flex max-w-3xl lg:max-w-5xl items-center justify-between gap-2 px-4 py-2">
           <Link
             to="/"
-            className="inline-flex min-h-11 items-center font-display text-xl font-bold text-brand-700 dark:text-brand-300"
+            className="inline-flex min-h-11 items-center gap-2.5 font-display text-xl font-bold text-brand-700 dark:text-brand-300"
           >
+            {/* App-Icon als Bildmarke, damit der Name nicht allein dasteht (Vektor, bleibt scharf). */}
+            <img
+              src={`${import.meta.env.BASE_URL}favicon.svg`}
+              alt=""
+              width={32}
+              height={32}
+              className="size-8 shadow-soft rounded-[0.5rem] dark:shadow-none"
+            />
             Maschenwerk
           </Link>
           {user && (
@@ -91,12 +102,12 @@ export default function Layout() {
       <main
         key={pathname}
         className={`animate-fade-in mx-auto max-w-3xl px-4 py-6 sm:pb-6 lg:max-w-5xl ${
-          user ? 'pb-[calc(5rem+env(safe-area-inset-bottom))]' : ''
+          tabBar ? 'pb-[calc(5rem+env(safe-area-inset-bottom))]' : ''
         }`}
       >
         <Outlet />
       </main>
-      {user && (
+      {tabBar && (
         <nav
           aria-label="Tab-Leiste"
           className="fixed inset-x-0 bottom-0 z-40 flex typing:hidden bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_-8px_rgb(60_45_25/0.18)] dark:border-t dark:border-stone-700 dark:bg-stone-900 dark:shadow-none sm:hidden"

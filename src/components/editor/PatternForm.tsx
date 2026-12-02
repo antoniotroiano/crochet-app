@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { useBlocker } from 'react-router-dom'
 import { moveItem, prepareForSave, validateDraft, type DraftErrors } from '@/domain/editor'
@@ -34,11 +34,13 @@ interface Props {
   existingTags: string[]
   onSubmit: (draft: PatternDraft) => Promise<void>
   onCancel: () => void
+  /** Steht nach den Grunddaten (Titel usw.), z. B. die Foto-Galerie beim Bearbeiten. */
+  media?: ReactNode
 }
 
 const orUndefined = (s: string) => (s === '' ? undefined : s)
 
-export default function PatternForm({ initial, existingTags, onSubmit, onCancel }: Props) {
+export default function PatternForm({ initial, existingTags, onSubmit, onCancel, media }: Props) {
   const [draft, setDraft] = useState<PatternDraft>(initial)
   const [errors, setErrors] = useState<DraftErrors>({})
   const [saving, setSaving] = useState(false)
@@ -178,6 +180,8 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
         />
       </Card>
 
+      {media}
+
       <h2 className="text-xl">Abschnitte</h2>
       {draft.sections.length === 0 && (
         <p className="text-sm text-stone-600 dark:text-stone-400">Noch keine Abschnitte.</p>
@@ -213,8 +217,8 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
         </Field>
       </Card>
 
-      {/* Immer sichtbar; auf dem Handy über der Tab-Leiste (3,5 rem + Safe-Area). Beim Tippen scrollt sie mit, damit sie nicht über der Tastatur klebt. */}
-      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 typing:static -mx-4 -mb-6 space-y-2 bg-white/95 px-4 py-3 shadow-[0_-4px_18px_-8px_rgb(60_45_25/0.18)] backdrop-blur sm:bottom-0 dark:border-t dark:border-stone-700 dark:bg-stone-900/95">
+      {/* Immer sichtbar, ganz unten (im Editor gibt es keine Tab-Leiste). Beim Tippen scrollt sie mit, damit sie nicht über der Tastatur klebt. */}
+      <div className="sticky bottom-0 z-30 typing:static -mx-4 -mb-6 space-y-2 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_18px_-8px_rgb(60_45_25/0.18)] backdrop-blur dark:border-t dark:border-stone-700 dark:bg-stone-900/95">
         {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
         <div className="flex gap-2">
           <Button type="submit" variant="primary" className="flex-1 sm:flex-none" disabled={saving}>

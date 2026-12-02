@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PatternCard, { STATUS_LABEL } from '@/components/PatternCard'
 import ErrorNotice from '@/components/ui/ErrorNotice'
-import { Hash, ListFilter, PenLine, Plus, Search, Upload } from 'lucide-react'
+import { Hash, ListFilter, PenLine, Search, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import { IconTile, type TileTone } from '@/components/ui/IconTile'
@@ -58,7 +58,7 @@ export default function PatternListPage() {
   const hasFilter = query !== '' || selectedTags.length > 0 || status !== undefined
 
   return (
-    <section className="pb-20 sm:pb-0">
+    <section>
       <header>
         <h1 className="text-3xl">Meine Anleitungen</h1>
         <p className="mt-1 text-stone-600 dark:text-stone-400">
@@ -209,14 +209,6 @@ export default function PatternListPage() {
           </Link>
         </p>
       )}
-
-      <Link
-        to="/new"
-        aria-label="Neue Anleitung"
-        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 typing:hidden items-center justify-center rounded-full bg-brand-600 text-white shadow-lift sm:hidden"
-      >
-        <Plus size={28} aria-hidden="true" />
-      </Link>
     </section>
   )
 }

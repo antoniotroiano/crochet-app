@@ -94,61 +94,66 @@ export default function ToolsPage() {
 
       <GaugeCalculator />
 
-      <Card as="section" aria-labelledby="hooks-title">
-        <h2 id="hooks-title" className="text-xl">
-          Nadelstärken
-        </h2>
-        <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
-          Richtwerte: Hersteller weichen leicht ab.
-        </p>
-        <table className="mt-3 w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-stone-200 text-xs font-bold uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-400">
-              <th scope="col" className="py-2 pr-3">
-                Metrisch
-              </th>
-              <th scope="col" className="py-2 pr-3">
-                US
-              </th>
-              <th scope="col" className="py-2">
-                UK
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
-            {HOOK_SIZES.map((h) => (
-              <tr key={h.mm}>
-                <th scope="row" className="py-2 pr-3 font-bold">
-                  {h.mm} mm
+      {/* Am Desktop nebeneinander: sonst ziehen sich die Tabellen über die volle Breite. */}
+      <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <Card as="section" aria-labelledby="hooks-title">
+          <h2 id="hooks-title" className="text-xl">
+            Nadelstärken
+          </h2>
+          <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
+            Richtwerte: Hersteller weichen leicht ab.
+          </p>
+          <table className="mt-3 w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-stone-200 text-xs font-bold uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-400">
+                <th scope="col" className="py-2 pr-3">
+                  Metrisch
                 </th>
-                <td className="py-2 pr-3">{h.us ?? '–'}</td>
-                <td className="py-2">{h.uk ?? '–'}</td>
+                <th scope="col" className="py-2 pr-3">
+                  US
+                </th>
+                <th scope="col" className="py-2">
+                  UK
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+            </thead>
+            <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+              {HOOK_SIZES.map((h) => (
+                <tr key={h.mm}>
+                  <th scope="row" className="py-2 pr-3 font-bold">
+                    {h.mm} mm
+                  </th>
+                  <td className="py-2 pr-3">{h.us ?? '–'}</td>
+                  <td className="py-2">{h.uk ?? '–'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
 
-      <Card as="section" aria-labelledby="yarn-title">
-        <h2 id="yarn-title" className="text-xl">
-          Garnstärken
-        </h2>
-        <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
-          Welche Nadel meistens zum Garn passt. Die Angabe auf der Banderole hat Vorrang. Die Namen
-          folgen dem internationalen Standard.
-        </p>
-        <ul className="mt-3 divide-y divide-stone-100 dark:divide-stone-800">
-          {YARN_WEIGHTS.map((y) => (
-            <li key={y.name} className="flex items-baseline justify-between gap-3 py-2.5">
-              <span className="min-w-0">
-                <span className="block font-bold">{y.name}</span>
-                <span className="block text-sm text-stone-600 dark:text-stone-400">{y.alias}</span>
-              </span>
-              <span className="shrink-0 text-sm tabular-nums">{y.hook}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
+        <Card as="section" aria-labelledby="yarn-title">
+          <h2 id="yarn-title" className="text-xl">
+            Garnstärken
+          </h2>
+          <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
+            Welche Nadel meistens zum Garn passt. Die Angabe auf der Banderole hat Vorrang. Die
+            Namen folgen dem internationalen Standard.
+          </p>
+          <ul className="mt-3 divide-y divide-stone-100 dark:divide-stone-800">
+            {YARN_WEIGHTS.map((y) => (
+              <li key={y.name} className="flex items-baseline justify-between gap-3 py-2.5">
+                <span className="min-w-0">
+                  <span className="block font-bold">{y.name}</span>
+                  <span className="block text-sm text-stone-600 dark:text-stone-400">
+                    {y.alias}
+                  </span>
+                </span>
+                <span className="shrink-0 text-sm tabular-nums">{y.hook}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
     </section>
   )
 }

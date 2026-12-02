@@ -1,10 +1,13 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
-export type ChipTone = 'neutral' | 'brand' | 'amber' | 'emerald' | 'red'
+export type ChipTone = 'neutral' | 'brand' | 'outline' | 'amber' | 'emerald' | 'red'
 
 const TONE: Record<ChipTone, string> = {
   neutral: 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300',
   brand: 'bg-brand-50 text-brand-800 dark:bg-brand-950 dark:text-brand-200',
+  /** Für Chips direkt auf dem Papiergrund (dort ist `brand` zu blass). */
+  outline:
+    'bg-white text-brand-800 ring-1 ring-brand-200 dark:bg-stone-900 dark:text-brand-200 dark:ring-brand-800',
   amber: 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200',
   emerald: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200',
   red: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',

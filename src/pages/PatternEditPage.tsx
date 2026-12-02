@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Undo2 } from 'lucide-react'
+import { ArrowLeft, Undo2 } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import ImageGallery from '@/components/ImageGallery'
 import { Button, ButtonLink } from '@/components/ui/Button'
@@ -57,6 +57,7 @@ function NewPattern() {
 
   return (
     <section>
+      <BackLink to="/">Alle Anleitungen</BackLink>
       <h1 className="text-3xl">Neue Anleitung</h1>
       <p className="mb-4 mt-1 text-sm text-stone-600 dark:text-stone-400">
         Fotos kannst du nach dem ersten Speichern hinzufügen.
@@ -148,19 +149,35 @@ function EditForm({ pattern }: { pattern: Pattern }) {
 
   return (
     <section>
-      <h1 className="mb-4 text-3xl">Anleitung bearbeiten</h1>
-      <div className="mb-4">
-        <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} editable />
-        <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">
-          Änderungen an Fotos werden sofort gespeichert, nicht erst mit „Speichern“.
-        </p>
-      </div>
+      <BackLink to={`/pattern/${pattern.id}`}>Zurück zur Anleitung</BackLink>
+      <h1 className="mb-4 break-words text-3xl">Anleitung bearbeiten</h1>
       <PatternForm
         initial={initial}
         existingTags={existingTags}
         onSubmit={save}
         onCancel={() => navigate(`/pattern/${pattern.id}`)}
+        media={
+          <div>
+            <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} editable />
+            <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">
+              Änderungen an Fotos werden sofort gespeichert, nicht erst mit „Speichern“.
+            </p>
+          </div>
+        }
       />
     </section>
+  )
+}
+
+/** Zurück-Link über der Überschrift, wie auf der Detailseite. Ungespeichertes fragt das Formular ab. */
+function BackLink({ to, children }: { to: string; children: string }) {
+  return (
+    <Link
+      to={to}
+      className="inline-flex min-h-11 items-center gap-1 text-sm text-brand-700 dark:text-brand-300"
+    >
+      <ArrowLeft size={18} aria-hidden="true" />
+      {children}
+    </Link>
   )
 }

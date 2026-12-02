@@ -41,13 +41,21 @@ const MAX_UNDO = 50
 /** Orientierungs-Pillen unter dem Reihenlabel (Durchgang, Wiederholung, Maschen). */
 const CHIP =
   'rounded-full bg-brand-50 px-4 py-1 text-brand-800 dark:bg-brand-950 dark:text-brand-200'
-/** Schriftgrößen der Anweisung (Stufe 1 = bisherige Größe). */
-const FONT_STEPS = ['text-2xl', 'text-3xl', 'text-4xl', 'text-5xl']
+/**
+ * Schriftgrößen der Anweisung (Stufe 1 = Standard; groß genug, um sie mit Abstand zu lesen).
+ * Am Desktop eine Stufe größer, weil die Reihenkarte dort viel Platz hat.
+ */
+const FONT_STEPS = [
+  'text-3xl lg:text-4xl',
+  'text-4xl lg:text-5xl',
+  'text-5xl lg:text-6xl',
+  'text-6xl lg:text-7xl',
+]
 const SHORTCUTS: [string, string][] = [
   ['Leertaste / Enter', 'Fertig / Weiter'],
   ['Rücktaste', 'Reihe zurück'],
   ['+ / -', 'Zähler hoch / runter'],
-  ['Strg + Z', 'Aktion rückgängig'],
+  ['Strg + Z', 'Rückgängig'],
   ['?', 'Diese Hilfe'],
 ]
 
@@ -232,8 +240,8 @@ function Counter({ pattern }: { pattern: Pattern }) {
   const counter = counterState(progress.freeCounter, target)
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-paper text-stone-900 short:grid short:max-w-4xl short:grid-cols-[minmax(0,1fr)_18rem] short:grid-rows-[auto_1fr] dark:bg-stone-950 dark:text-stone-100">
-      <header className="sticky top-0 z-20 bg-paper px-2 py-1 shadow-soft pt-[calc(0.25rem+env(safe-area-inset-top))] short:col-span-2 dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-paper text-stone-900 short:grid short:max-w-4xl short:grid-cols-[minmax(0,1fr)_18rem] short:grid-rows-[auto_1fr] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] dark:bg-stone-950 dark:text-stone-100">
+      <header className="sticky top-0 z-20 bg-paper px-2 py-1 shadow-soft pt-[calc(0.25rem+env(safe-area-inset-top))] standalone:pt-[calc(1rem+env(safe-area-inset-top))] short:col-span-2 lg:col-span-2 dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
         <h1 className="sr-only">{pattern.title}</h1>
         <div className="flex items-center gap-1">
           <Link
@@ -352,7 +360,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
         </dl>
       </InfoDialog>
 
-      <main className="flex flex-1 flex-col gap-4 p-4 short:col-start-1">
+      <main className="flex flex-1 flex-col gap-4 p-4 short:col-start-1 lg:col-start-1 lg:p-6">
         {!online && (
           <p
             role="status"
@@ -386,7 +394,8 @@ function Counter({ pattern }: { pattern: Pattern }) {
           </p>
         )}
 
-        <div className="relative">
+        {/* Die Reihenkarte füllt den freien Platz, die Anweisung steht mittig darin. */}
+        <div className="relative flex flex-1 flex-col">
           {flash > 0 && (
             <span
               key={flash}
@@ -399,7 +408,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
           <section
             key={`${row.id}:${repeatDone}`}
             aria-label="Aktuelle Reihe"
-            className="animate-row-in rounded-3xl bg-white p-6 text-center shadow-lift dark:bg-stone-900 dark:shadow-none dark:ring-1 dark:ring-stone-700"
+            className="animate-row-in flex flex-1 flex-col justify-center rounded-3xl bg-white p-6 text-center shadow-lift dark:bg-stone-900 dark:shadow-none dark:ring-1 dark:ring-stone-700"
           >
             {section.title && (
               <p className="text-sm text-stone-600 dark:text-stone-400">{section.title}</p>
@@ -446,7 +455,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
         )}
       </main>
 
-      <footer className="sticky bottom-0 space-y-2 bg-white p-3 shadow-[0_-4px_18px_-8px_rgb(60_45_25/0.18)] pb-[calc(0.75rem+env(safe-area-inset-bottom))] short:sticky short:top-16 short:col-start-2 short:row-start-2 short:self-start short:shadow-none short:border-l short:border-stone-200 dark:border-t dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
+      <footer className="sticky bottom-0 space-y-2 bg-white p-3 shadow-[0_-4px_18px_-8px_rgb(60_45_25/0.18)] pb-[calc(0.75rem+env(safe-area-inset-bottom))] short:sticky short:top-16 short:col-start-2 short:row-start-2 short:self-start short:shadow-none short:border-l short:border-stone-200 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-2 lg:m-6 lg:ml-0 lg:self-start lg:rounded-3xl lg:p-4 lg:shadow-lift dark:border-t lg:dark:border lg:dark:border-stone-700 dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
         <section
           aria-label="Zähler"
           className={`rounded-3xl border p-2 transition-colors duration-150 ${
@@ -576,7 +585,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
           </Button>
           <Button className="flex-1" disabled={history.length === 0} onClick={undo}>
             <Undo2 size={20} aria-hidden="true" />
-            Aktion rückgängig
+            Rückgängig
           </Button>
         </div>
       </footer>

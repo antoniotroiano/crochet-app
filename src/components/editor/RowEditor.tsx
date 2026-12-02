@@ -56,6 +56,7 @@ function LabeledField({
 /**
  * Eine Reihe in einer Zeile: Label · Anweisung · Maschen. Wiederholen, Verschieben, Duplizieren
  * und Löschen stehen ab `sm` in derselben Zeile, auf dem Handy hinter dem Aufklapp-Button.
+ * Auf dem Handy steht die Anweisung in einer eigenen Zeile über die volle Breite (sonst zu schmal).
  */
 export default function RowEditor(props: Props) {
   const { row, number, isFirst, isLast, errors, errorPrefix, onChange } = props
@@ -82,7 +83,11 @@ export default function RowEditor(props: Props) {
   return (
     <li className="rounded-2xl bg-brand-50 p-2 dark:bg-stone-950 dark:ring-1 dark:ring-stone-800">
       <div className="flex flex-wrap items-end gap-2">
-        <LabeledField label="Label" className="w-16 shrink-0 sm:w-20" hideFromSm={!isFirst}>
+        <LabeledField
+          label="Label"
+          className="min-w-0 flex-1 sm:w-20 sm:flex-none"
+          hideFromSm={!isFirst}
+        >
           <Input
             aria-label={`Reihe ${number} Label`}
             value={row.label}
@@ -90,7 +95,11 @@ export default function RowEditor(props: Props) {
             className="px-2 sm:px-3"
           />
         </LabeledField>
-        <LabeledField label="Anweisung" className="min-w-0 flex-1" hideFromSm={!isFirst}>
+        <LabeledField
+          label="Anweisung"
+          className="order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1"
+          hideFromSm={!isFirst}
+        >
           <Input
             ref={instructionRef}
             aria-label={`Reihe ${number} Anweisung`}
@@ -102,7 +111,7 @@ export default function RowEditor(props: Props) {
             placeholder="z. B. 6 fM in Fadenring"
           />
         </LabeledField>
-        <LabeledField label="Maschen" className="w-16 shrink-0 sm:w-20" hideFromSm={!isFirst}>
+        <LabeledField label="Maschen" className="w-20 shrink-0" hideFromSm={!isFirst}>
           <Input
             type="number"
             min={0}
@@ -129,7 +138,7 @@ export default function RowEditor(props: Props) {
         </IconButton>
         <div
           id={`row-details-${row.id}`}
-          className={`${detailsShown ? 'flex' : 'hidden'} basis-full items-end gap-1 sm:flex sm:basis-auto`}
+          className={`${detailsShown ? 'flex' : 'hidden'} order-last basis-full items-end gap-1 sm:order-none sm:flex sm:basis-auto`}
         >
           <LabeledField label="Wdh." className="mr-1 w-20" hideFromSm={!isFirst}>
             <Input

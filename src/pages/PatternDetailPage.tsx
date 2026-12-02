@@ -232,15 +232,46 @@ export default function PatternDetailPage() {
               className="mt-1 aspect-video w-full rounded-3xl bg-stone-100 object-cover dark:bg-stone-800"
             />
           )}
-          <h1 className="mt-2 break-words text-3xl">{pattern.title}</h1>
+          {/* Seltene Aktionen (Export, Papierkorb) als „…“ neben dem Titel, nicht in der Button-Zeile. */}
+          <div className="mt-2 flex items-start gap-2">
+            <h1 className="min-w-0 flex-1 break-words text-3xl">{pattern.title}</h1>
+            <Menu
+              label="Mehr Aktionen"
+              items={[
+                {
+                  label: 'Als JSON exportieren',
+                  icon: <Download size={18} aria-hidden="true" />,
+                  onSelect: () =>
+                    downloadTextFile(`${fileBase}.json`, exportJson(pattern), 'application/json'),
+                },
+                {
+                  label: 'Als Markdown exportieren',
+                  icon: <FileText size={18} aria-hidden="true" />,
+                  onSelect: () =>
+                    downloadTextFile(`${fileBase}.md`, exportMarkdown(pattern), 'text/markdown'),
+                },
+                {
+                  label: 'In den Papierkorb',
+                  icon: <Trash2 size={18} aria-hidden="true" />,
+                  tone: 'danger',
+                  onSelect: () => setConfirmDelete(true),
+                },
+              ]}
+            />
+          </div>
           {pattern.tags.length > 0 && (
             <ul className="mt-2 flex flex-wrap gap-1" aria-label="Tags">
               {pattern.tags.map((t) => (
                 <li key={t}>
-                  <Chip>{t}</Chip>
+                  <Chip tone="outline">{t}</Chip>
                 </li>
               ))}
             </ul>
+          )}
+          {pattern.description && (
+            <div className="mt-3 text-stone-700 dark:text-stone-300">
+              <Markdown source={pattern.description} />
+            </div>
           )}
         </header>
 
@@ -288,29 +319,6 @@ export default function PatternDetailPage() {
             <Pencil size={18} aria-hidden="true" />
             Bearbeiten
           </ButtonLink>
-          <Menu
-            label="Mehr Aktionen"
-            items={[
-              {
-                label: 'Als JSON exportieren',
-                icon: <Download size={18} aria-hidden="true" />,
-                onSelect: () =>
-                  downloadTextFile(`${fileBase}.json`, exportJson(pattern), 'application/json'),
-              },
-              {
-                label: 'Als Markdown exportieren',
-                icon: <FileText size={18} aria-hidden="true" />,
-                onSelect: () =>
-                  downloadTextFile(`${fileBase}.md`, exportMarkdown(pattern), 'text/markdown'),
-              },
-              {
-                label: 'In den Papierkorb',
-                icon: <Trash2 size={18} aria-hidden="true" />,
-                tone: 'danger',
-                onSelect: () => setConfirmDelete(true),
-              },
-            ]}
-          />
         </div>
 
         <ConfirmDialog
@@ -330,7 +338,7 @@ export default function PatternDetailPage() {
         {(hasKey || hasMore) && (
           <Card as="div" className="text-sm">
             {hasKey && (
-              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
                 {keyMeta.map(
                   ({ label, value, tone, icon }) =>
                     value && (
@@ -394,8 +402,6 @@ export default function PatternDetailPage() {
         ))}
 
         <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} />
-
-        {pattern.description && <Markdown source={pattern.description} />}
 
         {abbreviations.length > 0 && (
           <Card as="div">

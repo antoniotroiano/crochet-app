@@ -77,6 +77,12 @@ describe('Zugriffsschutz', () => {
       expect(nav.getByRole('link', { name: 'Einstellungen' })).toBeInTheDocument()
     }
   })
+  it('blendet die Tab-Leiste im Editor aus (Fokus-Modus), die obere Navigation bleibt', async () => {
+    renderAt('/new', loggedIn)
+    expect(await screen.findByRole('heading', { name: 'Neue Anleitung' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Tab-Leiste' })).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Hauptnavigation' })).toBeInTheDocument()
+  })
   it('zeigt abgemeldet keine Navigation', () => {
     renderAt('/login', loggedOut)
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()

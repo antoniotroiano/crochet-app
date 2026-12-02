@@ -32,8 +32,9 @@ export function lastCompletedText(progress: Pattern['progress']): string | undef
 
 export default function PatternCard({ pattern }: { pattern: Pattern }) {
   const percent = Math.round(percentDone(pattern, pattern.progress))
-  const size =
-    'size-20 shrink-0 rounded-2xl lg:aspect-video lg:h-auto lg:w-full lg:rounded-none lg:rounded-t-3xl'
+  /** Am Desktop: Foto als 16:9-Fläche, ohne Foto nur ein schmaler Farbstreifen (sonst viel leeres Beige). */
+  const shape = 'size-20 shrink-0 rounded-2xl lg:w-full lg:rounded-none lg:rounded-t-3xl'
+  const size = pattern.coverThumb ? `${shape} lg:aspect-video lg:h-auto` : `${shape} lg:h-16`
   return (
     <li>
       <Link

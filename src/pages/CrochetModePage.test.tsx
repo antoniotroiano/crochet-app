@@ -104,12 +104,12 @@ describe('Häkelmodus', () => {
     expect(row()).toHaveTextContent('Wiederholung 2 von 3')
     click('Reihe zurück')
     expect(row()).toHaveTextContent('Wiederholung 1 von 3')
-    click('Aktion rückgängig') // zurück auf den Stand vor „Zurück“
+    click('Rückgängig') // zurück auf den Stand vor „Zurück“
     expect(row()).toHaveTextContent('Wiederholung 2 von 3')
-    click('Aktion rückgängig')
-    click('Aktion rückgängig')
+    click('Rückgängig')
+    click('Rückgängig')
     expect(row()).toHaveTextContent('R1')
-    expect(screen.getByRole('button', { name: 'Aktion rückgängig' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Rückgängig' })).toBeDisabled()
   })
 
   it('zeigt am Ende eine Glückwunsch-Meldung und ersetzt „Weiter“ durch „Zur Anleitung“', () => {
@@ -136,7 +136,7 @@ describe('Häkelmodus', () => {
     click('Zähler minus eins')
     expect(value()).toHaveTextContent('2')
     click('Fertig / Weiter')
-    click('Aktion rückgängig')
+    click('Rückgängig')
     expect(value()).toHaveTextContent('2')
     expect(row()).toHaveTextContent('R1')
     click('Zähler zurücksetzen')
@@ -155,7 +155,7 @@ describe('Häkelmodus', () => {
     click('Ja, zurücksetzen')
     expect(row()).toHaveTextContent('R1')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    click('Aktion rückgängig')
+    click('Rückgängig')
     expect(row()).toHaveTextContent('Wiederholung 1 von 3')
   })
 
@@ -291,7 +291,7 @@ describe('Häkelmodus: Zähler pro Reihe', () => {
     plus(6)
     click('Fertig / Weiter')
     expect(value()).toHaveTextContent('0 / 12')
-    click('Aktion rückgängig')
+    click('Rückgängig')
     expect(value()).toHaveTextContent('6 / 6')
     click('Fertig / Weiter')
     plus(3)
@@ -307,7 +307,7 @@ describe('Häkelmodus: Zähler pro Reihe', () => {
     plus(4)
     click('Fertig / Weiter')
     expect(value()).toHaveTextContent('4 / 12')
-    click('Aktion rückgängig') // freier Zähler behält seinen aktuellen Stand
+    click('Rückgängig') // freier Zähler behält seinen aktuellen Stand
     expect(value()).toHaveTextContent('4 / 6')
   })
 
@@ -416,28 +416,28 @@ describe('Häkelmodus: Schriftgröße', () => {
     renderPage()
     openSettings()
     const instruction = () => row().querySelector('p.leading-snug')!
-    expect(instruction().className).toContain('text-3xl')
-    click('Schrift größer')
     expect(instruction().className).toContain('text-4xl')
     click('Schrift größer')
     expect(instruction().className).toContain('text-5xl')
+    click('Schrift größer')
+    expect(instruction().className).toContain('text-6xl')
     expect(screen.getByRole('button', { name: 'Schrift größer' })).toBeDisabled()
     expect(localStorage.getItem('maschenwerk.crochet.fontStep')).toBe('3')
     click('Schrift kleiner')
     click('Schrift kleiner')
     click('Schrift kleiner')
-    expect(instruction().className).toContain('text-2xl')
+    expect(instruction().className).toContain('text-3xl')
     expect(screen.getByRole('button', { name: 'Schrift kleiner' })).toBeDisabled()
   })
 
   it('liest die gespeicherte Größe und ignoriert ungültige Werte', () => {
     localStorage.setItem('maschenwerk.crochet.fontStep', '3')
     renderPage()
-    expect(row().querySelector('p.leading-snug')!.className).toContain('text-5xl')
+    expect(row().querySelector('p.leading-snug')!.className).toContain('text-6xl')
     cleanup()
     localStorage.setItem('maschenwerk.crochet.fontStep', '99')
     renderPage()
-    expect(row().querySelector('p.leading-snug')!.className).toContain('text-3xl')
+    expect(row().querySelector('p.leading-snug')!.className).toContain('text-4xl')
   })
 })
 
