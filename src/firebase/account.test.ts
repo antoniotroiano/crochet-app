@@ -5,9 +5,9 @@ const m = vi.hoisted(() => ({
   currentUser: null as unknown,
   patternDocs: [] as {
     ref: { path: string }
-    images: { ref: { path: string } }[]
-    imageData?: { ref: { path: string } }[]
+    images: { id?: string; ref: { path: string } }[]
   }[],
+  reads: [] as string[],
   batches: [] as { deletes: string[]; commit: ReturnType<typeof vi.fn> }[],
 }))
 
@@ -42,13 +42,15 @@ vi.mock('firebase/firestore', () => ({
   collection: (parent: { path?: string } | unknown, ...path: string[]) => ({
     path: [(parent as { path?: string }).path, ...path].filter(Boolean).join('/'),
   }),
-  doc: (_db: unknown, ...path: string[]) => ({ path: path.join('/') }),
+  doc: (parent: { path?: string } | unknown, ...path: string[]) => ({
+    path: [(parent as { path?: string }).path, ...path].filter(Boolean).join('/'),
+  }),
   getDocs: (col: { path: string }) => {
+    m.reads.push(col.path)
     if (col.path === 'users/u1/patterns') return Promise.resolve({ docs: m.patternDocs })
     const owner = m.patternDocs.find((p) => `${p.ref.path}/images` === col.path)
     if (owner) return Promise.resolve({ docs: owner.images })
-    const dataOwner = m.patternDocs.find((p) => `${p.ref.path}/imageData` === col.path)
-    return Promise.resolve({ docs: dataOwner?.imageData ?? [] })
+    return Promise.resolve({ docs: [] })
   },
   writeBatch: () => {
     const batch = { deletes: [] as string[], commit: vi.fn(() => Promise.resolve()) }
@@ -89,6 +91,7 @@ const googleUser = { uid: 'u1', email: 'a@b.de', providerData: [{ providerId: 'g
 beforeEach(() => {
   m.calls.length = 0
   m.batches.length = 0
+  m.reads.length = 0
   m.patternDocs = []
   m.currentUser = passwordUser
   vi.stubGlobal('navigator', { onLine: true })
@@ -131,8 +134,7 @@ describe('deleteAllUserData', () => {
     m.patternDocs = [
       {
         ref: { path: 'users/u1/patterns/p1' },
-        images: [{ ref: { path: 'users/u1/patterns/p1/images/i1' } }],
-        imageData: [{ ref: { path: 'users/u1/patterns/p1/imageData/i1' } }],
+        images: [{ id: 'i1', ref: { path: 'users/u1/patterns/p1/images/i1' } }],
       },
       { ref: { path: 'users/u1/patterns/p2' }, images: [] },
     ]
@@ -146,6 +148,8 @@ describe('deleteAllUserData', () => {
       'users/u1',
     ])
     expect(m.batches.filter((b) => b.deletes.length > 0)).toHaveLength(1)
+    // Hauptbilder werden nicht geladen, nur `images` wird aufgelistet.
+    expect(m.reads.some((r) => r.endsWith('/imageData'))).toBe(false)
   })
 
   it('teilt sehr viele Dokumente auf mehrere Batches auf', async () => {

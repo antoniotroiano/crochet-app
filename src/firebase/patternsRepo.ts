@@ -10,7 +10,6 @@ import {
   setDoc,
   updateDoc,
   writeBatch,
-  type DocumentReference,
   type Unsubscribe,
 } from 'firebase/firestore'
 import {
@@ -91,21 +90,19 @@ export function restorePattern(uid: string, id: string): Promise<void> {
   })
 }
 
-/** Löscht die Anleitung endgültig samt Bildern (Subcollections `images` und `imageData`). */
+/**
+ * Löscht die Anleitung endgültig samt Bildern. Aufgelistet wird nur `images`; die `imageData`-Referenzen
+ * werden aus denselben IDs gebildet (Löschen nicht vorhandener Dokumente ist erlaubt), damit keine
+ * Hauptbilder heruntergeladen werden. Scheitert das Auflisten, wird geworfen und nichts gelöscht.
+ */
 export async function deletePattern(uid: string, id: string): Promise<void> {
-  let imageRefs: DocumentReference[] = []
-  try {
-    const [images, imageData] = await Promise.all([
-      getDocs(imagesCol(uid, id)),
-      getDocs(imageDataCol(uid, id)),
-    ])
-    imageRefs = [...images.docs, ...imageData.docs].map((d) => d.ref)
-  } catch (e) {
-    console.warn('Bilder konnten nicht gelöscht werden', e)
-  }
+  const images = await getDocs(imagesCol(uid, id))
   // Ein Batch (Bilder + Anleitung): offline wird er sofort lokal angewendet und eingereiht.
   const batch = writeBatch(getDb())
-  imageRefs.forEach((ref) => batch.delete(ref))
+  for (const image of images.docs) {
+    batch.delete(image.ref)
+    batch.delete(doc(imageDataCol(uid, id), image.id))
+  }
   batch.delete(patternDoc(uid, id))
   await batch.commit()
 }

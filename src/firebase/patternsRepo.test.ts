@@ -118,32 +118,40 @@ describe('trashPattern / restorePattern', () => {
 })
 
 describe('deletePattern', () => {
-  it('löscht Bilder und Anleitung in einem Batch', async () => {
-    const meta = { path: 'users/u1/patterns/p1/images/i1' }
-    const main = { path: 'users/u1/patterns/p1/imageData/i1' }
-    m.getDocs.mockImplementation((col: { path: string }) =>
-      Promise.resolve({ docs: [{ ref: col.path.endsWith('/images') ? meta : main }] }),
-    )
+  it('listet nur images und bildet die imageData-Referenzen aus denselben IDs, in einem Batch', async () => {
+    const meta1 = { path: 'users/u1/patterns/p1/images/i1', id: 'i1' }
+    const meta2 = { path: 'users/u1/patterns/p1/images/i2', id: 'i2' }
+    m.getDocs.mockResolvedValue({
+      docs: [
+        { ref: meta1, id: 'i1' },
+        { ref: meta2, id: 'i2' },
+      ],
+    })
     await deletePattern('u1', 'p1')
-    expect(m.batchDelete).toHaveBeenCalledTimes(3)
-    expect(m.batchDelete.mock.calls[0][0]).toBe(meta)
-    expect(m.batchDelete.mock.calls[1][0]).toBe(main) // auch das Hauptbild (imageData)
-    expect(m.batchDelete.mock.calls[2][0].path).toBe('users/u1/patterns/p1')
+    expect(m.getDocs).toHaveBeenCalledTimes(1) // kein Lesen von imageData
+    expect(m.getDocs.mock.calls[0][0].path).toBe('users/u1/patterns/p1/images')
+    expect(m.batchDelete.mock.calls.map((c) => c[0].path ?? c[0])).toEqual([
+      'users/u1/patterns/p1/images/i1',
+      'users/u1/patterns/p1/imageData/i1',
+      'users/u1/patterns/p1/images/i2',
+      'users/u1/patterns/p1/imageData/i2',
+      'users/u1/patterns/p1',
+    ])
     expect(m.batchCommit).toHaveBeenCalledTimes(1)
     expect(m.deleteDoc).not.toHaveBeenCalled()
   })
-  it('löscht die Anleitung auch ohne Bilder oder wenn das Laden der Bilder scheitert', async () => {
+  it('löscht die Anleitung auch ohne Bilder', async () => {
     m.getDocs.mockResolvedValue({ empty: true, docs: [] })
     await deletePattern('u1', 'p1')
     expect(m.batchDelete).toHaveBeenCalledTimes(1)
+    expect(m.batchDelete.mock.calls[0][0].path).toBe('users/u1/patterns/p1')
     expect(m.batchCommit).toHaveBeenCalledTimes(1)
+  })
+  it('wirft, wenn das Auflisten der Fotos scheitert, und löscht dann nichts', async () => {
     m.getDocs.mockRejectedValue(new Error('offline'))
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    await deletePattern('u1', 'p2')
-    expect(warn).toHaveBeenCalled()
-    expect(m.batchDelete).toHaveBeenCalledTimes(2)
-    expect(m.batchDelete.mock.calls[1][0].path).toBe('users/u1/patterns/p2')
-    expect(m.batchCommit).toHaveBeenCalledTimes(2)
+    await expect(deletePattern('u1', 'p2')).rejects.toThrow('offline')
+    expect(m.batchDelete).not.toHaveBeenCalled()
+    expect(m.batchCommit).not.toHaveBeenCalled()
   })
 })
 

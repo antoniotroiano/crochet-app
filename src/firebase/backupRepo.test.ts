@@ -6,7 +6,11 @@ interface FakeBatch {
   sets: { path: string; data: Record<string, unknown> }[]
   commit: ReturnType<typeof vi.fn>
 }
-const m = vi.hoisted(() => ({ batches: [] as FakeBatch[] }))
+const m = vi.hoisted(() => ({
+  batches: [] as FakeBatch[],
+  /** Verhalten von `commit()` je Batch (Nummer ab 0), zum Testen von Reihenfolge und Fehlern. */
+  nextCommit: (() => Promise.resolve()) as (n: number) => Promise<void>,
+}))
 
 vi.mock('firebase/firestore', async (orig) => {
   const actual = await orig<typeof import('firebase/firestore')>()
@@ -19,9 +23,10 @@ vi.mock('firebase/firestore', async (orig) => {
       return { kind: 'doc', path, id: path.split('/').pop() }
     },
     writeBatch: () => {
+      const n = m.batches.length
       const batch: FakeBatch = {
         sets: [],
-        commit: vi.fn(() => Promise.resolve()),
+        commit: vi.fn(() => m.nextCommit(n)),
       }
       m.batches.push(batch)
       return {
@@ -34,7 +39,7 @@ vi.mock('firebase/firestore', async (orig) => {
 })
 vi.mock('./app', () => ({ getDb: () => ({}) }))
 
-import { restoreBackup } from './backupRepo'
+import { RestoreError, restoreBackup } from './backupRepo'
 
 const item = (id: string, over: Partial<BackupPattern> = {}): BackupPattern => ({
   id,
@@ -70,6 +75,8 @@ const item = (id: string, over: Partial<BackupPattern> = {}): BackupPattern => (
 
 beforeEach(() => {
   m.batches.length = 0
+  m.nextCommit = () => Promise.resolve()
+  vi.stubGlobal('navigator', { onLine: true })
 })
 
 describe('restoreBackup', () => {
@@ -147,6 +154,87 @@ describe('restoreBackup', () => {
     expect(m.batches.length).toBeGreaterThan(1)
     expect(m.batches.flatMap((b) => b.sets)).toHaveLength(7) // Anleitung + je Foto zwei Dokumente
     m.batches.forEach((b) => expect(b.commit).toHaveBeenCalledOnce())
+  })
+
+  const big = (id: string) => ({
+    id,
+    data: `data:image/webp;base64,${'a'.repeat(2_500_000)}`,
+    thumb: 'data:image/webp;base64,T',
+    width: 1,
+    height: 1,
+    createdAt: 1,
+  })
+
+  it('committet nacheinander: erst die Anleitung, dann die Foto-Batches, Anleitung für Anleitung', async () => {
+    const order: string[] = []
+    const gates: (() => void)[] = []
+    const origBatch = m.nextCommit
+    m.nextCommit = (n: number) =>
+      new Promise<void>((resolve) => {
+        order.push(`start${n}`)
+        gates.push(() => {
+          order.push(`end${n}`)
+          resolve()
+        })
+      })
+    const result = restoreBackup(
+      'u1',
+      [item('p1', { images: [big('a'), big('b'), big('c')] }), item('p2', { images: [] })],
+      new Set(),
+      'skip',
+    )
+    const done = result.committed
+    const total = m.batches.length
+    expect(total).toBeGreaterThan(2)
+    for (let i = 0; i < total; i++) {
+      await vi.waitFor(() => expect(gates).toHaveLength(i + 1))
+      expect(order.filter((o) => o.startsWith('start'))).toHaveLength(i + 1) // nur einer läuft
+      gates[i]()
+    }
+    await done
+    expect(order).toEqual(Array.from({ length: total }, (_, i) => [`start${i}`, `end${i}`]).flat())
+    // Der erste Batch enthält die Anleitung selbst.
+    expect(m.batches[0].sets[0].path).toBe('users/u1/patterns/p1')
+    m.nextCommit = origBatch
+  })
+
+  it('bricht ab und meldet vollständige, teilweise und nicht wiederhergestellte Anleitungen', async () => {
+    // Batches: p1 (1), p2 (Anleitung + 2 Foto-Batches), p3 (1). Der zweite Foto-Batch von p2 scheitert.
+    m.nextCommit = (n: number) => (n === 2 ? Promise.reject(new Error('boom')) : Promise.resolve())
+    const result = restoreBackup(
+      'u1',
+      [
+        item('p1', { title: 'Eins', images: [] }),
+        item('p2', { title: 'Zwei', images: [big('a'), big('b'), big('c')] }),
+        item('p3', { title: 'Drei', images: [] }),
+      ],
+      new Set(),
+      'skip',
+    )
+    const err = await result.committed.catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(RestoreError)
+    expect(err).toMatchObject({
+      completed: ['Eins'],
+      withoutAllPhotos: ['Zwei'],
+      notRestored: ['Drei'],
+    })
+    expect((err as Error).message).toContain('Ohne alle Fotos: Zwei')
+    expect(m.batches[3].commit).not.toHaveBeenCalled()
+  })
+
+  it('meldet bei Fehler im Anleitungs-Batch diese und alle folgenden als nicht wiederhergestellt', async () => {
+    m.nextCommit = (n: number) => (n === 1 ? Promise.reject(new Error('boom')) : Promise.resolve())
+    const result = restoreBackup(
+      'u1',
+      [item('p1', { title: 'Eins', images: [] }), item('p2', { title: 'Zwei', images: [] })],
+      new Set(),
+      'skip',
+    )
+    await expect(result.committed).rejects.toMatchObject({
+      completed: ['Eins'],
+      withoutAllPhotos: [],
+      notRestored: ['Zwei'],
+    })
   })
 
   it('macht bei leerer Liste nichts', async () => {

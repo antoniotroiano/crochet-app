@@ -14,8 +14,16 @@ import { zodIssuesToImportErrors } from './zodErrors'
 export const BACKUP_FORMAT = 'crochet-backup'
 export const BACKUP_VERSION = 1
 
+/** IDs aus der Datei landen in Firestore-Pfaden: nur sichere Zeichen (nanoid und Auto-IDs passen). */
+const idSchema = z
+  .string()
+  .regex(
+    /^[A-Za-z0-9_-]{1,64}$/,
+    'Die ID darf nur Buchstaben, Ziffern, „_“ und „-“ enthalten (höchstens 64 Zeichen).',
+  )
+
 const imageSchema = z.object({
-  id: z.string().min(1),
+  id: idSchema,
   data: z.string().startsWith('data:image/'),
   thumb: z.string().startsWith('data:image/'),
   width: z.number().int().nonnegative(),
@@ -26,8 +34,22 @@ const imageSchema = z.object({
 
 const backupPatternSchema = patternSchema
   .omit({ ownerId: true, deletedAt: true })
-  .extend({ images: z.array(imageSchema).max(MAX_IMAGES_PER_PATTERN).default([]) })
+  .extend({
+    id: idSchema,
+    images: z.array(imageSchema).max(MAX_IMAGES_PER_PATTERN).default([]),
+  })
   .superRefine((p, ctx) => {
+    const seenImages = new Set<string>()
+    p.images.forEach((img, i) => {
+      if (seenImages.has(img.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['images', i, 'id'],
+          message: 'Diese Foto-ID kommt in dieser Anleitung mehrfach vor.',
+        })
+      }
+      seenImages.add(img.id)
+    })
     if (p.title.length >= 200) {
       ctx.addIssue({
         code: 'custom',
@@ -130,6 +152,7 @@ export function parseBackup(text: string): Result<ParsedBackup, ImportError[]> |
   if (!Array.isArray(b.patterns)) {
     return fail([{ path: 'patterns', message: '„patterns“ muss eine Liste von Anleitungen sein.' }])
   }
+  const seenIds = new Set<string>()
   const items = b.patterns.map((entry: unknown, i): BackupItem => {
     const parsed = backupPatternSchema.safeParse(entry)
     const title = (entry as { title?: unknown } | null)?.title
@@ -146,6 +169,18 @@ export function parseBackup(text: string): Result<ParsedBackup, ImportError[]> |
       }
     }
     const p = parsed.data
+    if (seenIds.has(p.id)) {
+      return {
+        label,
+        result: fail([
+          {
+            path: `patterns[${i}].id`,
+            message: 'Diese Anleitungs-ID kommt in der Datei mehrfach vor.',
+          },
+        ]),
+      }
+    }
+    seenIds.add(p.id)
     const hasCover =
       p.coverImageId !== undefined && p.images.some((img) => img.id === p.coverImageId)
     const withCover = hasCover ? p : { ...p, coverImageId: undefined, coverThumb: undefined }

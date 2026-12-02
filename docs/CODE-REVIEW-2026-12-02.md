@@ -193,7 +193,7 @@ P2 muss vor P3 fertig sein, weil P3 sich auf die neuen Regeln (Foto nur mit vorh
 
 - [x] **P1** Firebase-Konsole härten (von Hand, kein Code)
 - [x] **P2** Firestore-Regeln härten
-- [ ] **P3** Löschen und Backup-Wiederherstellung konsistent machen
+- [x] **P3** Löschen und Backup-Wiederherstellung konsistent machen
 - [ ] **P4** Fortschritt: „Weiter“ hängt (B1) und Speicherfehler (B5)
 - [ ] **P5** Kleinere Fehler und Abmelden ohne Datenreste
 - [ ] **P6** Härtung: Content-Security-Policy, Actions, optional App Check
@@ -419,3 +419,24 @@ Plan ab, deshalb hier die tatsächlichen Wege.
   bis dahin meldet bei Überschreitung nur der Server „Keine Berechtigung“. Bestehende Dokumente mit Zusatzfeldern
   (falls es welche gibt) ließen sich nach dem Deploy nicht mehr ändern; die App schreibt aber nur Schema-Felder.
 - **Der Mensch muss:** Regeln **vor** dem nächsten App-Deploy ausrollen: `firebase deploy --only firestore:rules`.
+
+**2026-12-02 – P3 (Löschen und Backup):** `patternsRepo.ts`, `account.ts`, `backupRepo.ts`, `io/backup.ts` und
+Tests geändert. `npm run lint`, `npx tsc -b`, `npm test` (420) und `npm run build` grün. Regeln unverändert
+(P2), `npm run test:rules` nicht neu nötig.
+- **Löschen ohne Download:** `deletePattern` und `deleteAllUserData` listen nur `images` auf und bilden die
+  `imageData`-Referenzen aus denselben IDs. Kein Hauptbild wird mehr geladen.
+- **Kein halbes Löschen:** `deletePattern` wirft, wenn das Auflisten scheitert, und löscht dann nichts.
+- **Punkt 3 (verwaiste Fotos beim Konto löschen):** einfache Variante gewählt, keine `collectionGroup`-Suche.
+  Begründung: Mit P2 (Foto nur mit Anleitung) und dem Abbruch in `deletePattern` entstehen keine neuen Waisen.
+  Eine Gruppenabfrage bräuchte eine zusätzliche Regel `match /{path=**}/images/{id}` und lädt jedes Foto.
+  **Restrisiko:** Waisen, die vor P2 entstanden sind (nicht nachweisbar vorhanden), bleiben beim Konto löschen
+  liegen. Bei Bedarf einmalig in der Firestore-Konsole prüfen.
+- **Backup-IDs:** Anleitungs- und Foto-IDs müssen `^[A-Za-z0-9_-]{1,64}$` erfüllen. Doppelte Anleitungs-IDs
+  sind am zweiten Eintrag ein Fehler (`patterns[i].id`), doppelte Foto-IDs je Anleitung ebenso.
+- **Wiederherstellen der Reihe nach:** Batches werden nacheinander committet (Anleitung für Anleitung, je Anleitung
+  in Reihenfolge). Das erste Foto-Paket teilt sich den Batch mit der Anleitung (atomar, spart einen Schritt).
+  Bei einem Fehler wirft `RestoreError` mit Listen „vollständig / ohne alle Fotos / nicht wiederhergestellt“;
+  die UI zeigt diese Meldung. Offline wird weiter nicht auf `commit()` gewartet (`awaitIfOnline`).
+- **Offen:** Ein erneuter Versuch nach Abbruch mit „Überspringen“ überspringt die teilweise wiederhergestellte
+  Anleitung samt fehlender Fotos (die Anleitung existiert ja). Der Meldungstext weist darauf nicht eigens hin;
+  dann die Anleitung löschen und das Backup erneut einspielen.

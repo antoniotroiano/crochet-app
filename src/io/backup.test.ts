@@ -126,6 +126,34 @@ describe('parseBackup', () => {
     expect(list[2].label).toBe('Eintrag 3')
   })
 
+  it('lehnt unsichere und doppelte IDs ab', () => {
+    const wrap = (patterns: unknown[]) =>
+      items(JSON.stringify({ format: BACKUP_FORMAT, version: 1, patterns }))
+    const bad = wrap([
+      { ...pattern, id: 'a/b', images: [] },
+      { ...pattern, id: '__x__!', images: [] },
+      { ...pattern, id: 'x'.repeat(65), images: [] },
+      { ...pattern, id: 'ok_1-A', images: [image('i/1', 1)] },
+    ])
+    bad.forEach((i) => expect(i.result.ok).toBe(false))
+    const err = bad[0].result
+    expect(!err.ok && err.error.some((e) => e.path === 'patterns[0].id')).toBe(true)
+    const photo = bad[3].result
+    expect(!photo.ok && photo.error.some((e) => e.path === 'patterns[3].images[0].id')).toBe(true)
+
+    const dup = wrap([
+      { ...pattern, id: 'p1', images: [] },
+      { ...pattern, id: 'p1', title: 'Zweite', images: [] },
+    ])
+    expect(dup.map((i) => i.result.ok)).toEqual([true, false])
+    const second = dup[1].result
+    expect(!second.ok && second.error[0].path).toBe('patterns[1].id')
+
+    const dupPhoto = wrap([{ ...pattern, images: [image('i1', 1), image('i1', 2)] }])
+    const dp = dupPhoto[0].result
+    expect(!dp.ok && dp.error.some((e) => e.path.includes('images[1].id'))).toBe(true)
+  })
+
   it('prüft Fotos: nur Bilder, höchstens 10, Größe', () => {
     const run = (imgs: unknown[]) =>
       items(

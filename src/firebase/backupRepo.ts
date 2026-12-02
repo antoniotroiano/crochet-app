@@ -1,6 +1,7 @@
 import { collection, doc, Timestamp, writeBatch, type WriteBatch } from 'firebase/firestore'
 import type { BackupPattern } from '@/io/backup'
 import { getDb } from './app'
+import { awaitIfOnline } from '@/lib/online'
 import { stripUndefined } from './patternConverter'
 
 /** Dubletten (gleiche Original-ID) überspringen oder als Kopie mit neuer ID anlegen. */
@@ -10,6 +11,41 @@ export interface RestoreSummary {
   restored: number
   skipped: number
   images: number
+}
+
+/** Fehler beim Wiederherstellen: sagt, was fertig ist, was nur teilweise und was gar nicht. */
+export class RestoreError extends Error {
+  readonly completed: string[]
+  readonly withoutAllPhotos: string[]
+  readonly notRestored: string[]
+
+  constructor(
+    completed: string[],
+    withoutAllPhotos: string[],
+    notRestored: string[],
+    cause: unknown,
+  ) {
+    const part = (label: string, titles: string[]) =>
+      titles.length > 0 ? ` ${label}: ${titles.join(', ')}.` : ''
+    super(
+      'Das Wiederherstellen ist unterwegs abgebrochen.' +
+        part('Vollständig', completed) +
+        part('Ohne alle Fotos', withoutAllPhotos) +
+        part('Nicht wiederhergestellt', notRestored) +
+        ' Du kannst es noch einmal versuchen; vorhandene Anleitungen lassen sich überspringen.',
+      { cause },
+    )
+    this.name = 'RestoreError'
+    this.completed = completed
+    this.withoutAllPhotos = withoutAllPhotos
+    this.notRestored = notRestored
+  }
+}
+
+/** Eine Anleitung als Folge von Schreibvorgängen: zuerst die Anleitung, dann die Foto-Batches. */
+interface RestoreGroup {
+  title: string
+  batches: WriteBatch[]
 }
 
 /** Pro Schreibvorgang höchstens so viele Zeichen Bilddaten (Firestore: 10 MiB je Commit). */
@@ -31,7 +67,7 @@ export function restoreBackup(
 ): RestoreSummary & { committed: Promise<void> } {
   const db = getDb()
   const patterns = collection(db, 'users', uid, 'patterns')
-  const batches: WriteBatch[] = []
+  const groups: RestoreGroup[] = []
   const summary: RestoreSummary = { restored: 0, skipped: 0, images: 0 }
 
   for (const item of items) {
@@ -52,14 +88,15 @@ export function restoreBackup(
     })
 
     let batch = writeBatch(db)
-    batches.push(batch)
+    const group: RestoreGroup = { title: item.title, batches: [batch] }
+    groups.push(group)
     batch.set(ref, data)
     let chars = 0
     for (const img of images) {
       const size = img.data.length + img.thumb.length
       if (chars > 0 && chars + size > BATCH_CHAR_BUDGET) {
         batch = writeBatch(db)
-        batches.push(batch)
+        group.batches.push(batch)
         chars = 0
       }
       chars += size
@@ -79,8 +116,28 @@ export function restoreBackup(
     summary.images += images.length
   }
 
-  return {
-    ...summary,
-    committed: Promise.all(batches.map((b) => b.commit())).then(() => undefined),
+  return { ...summary, committed: commitInOrder(groups) }
+}
+
+/**
+ * Schickt die Batches nacheinander ab (je Anleitung erst die Anleitung, dann die Fotos), damit nie Fotos
+ * ohne Anleitung entstehen. Offline wird nicht auf den Server gewartet (`awaitIfOnline`); die Reihenfolge
+ * bleibt trotzdem erhalten. Bei einem Fehler wird abgebrochen und ein `RestoreError` geworfen.
+ */
+async function commitInOrder(groups: readonly RestoreGroup[]): Promise<void> {
+  for (const [g, group] of groups.entries()) {
+    for (const [b, batch] of group.batches.entries()) {
+      try {
+        await awaitIfOnline(batch.commit())
+      } catch (e) {
+        const titles = (list: readonly RestoreGroup[]) => list.map((x) => x.title)
+        throw new RestoreError(
+          titles(groups.slice(0, g)),
+          b > 0 ? [group.title] : [],
+          titles(groups.slice(b > 0 ? g + 1 : g)),
+          e,
+        )
+      }
+    }
   }
 }

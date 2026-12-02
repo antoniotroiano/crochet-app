@@ -55,7 +55,12 @@ export async function changePassword(currentPassword: string, newPassword: strin
   await updatePassword(user, newPassword)
 }
 
-/** Alle Firestore-Daten einer Person löschen: Anleitungen (auch im Papierkorb) mit Fotos, dann das Profil. */
+/**
+ * Alle Firestore-Daten einer Person löschen: Anleitungen (auch im Papierkorb) mit Fotos, dann das Profil.
+ * Fotos werden über die vorhandenen Anleitungen gefunden. Fotos ohne Anleitung (Altlasten) bleiben liegen;
+ * seit den Regeln aus P2 (Foto nur mit Anleitung) entstehen keine neuen, und `deletePattern` bricht ab,
+ * statt nur die Anleitung zu löschen. Eine `collectionGroup`-Suche wäre unverhältnismäßig.
+ */
 export async function deleteAllUserData(uid: string): Promise<void> {
   const db = getDb()
   const patterns = await getDocs(collection(db, 'users', uid, 'patterns'))
@@ -68,13 +73,13 @@ export async function deleteAllUserData(uid: string): Promise<void> {
     ops = 0
   }
   for (const p of patterns.docs) {
-    const [images, imageData] = await Promise.all([
-      getDocs(collection(p.ref, 'images')),
-      getDocs(collection(p.ref, 'imageData')),
-    ])
-    for (const img of [...images.docs, ...imageData.docs]) {
+    // Nur `images` auflisten; die Hauptbilder (`imageData`) haben dieselben IDs und werden nicht geladen.
+    const images = await getDocs(collection(p.ref, 'images'))
+    for (const img of images.docs) {
       batch.delete(img.ref)
-      if (++ops >= 400) await flush()
+      batch.delete(doc(p.ref, 'imageData', img.id))
+      ops += 2
+      if (ops >= 400) await flush()
     }
     batch.delete(p.ref)
     if (++ops >= 400) await flush()
