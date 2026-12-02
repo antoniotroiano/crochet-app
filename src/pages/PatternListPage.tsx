@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PatternCard, { STATUS_LABEL } from '@/components/PatternCard'
 import ErrorNotice from '@/components/ui/ErrorNotice'
-import { ListFilter, PenLine, Plus, Search, Sparkles, Upload } from 'lucide-react'
+import { Hash, ListFilter, PenLine, Plus, Search, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import { IconTile, type TileTone } from '@/components/ui/IconTile'
@@ -15,7 +15,7 @@ import { usePatterns } from '@/hooks/usePatterns'
 
 const QUICK_ADD: { to: string; label: string; tone: TileTone; icon: typeof PenLine }[] = [
   { to: '/new', label: 'Neu schreiben', tone: 'brand', icon: PenLine },
-  { to: '/import', label: 'Mit KI erstellen', tone: 'accent', icon: Sparkles },
+  { to: '/counter', label: 'Freier Zähler', tone: 'accent', icon: Hash },
   { to: '/import', label: 'Importieren', tone: 'dusk', icon: Upload },
 ]
 

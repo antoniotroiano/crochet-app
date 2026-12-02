@@ -215,196 +215,208 @@ export default function PatternDetailPage() {
   const fileBase = safeFileName(pattern.title)
 
   return (
-    <article className="space-y-4">
-      <header>
-        <Link
-          to="/"
-          className="inline-flex min-h-11 items-center gap-1 text-sm text-brand-700 dark:text-brand-300"
-        >
-          <ArrowLeft size={18} aria-hidden="true" />
-          Alle Anleitungen
-        </Link>
-        {cover && (
-          <img
-            src={coverData ?? cover.thumb}
-            alt={cover.caption ?? 'Titelbild'}
-            className="mt-1 aspect-video w-full rounded-3xl bg-stone-100 object-cover dark:bg-stone-800"
-          />
-        )}
-        <h1 className="mt-2 break-words text-3xl">{pattern.title}</h1>
-        {pattern.tags.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-1" aria-label="Tags">
-            {pattern.tags.map((t) => (
-              <li key={t}>
-                <Chip>{t}</Chip>
-              </li>
-            ))}
-          </ul>
-        )}
-      </header>
-
-      {current && (
-        <p className="rounded-3xl bg-brand-100 p-4 dark:bg-brand-950" aria-label="Aktuelle Reihe">
-          <span className="font-display text-lg font-bold text-brand-800 dark:text-brand-200">
-            {current.row.label}
-          </span>
-          <span className="ml-2">{current.row.instruction}</span>
-          <span className="mt-0.5 block text-sm text-stone-600 dark:text-stone-400">
-            {current.section.title || 'Ohne Titel'} · Reihe {current.index + 1} von {current.total}
-          </span>
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        {countRows(pattern) > 0 && finished ? (
-          <Button variant="primary" size="lg" onClick={() => void crochetAgain()}>
-            <RotateCcw size={20} aria-hidden="true" />
-            Nochmal häkeln
-          </Button>
-        ) : countRows(pattern) > 0 ? (
-          <ButtonLink to={`/pattern/${pattern.id}/crochet`} variant="primary" size="lg">
-            <Play size={20} aria-hidden="true" />
-            {pattern.progress.status === 'in_arbeit' ? 'Weiter häkeln' : 'Häkelmodus starten'}
-          </ButtonLink>
-        ) : (
-          <Button variant="primary" size="lg" disabled title="Die Anleitung hat noch keine Reihen">
-            <Play size={20} aria-hidden="true" />
-            Häkelmodus starten
-          </Button>
-        )}
-        <ButtonLink to={`/pattern/${pattern.id}/edit`} size="lg">
-          <Pencil size={18} aria-hidden="true" />
-          Bearbeiten
-        </ButtonLink>
-        <Menu
-          label="Mehr Aktionen"
-          items={[
-            {
-              label: 'Als JSON exportieren',
-              icon: <Download size={18} aria-hidden="true" />,
-              onSelect: () =>
-                downloadTextFile(`${fileBase}.json`, exportJson(pattern), 'application/json'),
-            },
-            {
-              label: 'Als Markdown exportieren',
-              icon: <FileText size={18} aria-hidden="true" />,
-              onSelect: () =>
-                downloadTextFile(`${fileBase}.md`, exportMarkdown(pattern), 'text/markdown'),
-            },
-            {
-              label: 'In den Papierkorb',
-              icon: <Trash2 size={18} aria-hidden="true" />,
-              tone: 'danger',
-              onSelect: () => setConfirmDelete(true),
-            },
-          ]}
-        />
-      </div>
-
-      <ConfirmDialog
-        open={confirmDelete}
-        title="In den Papierkorb verschieben?"
-        confirmLabel="In den Papierkorb"
-        onConfirm={() => {
-          setConfirmDelete(false)
-          void remove()
-        }}
-        onCancel={() => setConfirmDelete(false)}
-      >
-        „{pattern.title}“ liegt danach {TRASH_DAYS} Tage im Papierkorb und lässt sich dort
-        wiederherstellen.
-      </ConfirmDialog>
-
-      {(hasKey || hasMore) && (
-        <Card as="div" className="text-sm">
-          {hasKey && (
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {keyMeta.map(
-                ({ label, value, tone, icon }) =>
-                  value && (
-                    <div key={label} className="flex min-w-0 items-center gap-3">
-                      <IconTile tone={tone}>{icon}</IconTile>
-                      <div className="min-w-0">
-                        <dt className="text-xs font-semibold text-stone-600 dark:text-stone-400">
-                          {label}
-                        </dt>
-                        <dd className="break-words font-bold">{value}</dd>
-                      </div>
-                    </div>
-                  ),
-              )}
-            </dl>
+    <article className="space-y-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
+      <div className="space-y-4">
+        <header>
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center gap-1 text-sm text-brand-700 dark:text-brand-300"
+          >
+            <ArrowLeft size={18} aria-hidden="true" />
+            Alle Anleitungen
+          </Link>
+          {cover && (
+            <img
+              src={coverData ?? cover.thumb}
+              alt={cover.caption ?? 'Titelbild'}
+              className="mt-1 aspect-video w-full rounded-3xl bg-stone-100 object-cover dark:bg-stone-800"
+            />
           )}
-          {hasMore && (
-            <details
-              className={hasKey ? 'mt-3 border-t border-stone-100 pt-1 dark:border-stone-800' : ''}
+          <h1 className="mt-2 break-words text-3xl">{pattern.title}</h1>
+          {pattern.tags.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-1" aria-label="Tags">
+              {pattern.tags.map((t) => (
+                <li key={t}>
+                  <Chip>{t}</Chip>
+                </li>
+              ))}
+            </ul>
+          )}
+        </header>
+
+        {current && (
+          <p className="rounded-3xl bg-brand-100 p-4 dark:bg-brand-950" aria-label="Aktuelle Reihe">
+            <span className="font-display text-lg font-bold text-brand-800 dark:text-brand-200">
+              {current.row.label}
+            </span>
+            <span className="ml-2">{current.row.instruction}</span>
+            <span className="mt-0.5 block text-sm text-stone-600 dark:text-stone-400">
+              {current.section.title || 'Ohne Titel'} · Reihe {current.index + 1} von{' '}
+              {current.total}
+            </span>
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {countRows(pattern) > 0 && finished ? (
+            <Button variant="primary" size="lg" onClick={() => void crochetAgain()}>
+              <RotateCcw size={20} aria-hidden="true" />
+              Nochmal häkeln
+            </Button>
+          ) : countRows(pattern) > 0 ? (
+            <ButtonLink to={`/pattern/${pattern.id}/crochet`} variant="primary" size="lg">
+              <Play size={20} aria-hidden="true" />
+              {pattern.progress.status === 'in_arbeit' ? 'Weiter häkeln' : 'Häkelmodus starten'}
+            </ButtonLink>
+          ) : (
+            <Button
+              variant="primary"
+              size="lg"
+              disabled
+              title="Die Anleitung hat noch keine Reihen"
             >
-              <summary className="min-h-11 cursor-pointer py-2 font-bold">Mehr Angaben</summary>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-                {moreMeta.map(
-                  ([label, value]) =>
+              <Play size={20} aria-hidden="true" />
+              Häkelmodus starten
+            </Button>
+          )}
+          <ButtonLink to={`/pattern/${pattern.id}/edit`} size="lg">
+            <Pencil size={18} aria-hidden="true" />
+            Bearbeiten
+          </ButtonLink>
+          <Menu
+            label="Mehr Aktionen"
+            items={[
+              {
+                label: 'Als JSON exportieren',
+                icon: <Download size={18} aria-hidden="true" />,
+                onSelect: () =>
+                  downloadTextFile(`${fileBase}.json`, exportJson(pattern), 'application/json'),
+              },
+              {
+                label: 'Als Markdown exportieren',
+                icon: <FileText size={18} aria-hidden="true" />,
+                onSelect: () =>
+                  downloadTextFile(`${fileBase}.md`, exportMarkdown(pattern), 'text/markdown'),
+              },
+              {
+                label: 'In den Papierkorb',
+                icon: <Trash2 size={18} aria-hidden="true" />,
+                tone: 'danger',
+                onSelect: () => setConfirmDelete(true),
+              },
+            ]}
+          />
+        </div>
+
+        <ConfirmDialog
+          open={confirmDelete}
+          title="In den Papierkorb verschieben?"
+          confirmLabel="In den Papierkorb"
+          onConfirm={() => {
+            setConfirmDelete(false)
+            void remove()
+          }}
+          onCancel={() => setConfirmDelete(false)}
+        >
+          „{pattern.title}“ liegt danach {TRASH_DAYS} Tage im Papierkorb und lässt sich dort
+          wiederherstellen.
+        </ConfirmDialog>
+
+        {(hasKey || hasMore) && (
+          <Card as="div" className="text-sm">
+            {hasKey && (
+              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {keyMeta.map(
+                  ({ label, value, tone, icon }) =>
                     value && (
-                      <div key={label} className="contents">
-                        <dt className="text-stone-600 dark:text-stone-400">{label}</dt>
-                        <dd className="break-words">{value}</dd>
+                      <div key={label} className="flex min-w-0 items-center gap-3">
+                        <IconTile tone={tone}>{icon}</IconTile>
+                        <div className="min-w-0">
+                          <dt className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                            {label}
+                          </dt>
+                          <dd className="break-words font-bold">{value}</dd>
+                        </div>
                       </div>
                     ),
                 )}
-                {pattern.materials.length > 0 && (
-                  <div className="contents">
-                    <dt className="text-stone-600 dark:text-stone-400">Material</dt>
-                    <dd>
-                      <ul className="list-disc pl-4">
-                        {pattern.materials.map((m, i) => (
-                          <li key={`${m}-${i}`}>{m}</li>
-                        ))}
-                      </ul>
-                    </dd>
+              </dl>
+            )}
+            {hasMore && (
+              <details
+                className={
+                  hasKey ? 'mt-3 border-t border-stone-100 pt-1 dark:border-stone-800' : ''
+                }
+              >
+                <summary className="min-h-11 cursor-pointer py-2 font-bold">Mehr Angaben</summary>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                  {moreMeta.map(
+                    ([label, value]) =>
+                      value && (
+                        <div key={label} className="contents">
+                          <dt className="text-stone-600 dark:text-stone-400">{label}</dt>
+                          <dd className="break-words">{value}</dd>
+                        </div>
+                      ),
+                  )}
+                  {pattern.materials.length > 0 && (
+                    <div className="contents">
+                      <dt className="text-stone-600 dark:text-stone-400">Material</dt>
+                      <dd>
+                        <ul className="list-disc pl-4">
+                          {pattern.materials.map((m, i) => (
+                            <li key={`${m}-${i}`}>{m}</li>
+                          ))}
+                        </ul>
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </details>
+            )}
+          </Card>
+        )}
+
+        <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} />
+
+        {pattern.description && <Markdown source={pattern.description} />}
+
+        {abbreviations.length > 0 && (
+          <Card as="div">
+            <details>
+              <summary className="min-h-11 cursor-pointer font-bold">Abkürzungen</summary>
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                {abbreviations.map(([short, long]) => (
+                  <div key={short} className="contents">
+                    <dt className="font-semibold">{short}</dt>
+                    <dd>{long}</dd>
                   </div>
-                )}
+                ))}
               </dl>
             </details>
-          )}
-        </Card>
-      )}
+          </Card>
+        )}
+      </div>
 
-      <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} />
+      <div className="space-y-4">
+        {pattern.sections.map((s) => (
+          <SectionView
+            key={s.id}
+            section={s}
+            progress={pattern.progress}
+            onSelectRow={(rowId) => void selectRow(rowId)}
+          />
+        ))}
 
-      {pattern.description && <Markdown source={pattern.description} />}
-
-      {abbreviations.length > 0 && (
-        <Card as="div">
-          <details>
-            <summary className="min-h-11 cursor-pointer font-bold">Abkürzungen</summary>
-            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-              {abbreviations.map(([short, long]) => (
-                <div key={short} className="contents">
-                  <dt className="font-semibold">{short}</dt>
-                  <dd>{long}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
-        </Card>
-      )}
-
-      {pattern.sections.map((s) => (
-        <SectionView
-          key={s.id}
-          section={s}
-          progress={pattern.progress}
-          onSelectRow={(rowId) => void selectRow(rowId)}
-        />
-      ))}
-
-      {pattern.notes && (
-        <Card as="section">
-          <h2 className="text-xl">Notizen</h2>
-          <div className="mt-2">
-            <Markdown source={pattern.notes} />
-          </div>
-        </Card>
-      )}
+        {pattern.notes && (
+          <Card as="section">
+            <h2 className="text-xl">Notizen</h2>
+            <div className="mt-2">
+              <Markdown source={pattern.notes} />
+            </div>
+          </Card>
+        )}
+      </div>
     </article>
   )
 }

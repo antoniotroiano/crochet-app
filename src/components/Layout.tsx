@@ -35,8 +35,10 @@ export default function Layout() {
   useTypingAttribute()
   const { pathname } = useLocation()
   return (
-    <div className="min-h-screen bg-paper dark:bg-stone-950 text-stone-900 dark:text-stone-100">
-      <header className="bg-paper pt-[env(safe-area-inset-top)] shadow-soft dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
+    <div className="min-h-screen bg-paper text-stone-900 dark:bg-stone-950 dark:text-stone-100">
+      <header
+        className={`bg-paper pt-[env(safe-area-inset-top)] shadow-soft dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none`}
+      >
         <div className="mx-auto flex max-w-3xl lg:max-w-5xl items-center justify-between gap-2 px-4 py-2">
           <Link
             to="/"
@@ -66,7 +68,7 @@ export default function Layout() {
       {/* Unter sm Platz für die Tab-Leiste, damit nichts darunter verschwindet. */}
       <main
         key={pathname}
-        className={`animate-fade-in mx-auto max-w-3xl px-4 lg:max-w-5xl py-6 sm:pb-6 ${
+        className={`animate-fade-in mx-auto max-w-3xl px-4 py-6 sm:pb-6 lg:max-w-5xl ${
           user ? 'pb-[calc(5rem+env(safe-area-inset-bottom))]' : ''
         }`}
       >

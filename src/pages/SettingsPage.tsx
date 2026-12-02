@@ -1,3 +1,4 @@
+import AppUpdateCard from '@/components/settings/AppUpdateCard'
 import BackupCard from '@/components/settings/BackupCard'
 import DeleteAccountCard from '@/components/settings/DeleteAccountCard'
 import PasswordCard from '@/components/settings/PasswordCard'
@@ -13,6 +14,7 @@ export default function SettingsPage() {
       <h1 className="text-3xl">Einstellungen</h1>
       <BackupCard />
       <ThemeCard />
+      <AppUpdateCard />
       <ProfileCard />
       {hasPasswordProvider(user) && <PasswordCard />}
       <DeleteAccountCard />

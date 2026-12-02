@@ -13,6 +13,7 @@ const PatternEditPage = lazy(() => import('@/pages/PatternEditPage'))
 const ImportPage = lazy(() => import('@/pages/ImportPage'))
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
 const TrashPage = lazy(() => import('@/pages/TrashPage'))
+const CounterPage = lazy(() => import('@/pages/CounterPage'))
 const CrochetModePage = lazy(() => import('@/pages/CrochetModePage'))
 
 const later = (page: ReactNode) => <Suspense fallback={<Loading />}>{page}</Suspense>
@@ -27,6 +28,7 @@ export default function AppRoutes() {
           <Route path="/pattern/:id" element={<PatternDetailPage />} />
           <Route path="/pattern/:id/edit" element={later(<PatternEditPage />)} />
           <Route path="/new" element={later(<PatternEditPage />)} />
+          <Route path="/counter" element={later(<CounterPage />)} />
           <Route path="/import" element={later(<ImportPage />)} />
           <Route path="/settings" element={later(<SettingsPage />)} />
           <Route path="/trash" element={later(<TrashPage />)} />
