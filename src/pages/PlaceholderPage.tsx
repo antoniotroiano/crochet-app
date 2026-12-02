@@ -10,7 +10,7 @@ export default function PlaceholderPage({ title, note }: Props) {
   const { id } = useParams()
   return (
     <section>
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="text-3xl">{title}</h1>
       {id && <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">ID: {id}</p>}
       <p className="mt-3 text-stone-600 dark:text-stone-400">
         {note ?? 'Platzhalter – folgt in einem späteren Paket.'}

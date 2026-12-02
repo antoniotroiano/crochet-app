@@ -157,12 +157,12 @@ export default function ImportPage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">Importieren</h1>
+      <h1 className="text-3xl">Importieren</h1>
 
       <AiPromptBox />
 
       <Card className="space-y-2">
-        <h2 className="text-lg font-semibold">2. Antwort einfügen</h2>
+        <h2 className="text-xl">2. Antwort einfügen</h2>
         <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
           Anleitung als JSON oder Markdown
           <Textarea
@@ -195,7 +195,7 @@ export default function ImportPage() {
       {entries.length > 0 && (
         <section aria-label="Eingelesene Anleitungen" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">3. Prüfen und speichern ({entries.length})</h2>
+            <h2 className="text-xl">3. Prüfen und speichern ({entries.length})</h2>
             <div className="flex gap-2">
               {pending.length > 1 && (
                 <Button variant="primary" disabled={savingAll} onClick={() => void saveAll()}>
@@ -236,7 +236,7 @@ export default function ImportPage() {
             : 'border-stone-300 dark:border-stone-600'
         }`}
       >
-        <h2 className="text-lg font-semibold">Oder: Datei wählen</h2>
+        <h2 className="text-xl">Oder: Datei wählen</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           JSON- oder Markdown-Dateien auswählen
           <span className="hidden md:inline"> oder hierher ziehen</span>. Mehrere Dateien sind
@@ -251,7 +251,7 @@ export default function ImportPage() {
             void readFiles(Array.from(e.target.files ?? []))
             e.target.value = '' // dieselbe Datei erneut wählbar
           }}
-          className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-brand-600 file:px-4 file:text-white"
+          className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-2xl file:border-0 file:bg-brand-600 file:px-4 file:text-white"
         />
       </Card>
     </section>
@@ -305,7 +305,7 @@ function EntryCard({ entry, open, onSave, onEdit, onRemove }: CardProps) {
       {entry.error && (
         <p
           role="alert"
-          className="mt-2 rounded-lg bg-red-50 dark:bg-red-950 p-2 text-sm text-red-800 dark:text-red-200"
+          className="mt-2 rounded-2xl bg-red-50 dark:bg-red-950 p-2 text-sm text-red-800 dark:text-red-200"
         >
           {entry.error}
         </p>

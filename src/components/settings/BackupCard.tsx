@@ -57,7 +57,7 @@ export default function BackupCard() {
 
   return (
     <Card as="section" aria-labelledby="data-title" className="space-y-3">
-      <h2 id="data-title" className="text-lg font-semibold">
+      <h2 id="data-title" className="text-xl">
         Daten
       </h2>
       <div className="space-y-1">

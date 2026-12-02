@@ -82,7 +82,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
   return (
     <Card as="section" aria-label="Fotos" className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Fotos</h2>
+        <h2 className="text-xl">Fotos</h2>
         <span className="text-sm text-stone-600 dark:text-stone-400">
           {images.length} von {MAX_IMAGES_PER_PATTERN}
         </span>
@@ -99,7 +99,7 @@ export default function ImageGallery({ patternId, coverImageId, editable = false
                 type="button"
                 onClick={() => setViewing(i)}
                 aria-label={`Foto ${i + 1} vergrößern`}
-                className="relative block w-full overflow-hidden rounded-lg bg-stone-100 dark:bg-stone-800"
+                className="relative block w-full overflow-hidden rounded-2xl bg-stone-100 dark:bg-stone-800"
               >
                 <img
                   src={image.thumb}

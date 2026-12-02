@@ -47,7 +47,7 @@ export default function PasswordCard() {
   const field = 'block text-sm font-medium text-stone-700 dark:text-stone-300'
   return (
     <Card as="section" aria-labelledby="password-title">
-      <h2 id="password-title" className="text-lg font-semibold">
+      <h2 id="password-title" className="text-xl">
         Passwort ändern
       </h2>
       <form onSubmit={(e) => void submit(e)} className="mt-3 space-y-3">

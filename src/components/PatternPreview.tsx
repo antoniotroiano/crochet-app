@@ -11,7 +11,7 @@ export default function PatternPreview({ draft }: { draft: PatternDraft }) {
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="break-words text-lg font-semibold">{draft.title}</h3>
+        <h3 className="break-words text-xl">{draft.title}</h3>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           {draft.sections.length} Abschnitt(e), {countRows(draft)} Reihe(n)
           {facts.length > 0 && ` · ${facts.join(' · ')}`}

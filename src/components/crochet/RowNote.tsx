@@ -45,7 +45,7 @@ export default function RowNote({ note, onSave }: Props) {
   return (
     <div className="mt-3 flex items-start justify-center gap-2 text-sm">
       {note && (
-        <p className="min-w-0 break-words rounded-lg bg-accent-50 px-3 py-1.5 text-left text-accent-900 dark:bg-accent-950 dark:text-accent-100">
+        <p className="min-w-0 break-words rounded-2xl bg-accent-50 px-3 py-1.5 text-left text-accent-900 dark:bg-accent-950 dark:text-accent-100">
           {note}
         </p>
       )}
@@ -53,7 +53,7 @@ export default function RowNote({ note, onSave }: Props) {
         type="button"
         onClick={open}
         aria-label={note ? 'Notiz zur Reihe bearbeiten' : 'Notiz zur Reihe hinzufügen'}
-        className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl text-stone-600 hover:bg-stone-100 dark:text-stone-400 dark:hover:bg-stone-800"
       >
         <Pencil size={18} aria-hidden="true" />
       </button>

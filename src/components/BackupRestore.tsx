@@ -31,7 +31,7 @@ export default function BackupRestore({ source, parsed, existingIds, onClose }: 
   if (!parsed.ok) {
     return (
       <Card as="section" aria-label="Backup" className="space-y-2">
-        <h2 className="text-lg font-semibold">Backup {source}</h2>
+        <h2 className="text-xl">Backup {source}</h2>
         <ul
           role="alert"
           className="list-disc space-y-1 pl-5 text-sm text-red-800 dark:text-red-200"
@@ -80,7 +80,7 @@ export default function BackupRestore({ source, parsed, existingIds, onClose }: 
     <Card as="section" aria-label="Backup" className="space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold">Backup wiederherstellen</h2>
+          <h2 className="text-xl">Backup wiederherstellen</h2>
           <p className="text-sm text-stone-600 dark:text-stone-400">
             {source}
             {exportedAt && ` · erstellt am ${new Date(exportedAt).toLocaleDateString('de-DE')}`}

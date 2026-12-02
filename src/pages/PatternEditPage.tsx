@@ -57,7 +57,7 @@ function NewPattern() {
 
   return (
     <section>
-      <h1 className="text-2xl font-bold">Neue Anleitung</h1>
+      <h1 className="text-3xl">Neue Anleitung</h1>
       <p className="mb-4 mt-1 text-sm text-stone-600 dark:text-stone-400">
         Fotos kannst du nach dem ersten Speichern hinzufügen.
       </p>
@@ -80,13 +80,13 @@ function EditExisting({ id }: { id: string }) {
   if (!pattern) {
     return (
       <section>
-        <h1 className="text-2xl font-bold">Nicht gefunden</h1>
+        <h1 className="text-3xl">Nicht gefunden</h1>
         <p className="mt-2 text-stone-600 dark:text-stone-400">
           Diese Anleitung gibt es nicht (mehr).
         </p>
         <Link
           to="/"
-          className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white"
+          className="mt-4 inline-flex min-h-11 items-center rounded-2xl bg-brand-600 px-4 text-sm font-medium text-white"
         >
           Zur Liste
         </Link>
@@ -112,10 +112,10 @@ function TrashedNotice({ pattern }: { pattern: Pattern }) {
   }
   return (
     <section className="space-y-3">
-      <h1 className="break-words text-2xl font-bold">{pattern.title}</h1>
+      <h1 className="break-words text-3xl">{pattern.title}</h1>
       <p
         role="status"
-        className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-900 dark:text-amber-100"
+        className="rounded-2xl bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-900 dark:text-amber-100"
       >
         Diese Anleitung liegt im Papierkorb ({trashDaysLeft(pattern)} Tage bis zum endgültigen
         Löschen). Hole sie zurück, um sie zu bearbeiten.
@@ -148,7 +148,7 @@ function EditForm({ pattern }: { pattern: Pattern }) {
 
   return (
     <section>
-      <h1 className="mb-4 text-2xl font-bold">Anleitung bearbeiten</h1>
+      <h1 className="mb-4 text-3xl">Anleitung bearbeiten</h1>
       <div className="mb-4">
         <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} editable />
         <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">

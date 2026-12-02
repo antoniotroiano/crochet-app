@@ -178,7 +178,7 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
         />
       </Card>
 
-      <h2 className="text-lg font-semibold">Abschnitte</h2>
+      <h2 className="text-xl">Abschnitte</h2>
       {draft.sections.length === 0 && (
         <p className="text-sm text-stone-600 dark:text-stone-400">Noch keine Abschnitte.</p>
       )}
@@ -214,7 +214,7 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
       </Card>
 
       {/* Immer sichtbar; auf dem Handy über der Tab-Leiste (3,5 rem + Safe-Area). Beim Tippen scrollt sie mit, damit sie nicht über der Tastatur klebt. */}
-      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 typing:static -mx-4 space-y-2 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:bottom-0 dark:border-stone-700 dark:bg-stone-900/95">
+      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 typing:static -mx-4 -mb-6 space-y-2 bg-white/95 px-4 py-3 shadow-[0_-4px_18px_-8px_rgb(60_45_25/0.18)] backdrop-blur sm:bottom-0 dark:border-t dark:border-stone-700 dark:bg-stone-900/95">
         {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
         <div className="flex gap-2">
           <Button type="submit" variant="primary" className="flex-1 sm:flex-none" disabled={saving}>

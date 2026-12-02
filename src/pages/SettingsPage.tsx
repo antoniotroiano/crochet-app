@@ -10,7 +10,7 @@ export default function SettingsPage() {
   const { user } = useAuth()
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-bold">Einstellungen</h1>
+      <h1 className="text-3xl">Einstellungen</h1>
       <BackupCard />
       <ThemeCard />
       <ProfileCard />

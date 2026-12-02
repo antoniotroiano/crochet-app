@@ -54,7 +54,7 @@ export default function ProfileCard() {
 
   return (
     <Card as="section" aria-labelledby="account-title" className="space-y-3">
-      <h2 id="account-title" className="text-lg font-semibold">
+      <h2 id="account-title" className="text-xl">
         Konto
       </h2>
       <p className="text-sm text-stone-600 dark:text-stone-400">

@@ -69,7 +69,7 @@ export default function Menu({ label = 'Mehr', items }: { label?: string; items:
             if (e.key === 'ArrowDown') move(e, 1)
             else if (e.key === 'ArrowUp') move(e, -1)
           }}
-          className="animate-pop absolute right-0 z-20 mt-1 min-w-52 overflow-hidden rounded-lg border border-stone-200 bg-white py-1 shadow-lg dark:border-stone-700 dark:bg-stone-900"
+          className="animate-pop absolute right-0 z-20 mt-1 min-w-52 overflow-hidden rounded-2xl border border-stone-200 bg-white py-1 shadow-lg dark:border-stone-700 dark:bg-stone-900"
         >
           {items.map((item) => (
             <button

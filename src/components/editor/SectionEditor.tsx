@@ -180,7 +180,7 @@ export default function SectionEditor({
       {removed && (
         <p
           role="status"
-          className="flex flex-wrap items-center gap-2 rounded-lg bg-stone-100 px-3 py-1 text-sm text-stone-700 dark:bg-stone-800 dark:text-stone-300"
+          className="flex flex-wrap items-center gap-2 rounded-2xl bg-stone-100 px-3 py-1 text-sm text-stone-700 dark:bg-stone-800 dark:text-stone-300"
         >
           Reihe {removed.number} gelöscht.
           <Button variant="ghost" onClick={restoreRow}>
@@ -194,7 +194,7 @@ export default function SectionEditor({
         Reihe hinzufügen
       </Button>
 
-      <details className="rounded-lg border border-dashed border-stone-300 dark:border-stone-600 p-3">
+      <details className="rounded-2xl border border-dashed border-stone-300 dark:border-stone-600 p-3">
         <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-stone-700 dark:text-stone-300">
           Mehrere Reihen auf einmal einfügen
         </summary>

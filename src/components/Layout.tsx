@@ -36,7 +36,7 @@ export default function Layout() {
   const { pathname } = useLocation()
   return (
     <div className="min-h-screen bg-paper dark:bg-stone-950 text-stone-900 dark:text-stone-100">
-      <header className="bg-white pt-[env(safe-area-inset-top)] shadow-soft dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
+      <header className="bg-paper pt-[env(safe-area-inset-top)] shadow-soft dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
         <div className="mx-auto flex max-w-3xl lg:max-w-5xl items-center justify-between gap-2 px-4 py-2">
           <Link
             to="/"

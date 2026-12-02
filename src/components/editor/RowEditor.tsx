@@ -80,7 +80,7 @@ export default function RowEditor(props: Props) {
   }
 
   return (
-    <li className="rounded-lg border border-stone-200 bg-stone-50 p-2 dark:border-stone-700 dark:bg-stone-950">
+    <li className="rounded-2xl bg-brand-50 p-2 dark:bg-stone-950 dark:ring-1 dark:ring-stone-800">
       <div className="flex flex-wrap items-end gap-2">
         <LabeledField label="Label" className="w-16 shrink-0 sm:w-20" hideFromSm={!isFirst}>
           <Input

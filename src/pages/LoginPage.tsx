@@ -94,7 +94,7 @@ export default function LoginPage() {
           abarbeiten.
         </p>
       </div>
-      <h1 className="text-2xl font-bold">Anmelden</h1>
+      <h1 className="text-3xl">Anmelden</h1>
 
       <Button block className="mt-4" disabled={busy} onClick={() => void run(signInWithGoogle)}>
         <GoogleLogo />
@@ -131,7 +131,7 @@ export default function LoginPage() {
         {info && (
           <p
             role="status"
-            className="rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-200"
+            className="rounded-2xl bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-200"
           >
             {info}
           </p>

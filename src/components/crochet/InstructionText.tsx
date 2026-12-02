@@ -51,7 +51,7 @@ export default function InstructionText({ text, abbreviations, className = 'text
       {open && (
         <p
           role="status"
-          className="animate-pop mt-2 inline-flex items-center gap-2 rounded-xl bg-brand-50 py-1 pl-3 pr-1 text-base text-brand-900 dark:bg-brand-950 dark:text-brand-100"
+          className="animate-pop mt-2 inline-flex items-center gap-2 rounded-3xl bg-brand-50 py-1 pl-3 pr-1 text-base text-brand-900 dark:bg-brand-950 dark:text-brand-100"
         >
           <span>
             <strong>{open}</strong> = {abbreviations?.[open] || 'keine Erklärung hinterlegt'}

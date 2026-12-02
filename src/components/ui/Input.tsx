@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { FIELD_CLASS } from './button-styles'
 
 const cx = (extra?: string) => (extra ? `${FIELD_CLASS} ${extra}` : FIELD_CLASS)
@@ -12,6 +13,16 @@ export function Textarea({ className, ...rest }: ComponentProps<'textarea'>) {
   return <textarea className={cx(className)} {...rest} />
 }
 
+/** Auswahlfeld mit eigenem Pfeil: etwas Abstand zum Rand statt des Systempfeils. */
 export function Select({ className, ...rest }: ComponentProps<'select'>) {
-  return <select className={cx(className)} {...rest} />
+  return (
+    <span className="relative block">
+      <select className={cx(`appearance-none pr-11 ${className ?? ''}`.trim())} {...rest} />
+      <ChevronDown
+        size={18}
+        aria-hidden="true"
+        className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-stone-500 dark:text-stone-400"
+      />
+    </span>
+  )
 }

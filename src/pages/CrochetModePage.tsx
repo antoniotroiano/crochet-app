@@ -233,7 +233,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-paper text-stone-900 short:grid short:max-w-4xl short:grid-cols-[minmax(0,1fr)_18rem] short:grid-rows-[auto_1fr] dark:bg-stone-950 dark:text-stone-100">
-      <header className="sticky top-0 z-20 bg-white px-2 py-1 shadow-soft pt-[calc(0.25rem+env(safe-area-inset-top))] short:col-span-2 dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
+      <header className="sticky top-0 z-20 bg-paper px-2 py-1 shadow-soft pt-[calc(0.25rem+env(safe-area-inset-top))] short:col-span-2 dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
         <h1 className="sr-only">{pattern.title}</h1>
         <div className="flex items-center gap-1">
           <Link

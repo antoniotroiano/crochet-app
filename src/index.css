@@ -136,7 +136,7 @@
     position: fixed;
     inset: 0 0 auto 0;
     height: env(safe-area-inset-top);
-    background: #fff;
+    background: var(--color-paper);
     z-index: 60;
     pointer-events: none;
   }

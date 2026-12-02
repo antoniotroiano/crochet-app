@@ -75,7 +75,7 @@ export default function TrashPage() {
         Einstellungen
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Papierkorb</h1>
+        <h1 className="text-3xl">Papierkorb</h1>
         {trashed.length > 0 && (
           <Button variant="secondary" onClick={() => setPending({ kind: 'all' })}>
             <Trash2 size={18} aria-hidden="true" />
@@ -102,7 +102,7 @@ export default function TrashPage() {
           return (
             <Card as="li" key={p.id} className="space-y-2">
               <div>
-                <h2 className="break-words text-lg font-semibold">{p.title}</h2>
+                <h2 className="break-words text-xl">{p.title}</h2>
                 <p className="text-sm text-stone-600 dark:text-stone-400">
                   Noch {days} {days === 1 ? 'Tag' : 'Tage'} bis zum endgültigen Löschen
                 </p>

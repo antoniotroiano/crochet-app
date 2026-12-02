@@ -9,7 +9,7 @@ export default function ThemeCard() {
   const [pref, setPref] = useTheme()
   return (
     <Card as="section" aria-labelledby="theme-title" className="space-y-3">
-      <h2 id="theme-title" className="text-lg font-semibold">
+      <h2 id="theme-title" className="text-xl">
         Darstellung
       </h2>
       <div role="group" aria-label="Design" className="flex flex-wrap gap-2">

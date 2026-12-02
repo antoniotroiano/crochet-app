@@ -50,7 +50,7 @@ export default function DeleteAccountCard() {
       aria-labelledby="delete-title"
       className="space-y-3 border-red-200 dark:border-red-900"
     >
-      <h2 id="delete-title" className="text-lg font-semibold">
+      <h2 id="delete-title" className="text-xl">
         Konto löschen
       </h2>
       <p className="text-sm text-stone-600 dark:text-stone-400">
@@ -73,9 +73,9 @@ export default function DeleteAccountCard() {
           onClick={(e) => {
             if (e.target === dialogRef.current) close()
           }}
-          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-stone-200 bg-white p-5 text-stone-900 shadow-xl backdrop:bg-black/50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border border-stone-200 bg-white p-5 text-stone-900 shadow-xl backdrop:bg-black/50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
         >
-          <h2 id={titleId} className="text-lg font-semibold">
+          <h2 id={titleId} className="text-xl">
             Konto endgültig löschen?
           </h2>
           <form onSubmit={(e) => void submit(e)} className="mt-3 space-y-3">
