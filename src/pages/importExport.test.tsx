@@ -109,7 +109,7 @@ describe('ImportPage', () => {
     // jsdom: File.text() ist nicht überall vorhanden
     for (const f of [ok, bad]) f.text = () => Promise.resolve(f === ok ? walJson : 'kein json')
     fireEvent.change(screen.getByLabelText('Dateien auswählen'), { target: { files: [ok, bad] } })
-    await screen.findByText('Vorschau (2)')
+    await screen.findByText('3. Prüfen und speichern (2)')
     expect(
       screen.queryByRole('button', { name: /Alle gültigen speichern/ }),
     ).not.toBeInTheDocument()
@@ -122,7 +122,7 @@ describe('ImportPage', () => {
     renderPage(<ImportPage />)
     const wal = { ...createEmptyPattern(), title: 'A' }
     paste(exportCollection([wal, { ...wal, title: 'B' }]))
-    expect(screen.getByText('Vorschau (2)')).toBeInTheDocument()
+    expect(screen.getByText('3. Prüfen und speichern (2)')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Alle gültigen speichern (2)' }))
     await waitFor(() => expect(createPattern).toHaveBeenCalledTimes(2))
     expect(screen.getAllByText('Gespeichert')).toHaveLength(2)
@@ -134,6 +134,30 @@ describe('ImportPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Im Editor öffnen' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/new'))
     expect((router.state.location.state as { draft: PatternDraft }).draft.title).toBe('Kleiner Wal')
+  })
+
+  it('zeigt eine Zusammenfassung und erkennt einen Code-Block aus dem Chat', () => {
+    renderPage(<ImportPage />)
+    paste(
+      '```json\n' +
+        JSON.stringify({
+          title: 'Kleiner Wal',
+          sections: [{ title: 'K', rows: [{ instruction: 'x' }, { instruction: 'y' }] }],
+        }) +
+        '\n```',
+    )
+    const list = screen.getByRole('region', { name: 'Eingelesene Anleitungen' })
+    expect(list).toHaveTextContent('Erkannt: 1 Abschnitt(e), 2 Reihe(n)')
+    expect(list).toHaveTextContent('Code-Block aus dem Chat erkannt und entfernt.')
+  })
+
+  it('„Beispiel einfügen“ füllt das Feld mit einem gültigen Beispiel', () => {
+    renderPage(<ImportPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Beispiel einfügen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Einlesen' }))
+    const list = screen.getByRole('region', { name: 'Eingelesene Anleitungen' })
+    expect(list).toHaveTextContent('Beispiel: Kleiner Ball')
+    expect(within(list).getByRole('button', { name: 'Speichern' })).toBeEnabled()
   })
 
   it('setzt den Wunsch in den KI-Prompt ein', () => {

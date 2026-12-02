@@ -23,10 +23,10 @@ export default function AiPromptBox() {
 
   return (
     <Card as="section" className="space-y-3">
-      <h2 className="text-lg font-semibold">Anleitung mit KI erstellen</h2>
+      <h2 className="text-lg font-semibold">1. Anleitung mit KI erstellen</h2>
       <p className="text-sm text-stone-600 dark:text-stone-400">
-        Beschreibe deinen Wunsch, kopiere den fertigen Text in einen KI-Chat und importiere die
-        Antwort oben.
+        Beschreibe deinen Wunsch und kopiere den fertigen Prompt in einen KI-Chat. Die KI antwortet
+        im passenden Format (JSON); diese Antwort fügst du unten ein.
       </p>
       <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
         Dein Wunsch

@@ -2,13 +2,13 @@ import { useMemo, useRef, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BackupRestore from '@/components/BackupRestore'
 import AiPromptBox from '@/components/AiPromptBox'
-import { Check, FilePlus, Pencil, Save, Trash2 } from 'lucide-react'
+import { Check, FilePlus, Pencil, Save, Sparkles, Trash2 } from 'lucide-react'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import { Chip } from '@/components/ui/Chip'
 import { Textarea } from '@/components/ui/Input'
 import PatternPreview from '@/components/PatternPreview'
-import type { PatternDraft } from '@/domain/pattern'
+import { countRows, type PatternDraft } from '@/domain/pattern'
 import { createPattern } from '@/firebase/patternsRepo'
 import { useAuth } from '@/hooks/useAuth'
 import { usePatterns } from '@/hooks/usePatterns'
@@ -22,6 +22,8 @@ interface Entry {
   id: string
   source: string
   label?: string
+  /** Hinweis, was beim Einlesen automatisch angepasst wurde. */
+  note?: string
   result: Result<PatternDraft, ImportError[]>
   savedId?: string
   saving?: boolean
@@ -29,6 +31,30 @@ interface Entry {
 }
 
 const ACCEPT = '.json,.md,.markdown,.txt'
+
+/** Kleines gültiges Beispiel, damit man den Ablauf ohne KI ausprobieren kann. */
+const SAMPLE = JSON.stringify(
+  {
+    format: 'crochet-pattern',
+    version: 1,
+    title: 'Beispiel: Kleiner Ball',
+    category: 'Amigurumi',
+    hookSize: '3 mm',
+    abbreviations: { fM: 'feste Masche', zun: 'Zunahme' },
+    sections: [
+      {
+        title: 'Ball',
+        rows: [
+          { label: 'R1', instruction: '6 fM in Fadenring', stitchCount: 6 },
+          { label: 'R2', instruction: '6 zun', stitchCount: 12 },
+          { label: 'R3–4', instruction: '12 fM', stitchCount: 12, repeat: 2 },
+        ],
+      },
+    ],
+  },
+  null,
+  2,
+)
 
 export default function ImportPage() {
   const { user } = useAuth()
@@ -59,6 +85,9 @@ export default function ImportPage() {
       id: newId(),
       source,
       label: item.label,
+      note: /^```/.test(content.trim())
+        ? 'Code-Block aus dem Chat erkannt und entfernt.'
+        : undefined,
       result: item.result,
     }))
     setEntries((list) => [...list, ...added])
@@ -130,39 +159,10 @@ export default function ImportPage() {
     <section className="space-y-4">
       <h1 className="text-2xl font-bold">Importieren</h1>
 
-      <Card
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-        className={`space-y-2 border-2 border-dashed transition-colors duration-150 ${
-          dragging
-            ? 'border-brand-500 bg-brand-50 dark:bg-brand-950'
-            : 'border-stone-300 dark:border-stone-600'
-        }`}
-      >
-        <h2 className="text-lg font-semibold">Datei wählen</h2>
-        <p className="text-sm text-stone-600 dark:text-stone-400">
-          JSON- oder Markdown-Dateien auswählen oder hierher ziehen. Mehrere Dateien sind möglich.
-          Auch ein Backup aus den Einstellungen lässt sich so wiederherstellen.
-        </p>
-        <input
-          type="file"
-          multiple
-          accept={ACCEPT}
-          aria-label="Dateien auswählen"
-          onChange={(e) => {
-            void readFiles(Array.from(e.target.files ?? []))
-            e.target.value = '' // dieselbe Datei erneut wählbar
-          }}
-          className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-brand-600 file:px-4 file:text-white"
-        />
-      </Card>
+      <AiPromptBox />
 
       <Card className="space-y-2">
-        <h2 className="text-lg font-semibold">Text einfügen</h2>
+        <h2 className="text-lg font-semibold">2. Antwort einfügen</h2>
         <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
           Anleitung als JSON oder Markdown
           <Textarea
@@ -176,6 +176,10 @@ export default function ImportPage() {
         <Button variant="primary" disabled={text.trim() === ''} onClick={readText}>
           <FilePlus size={18} aria-hidden="true" />
           Einlesen
+        </Button>
+        <Button className="ml-2" onClick={() => setText(SAMPLE)}>
+          <Sparkles size={18} aria-hidden="true" />
+          Beispiel einfügen
         </Button>
       </Card>
 
@@ -191,7 +195,7 @@ export default function ImportPage() {
       {entries.length > 0 && (
         <section aria-label="Eingelesene Anleitungen" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">Vorschau ({entries.length})</h2>
+            <h2 className="text-lg font-semibold">3. Prüfen und speichern ({entries.length})</h2>
             <div className="flex gap-2">
               {pending.length > 1 && (
                 <Button variant="primary" disabled={savingAll} onClick={() => void saveAll()}>
@@ -219,7 +223,37 @@ export default function ImportPage() {
         </section>
       )}
 
-      <AiPromptBox />
+      <Card
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onDrop}
+        className={`space-y-2 border-2 border-dashed transition-colors duration-150 ${
+          dragging
+            ? 'border-brand-500 bg-brand-50 dark:bg-brand-950'
+            : 'border-stone-300 dark:border-stone-600'
+        }`}
+      >
+        <h2 className="text-lg font-semibold">Oder: Datei wählen</h2>
+        <p className="text-sm text-stone-600 dark:text-stone-400">
+          JSON- oder Markdown-Dateien auswählen
+          <span className="hidden md:inline"> oder hierher ziehen</span>. Mehrere Dateien sind
+          möglich. Auch ein Backup aus den Einstellungen lässt sich so wiederherstellen.
+        </p>
+        <input
+          type="file"
+          multiple
+          accept={ACCEPT}
+          aria-label="Dateien auswählen"
+          onChange={(e) => {
+            void readFiles(Array.from(e.target.files ?? []))
+            e.target.value = '' // dieselbe Datei erneut wählbar
+          }}
+          className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-brand-600 file:px-4 file:text-white"
+        />
+      </Card>
     </section>
   )
 }
@@ -242,6 +276,16 @@ function EntryCard({ entry, open, onSave, onEdit, onRemove }: CardProps) {
         <div className="min-w-0">
           <p className="break-words font-medium">{name}</p>
           <p className="text-xs text-stone-600 dark:text-stone-400">{where}</p>
+          {result.ok && (
+            <p className="mt-1 text-sm text-stone-700 dark:text-stone-300">
+              Erkannt: {result.value.sections.length} Abschnitt(e), {countRows(result.value)}{' '}
+              Reihe(n)
+              {result.value.hookSize && ` · Nadel ${result.value.hookSize}`}
+            </p>
+          )}
+          {entry.note && (
+            <p className="mt-1 text-sm text-stone-700 dark:text-stone-300">{entry.note}</p>
+          )}
         </div>
         <Chip className="shrink-0" tone={entry.savedId ? 'emerald' : result.ok ? 'neutral' : 'red'}>
           {entry.savedId ? 'Gespeichert' : result.ok ? 'Bereit' : 'Fehler'}
