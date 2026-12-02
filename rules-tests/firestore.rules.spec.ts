@@ -59,9 +59,84 @@ beforeAll(async () => {
 afterAll(() => env.cleanup())
 beforeEach(() => env.clearFirestore())
 
+// Fotos gibt es nur zu einer vorhandenen Anleitung (users/alice/patterns/p1).
+const seedPattern = () =>
+  env.withSecurityRulesDisabled((c) =>
+    setDoc(
+      doc(c.firestore(), 'users/alice/patterns/p1'),
+      pattern('alice', { createdAt: new Date(), updatedAt: new Date() }),
+    ),
+  )
+
 const alice = () => env.authenticatedContext('alice').firestore()
 const bob = () => env.authenticatedContext('bob').firestore()
 const anon = () => env.unauthenticatedContext().firestore()
+
+describe('Anleitungen: Felder und Grenzen', () => {
+  const ref = () => doc(alice(), 'users/alice/patterns/p1')
+  const list = (n: number) => Array.from({ length: n }, (_, i) => `t${i}`)
+
+  it('lehnt Zusatzfelder ab (anlegen und ändern)', async () => {
+    await assertFails(setDoc(ref(), pattern('alice', { junk: 'x' })))
+    await setDoc(ref(), pattern('alice'))
+    await assertFails(updateDoc(ref(), { junk: 'x', updatedAt: serverTimestamp() }))
+  })
+  it('akzeptiert alle Felder des Anleitungs-Schemas', async () => {
+    await assertSucceeds(
+      setDoc(
+        ref(),
+        pattern('alice', {
+          description: 'd',
+          category: 'Tiere',
+          difficulty: 'mittel',
+          hookSize: '3 mm',
+          yarn: 'Baumwolle',
+          gauge: '10x10',
+          abbreviations: { fm: 'Feste Masche' },
+          notes: 'n',
+          coverImageId: 'i1',
+          coverThumb: 'x',
+          source: 'import',
+        }),
+      ),
+    )
+    await assertSucceeds(
+      updateDoc(ref(), { deletedAt: serverTimestamp(), updatedAt: serverTimestamp() }),
+    )
+  })
+  it('begrenzt tags, materials und sections', async () => {
+    await assertSucceeds(setDoc(ref(), pattern('alice', { tags: list(50), materials: list(100) })))
+    await assertFails(
+      setDoc(doc(alice(), 'users/alice/patterns/p2'), pattern('alice', { tags: list(51) })),
+    )
+    await assertFails(
+      setDoc(doc(alice(), 'users/alice/patterns/p3'), pattern('alice', { materials: list(101) })),
+    )
+    await assertSucceeds(
+      setDoc(doc(alice(), 'users/alice/patterns/p4'), pattern('alice', { sections: list(200) })),
+    )
+    await assertFails(
+      setDoc(doc(alice(), 'users/alice/patterns/p5'), pattern('alice', { sections: list(201) })),
+    )
+  })
+  it('begrenzt description und notes auf unter 100000 Zeichen und verlangt Strings', async () => {
+    await assertSucceeds(setDoc(ref(), pattern('alice', { description: 'x'.repeat(99_999) })))
+    const p2 = doc(alice(), 'users/alice/patterns/p2')
+    await assertFails(setDoc(p2, pattern('alice', { description: 'x'.repeat(100_000) })))
+    await assertFails(setDoc(p2, pattern('alice', { notes: 'x'.repeat(100_000) })))
+    await assertFails(setDoc(p2, pattern('alice', { description: 5 })))
+    await assertFails(setDoc(p2, pattern('alice', { notes: ['x'] })))
+    await assertFails(
+      updateDoc(ref(), { notes: 'x'.repeat(100_000), updatedAt: serverTimestamp() }),
+    )
+  })
+  it('source ist manual oder import', async () => {
+    await assertFails(setDoc(ref(), pattern('alice', { source: 'hack' })))
+    const ohneSource: Record<string, unknown> = pattern('alice')
+    delete ohneSource.source
+    await assertFails(setDoc(ref(), ohneSource))
+  })
+})
 
 describe('Anleitungen', () => {
   it('Besitzerin darf anlegen, lesen, ändern, löschen', async () => {
@@ -156,6 +231,7 @@ describe('Anleitungen', () => {
 })
 
 describe('Profil und Bilder', () => {
+  beforeEach(seedPattern)
   it('Profil nur für die Besitzerin', async () => {
     await assertSucceeds(
       setDoc(
@@ -166,6 +242,19 @@ describe('Profil und Bilder', () => {
     )
     await assertFails(getDoc(doc(bob(), 'users/alice')))
     await assertFails(setDoc(doc(bob(), 'users/alice'), { displayName: 'x' }))
+  })
+  it('Profil: nur displayName und createdAt, Name höchstens 100 Zeichen', async () => {
+    const ref = doc(alice(), 'users/alice')
+    await assertSucceeds(
+      setDoc(ref, { displayName: 'x'.repeat(100), createdAt: serverTimestamp() }),
+    )
+    await assertSucceeds(setDoc(ref, { displayName: 'Neu' }, { merge: true }))
+    await assertFails(setDoc(ref, { displayName: 'x'.repeat(101) }, { merge: true }))
+    await assertFails(setDoc(ref, { displayName: 5 }, { merge: true }))
+    await assertFails(setDoc(ref, { displayName: 'A', junk: 'x' }, { merge: true }))
+    await assertFails(setDoc(ref, { displayName: 'A', createdAt: 'gestern' }, { merge: true }))
+    await assertFails(setDoc(doc(alice(), 'users/alice'), { createdAt: serverTimestamp() }))
+    await assertSucceeds(deleteDoc(ref))
   })
   it('Bilder nur für die Besitzerin', async () => {
     await assertSucceeds(setDoc(doc(alice(), 'users/alice/patterns/p1/images/i1'), image()))
@@ -272,8 +361,40 @@ describe('Profil und Bilder', () => {
     await assertFails(updateDoc(ref, { createdAt: new Date(0) }))
     await assertFails(updateDoc(ref, { thumb: 5 }))
   })
+  it('Metadaten: thumb, width und height sind unveränderlich, auch mit gültigem Wert', async () => {
+    const ref = doc(alice(), 'users/alice/patterns/p1/images/i1')
+    await setDoc(ref, image())
+    await assertFails(updateDoc(ref, { thumb: 'data:image/webp;base64,CC' }))
+    await assertFails(updateDoc(ref, { width: 10 }))
+    await assertFails(updateDoc(ref, { height: 10 }))
+    await assertFails(updateDoc(ref, { junk: 'x' }))
+    await assertSucceeds(updateDoc(ref, { caption: 'ok' }))
+  })
+  it('Fotos nur mit vorhandener Anleitung', async () => {
+    const img = doc(alice(), 'users/alice/patterns/gibtsnicht/images/i1')
+    await assertFails(setDoc(img, image()))
+    await assertFails(
+      setDoc(doc(alice(), 'users/alice/patterns/gibtsnicht/imageData/i1'), imageData()),
+    )
+  })
+  it('Fotos zusammen mit der Anleitung im selben Batch (Backup) sind erlaubt', async () => {
+    const db = alice()
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'users/alice/patterns/neu'), pattern('alice'))
+    batch.set(doc(db, 'users/alice/patterns/neu/images/i1'), image())
+    batch.set(doc(db, 'users/alice/patterns/neu/imageData/i1'), imageData())
+    await assertSucceeds(batch.commit())
+  })
+  it('Foto und Anleitung gleichzeitig löschen bleibt möglich', async () => {
+    await setDoc(doc(alice(), 'users/alice/patterns/p1/images/i1'), image())
+    const db = alice()
+    const batch = writeBatch(db)
+    batch.delete(doc(db, 'users/alice/patterns/p1/images/i1'))
+    batch.delete(doc(db, 'users/alice/patterns/p1'))
+    await assertSucceeds(batch.commit())
+  })
   it('coverThumb ist auf 30 KB begrenzt', async () => {
-    const ref = doc(alice(), 'users/alice/patterns/p1')
+    const ref = doc(alice(), 'users/alice/patterns/p9')
     await assertSucceeds(setDoc(ref, pattern('alice', { coverThumb: 'x'.repeat(29_000) })))
     await assertSucceeds(
       updateDoc(ref, { coverThumb: 'y'.repeat(100), updatedAt: serverTimestamp() }),

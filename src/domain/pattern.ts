@@ -1,6 +1,13 @@
 import { z } from 'zod'
 import { newId } from '@/lib/ids'
 
+/** Grenzen, die auch `firestore.rules` prüft (beide Stellen gemeinsam ändern). */
+export const MAX_TAGS = 50
+export const MAX_MATERIALS = 100
+export const MAX_SECTIONS = 200
+/** Längster erlaubter Text für `description` und `notes` (Zeichen). */
+export const MAX_TEXT_LENGTH = 99_999
+
 export const difficultySchema = z.enum(['anfaenger', 'mittel', 'fortgeschritten'])
 export type Difficulty = z.infer<typeof difficultySchema>
 
