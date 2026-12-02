@@ -207,8 +207,8 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
         </Field>
       </Card>
 
-      {/* Immer sichtbar; auf dem Handy über der Tab-Leiste (3,5 rem + Safe-Area). */}
-      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 space-y-2 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:bottom-0 dark:border-stone-700 dark:bg-stone-900/95">
+      {/* Immer sichtbar; auf dem Handy über der Tab-Leiste (3,5 rem + Safe-Area). Beim Tippen scrollt sie mit, damit sie nicht über der Tastatur klebt. */}
+      <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 typing:static -mx-4 space-y-2 border-t border-stone-200 bg-white/95 px-4 py-3 backdrop-blur sm:bottom-0 dark:border-stone-700 dark:bg-stone-900/95">
         {saveError && <ErrorNotice>{saveError}</ErrorNotice>}
         <div className="flex gap-2">
           <Button type="submit" variant="primary" className="flex-1 sm:flex-none" disabled={saving}>

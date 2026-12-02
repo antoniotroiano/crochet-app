@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Download, FileText, Pencil, Play, Trash2, Undo2 } from 'lucide-react'
+import { ArrowLeft, Download, FileText, Pencil, Play, RotateCcw, Trash2, Undo2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ImageGallery from '@/components/ImageGallery'
 import { Button, ButtonLink } from '@/components/ui/Button'
@@ -11,10 +11,10 @@ import ErrorNotice from '@/components/ui/ErrorNotice'
 import Loading from '@/components/ui/Loading'
 import { useToast } from '@/components/ui/toast-context'
 import Markdown from '@/components/Markdown'
-import { STATUS_LABEL } from '@/components/PatternCard'
+import { lastCompletedText, runsText, STATUS_LABEL } from '@/components/PatternCard'
 import SectionView from '@/components/SectionView'
 import { countRows, type Difficulty } from '@/domain/pattern'
-import { locateCurrent, percentDone, setCurrentRow } from '@/domain/progress'
+import { locateCurrent, percentDone, setCurrentRow, startNewRun } from '@/domain/progress'
 import { restorePattern, trashPattern, updateProgress } from '@/firebase/patternsRepo'
 import { useAuth } from '@/hooks/useAuth'
 import { usePattern } from '@/hooks/usePattern'
@@ -96,6 +96,17 @@ export default function PatternDetailPage() {
     }
   }
 
+  /** „Nochmal häkeln“: neuer Durchgang (alles offen), dann direkt in den Häkelmodus. */
+  async function crochetAgain() {
+    if (!user || !pattern) return
+    try {
+      await awaitIfOnline(updateProgress(user.uid, pattern.id, startNewRun(pattern.progress)))
+      navigate(`/pattern/${pattern.id}/crochet`)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.')
+    }
+  }
+
   /** Setzt den Fortschritt sofort und bietet „Rückgängig“ an (alter Stand wird zurückgeschrieben). */
   async function selectRow(rowId: string) {
     if (!user || !pattern) return
@@ -152,11 +163,18 @@ export default function PatternDetailPage() {
     ['Kategorie', pattern.category],
     ['Schwierigkeit', pattern.difficulty ? DIFFICULTY_LABEL[pattern.difficulty] : undefined],
     ['Maschenprobe', pattern.gauge],
-    ['Status', `${STATUS_LABEL[pattern.progress.status]} (${percent} %)`],
+    [
+      'Status',
+      pattern.progress.status === 'fertig'
+        ? runsText(pattern.progress)
+        : `${STATUS_LABEL[pattern.progress.status]} (${percent} %)`,
+    ],
   ]
   const hasMore = moreMeta.some(([, v]) => v) || pattern.materials.length > 0
   const current =
     pattern.progress.status === 'in_arbeit' ? locateCurrent(pattern, pattern.progress) : null
+  const finished = pattern.progress.status === 'fertig'
+  const lastDone = lastCompletedText(pattern.progress)
   const abbreviations = Object.entries(pattern.abbreviations ?? {})
 
   const fileBase = safeFileName(pattern.title)
@@ -202,8 +220,28 @@ export default function PatternDetailPage() {
         </p>
       )}
 
+      {(finished || (pattern.progress.completedRuns ?? 0) > 0) && (
+        <p
+          role="status"
+          className="rounded-xl bg-accent-50 p-3 text-accent-900 dark:bg-accent-950 dark:text-accent-100"
+        >
+          <span className="font-display text-lg font-bold">{runsText(pattern.progress)}</span>
+          {lastDone && <span className="ml-2 text-sm">zuletzt am {lastDone}</span>}
+          {finished && (
+            <span className="mt-0.5 block text-sm">
+              Die Anleitung bleibt jederzeit offen: lesen, ansehen, später nochmal häkeln.
+            </span>
+          )}
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
-        {countRows(pattern) > 0 ? (
+        {countRows(pattern) > 0 && finished ? (
+          <Button variant="primary" size="lg" onClick={() => void crochetAgain()}>
+            <RotateCcw size={20} aria-hidden="true" />
+            Nochmal häkeln
+          </Button>
+        ) : countRows(pattern) > 0 ? (
           <ButtonLink to={`/pattern/${pattern.id}/crochet`} variant="primary" size="lg">
             <Play size={20} aria-hidden="true" />
             {pattern.progress.status === 'in_arbeit' ? 'Weiter häkeln' : 'Häkelmodus starten'}

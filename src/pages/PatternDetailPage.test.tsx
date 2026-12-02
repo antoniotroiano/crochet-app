@@ -69,6 +69,7 @@ function renderPage() {
   const router = createMemoryRouter(
     [
       { path: '/pattern/:id', element: <PatternDetailPage /> },
+      { path: '/pattern/:id/crochet', element: <p>Häkelmodus</p> },
       { path: '/', element: <p>Liste</p> },
     ],
     { initialEntries: ['/pattern/p1'] },
@@ -234,5 +235,46 @@ describe('Detailansicht: Papierkorb', () => {
     expect(screen.getByRole('link', { name: 'Zum Papierkorb' })).toHaveAttribute('href', '/trash')
     fireEvent.click(screen.getByRole('button', { name: 'Wiederherstellen' }))
     await waitFor(() => expect(restorePattern).toHaveBeenCalledWith('u1', 'p1'))
+  })
+})
+
+describe('Detailansicht: Anleitung mehrmals häkeln', () => {
+  const finishedProgress = {
+    ...emptyProgress(),
+    rowId: 'c',
+    doneRowIds: ['a', 'b', 'c'],
+    repeatDone: 1,
+    status: 'fertig' as const,
+    completedRuns: 2,
+    lastCompletedAt: new Date(2026, 11, 3).getTime(),
+    rowNotes: { a: 'Fester ziehen' },
+  }
+
+  it('zeigt eine fertige Anleitung ohne Haken, mit Durchgängen und „Nochmal häkeln“', () => {
+    pattern = { ...pattern, progress: finishedProgress }
+    renderPage()
+    expect(screen.getByRole('status')).toHaveTextContent('2× gehäkelt')
+    expect(screen.getByRole('status')).toHaveTextContent('zuletzt am 3.12.2026')
+    expect(screen.queryByText('erledigt')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Weiter häkeln' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nochmal häkeln' })).toBeInTheDocument()
+  })
+
+  it('„Nochmal häkeln“ beginnt neu, behält Durchgänge und Notizen und öffnet den Häkelmodus', async () => {
+    pattern = { ...pattern, progress: finishedProgress }
+    const router = renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Nochmal häkeln' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/pattern/p1/crochet'))
+    expect(updateProgress).toHaveBeenCalledWith(
+      'u1',
+      'p1',
+      expect.objectContaining({
+        doneRowIds: [],
+        status: 'offen',
+        completedRuns: 2,
+        lastCompletedAt: finishedProgress.lastCompletedAt,
+        rowNotes: { a: 'Fester ziehen' },
+      }),
+    )
   })
 })

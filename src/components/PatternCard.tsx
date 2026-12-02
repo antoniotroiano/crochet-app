@@ -8,7 +8,7 @@ import { percentDone } from '@/domain/progress'
 const STATUS_LABEL: Record<ProgressStatus, string> = {
   offen: 'Offen',
   in_arbeit: 'In Arbeit',
-  fertig: 'Fertig',
+  fertig: 'Gehäkelt',
 }
 
 const STATUS_TONE: Record<ProgressStatus, ChipTone> = {
@@ -18,6 +18,17 @@ const STATUS_TONE: Record<ProgressStatus, ChipTone> = {
 }
 
 export { STATUS_LABEL }
+
+/** „3× gehäkelt“ bzw. „Gehäkelt“, wenn die Zahl der Durchgänge unbekannt ist (ältere Daten). */
+export function runsText(progress: Pattern['progress']): string {
+  return `${progress.completedRuns ?? 1}× gehäkelt`
+}
+
+export function lastCompletedText(progress: Pattern['progress']): string | undefined {
+  return progress.lastCompletedAt === undefined
+    ? undefined
+    : new Date(progress.lastCompletedAt).toLocaleDateString('de-DE')
+}
 
 export default function PatternCard({ pattern }: { pattern: Pattern }) {
   const percent = Math.round(percentDone(pattern, pattern.progress))
@@ -62,23 +73,31 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
               ))}
             </ul>
           )}
-          <div className="mt-3 flex items-center gap-3 text-xs text-stone-600 dark:text-stone-400">
-            <div
-              role="progressbar"
-              aria-label="Fortschritt"
-              aria-valuenow={percent}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700"
-            >
+          {pattern.progress.status === 'fertig' ? (
+            <p className="mt-3 text-xs text-stone-600 dark:text-stone-400">
+              {runsText(pattern.progress)}
+              {lastCompletedText(pattern.progress) &&
+                ` · zuletzt ${lastCompletedText(pattern.progress)}`}
+            </p>
+          ) : (
+            <div className="mt-3 flex items-center gap-3 text-xs text-stone-600 dark:text-stone-400">
               <div
-                className="h-full bg-brand-500 transition-[width] duration-300"
-                style={{ width: `${percent}%` }}
-              />
+                role="progressbar"
+                aria-label="Fortschritt"
+                aria-valuenow={percent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="h-2 flex-1 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700"
+              >
+                <div
+                  className="h-full bg-brand-500 transition-[width] duration-300"
+                  style={{ width: `${percent}%` }}
+                />
+              </div>
+              <span>{percent} %</span>
+              <span>{new Date(pattern.updatedAt).toLocaleDateString('de-DE')}</span>
             </div>
-            <span>{percent} %</span>
-            <span>{new Date(pattern.updatedAt).toLocaleDateString('de-DE')}</span>
-          </div>
+          )}
         </div>
       </Link>
     </li>

@@ -1,4 +1,4 @@
-import type { Pattern, Progress, Row, Section } from './pattern'
+import { emptyProgress, type Pattern, type Progress, type Row, type Section } from './pattern'
 
 type PatternRows = Pick<Pattern, 'sections'>
 
@@ -76,6 +76,36 @@ function withCounter(before: Progress, after: Progress, options?: StepOptions): 
   return { ...after, freeCounter: 0 }
 }
 
+/**
+ * Wird die Anleitung mit diesem Schritt fertig, zählt das als abgeschlossener Durchgang
+ * (Anzahl und Datum). Ein Schritt zurück aus „fertig“ nimmt ihn wieder weg.
+ */
+function trackCompletion(before: Progress, after: Progress, undo = false): Progress {
+  const runs = after.completedRuns ?? 0
+  if (after.status === 'fertig' && before.status !== 'fertig') {
+    return { ...after, completedRuns: runs + 1, lastCompletedAt: Date.now() }
+  }
+  if (undo && before.status === 'fertig' && after.status !== 'fertig' && runs > 0) {
+    return runs > 1
+      ? { ...after, completedRuns: runs - 1 }
+      : { ...after, completedRuns: undefined, lastCompletedAt: undefined }
+  }
+  return after
+}
+
+/**
+ * Neuer Durchgang: alle Reihen offen, Zähler auf 0. Reihennotizen sowie Anzahl und Datum der
+ * bisherigen Durchgänge bleiben.
+ */
+export function startNewRun(progress: Progress): Progress {
+  const next: Progress = { ...emptyProgress(), rowNotes: progress.rowNotes }
+  // Ältere Daten kennen den Zähler nicht: ein fertiger Stand zählt dann als ein Durchgang.
+  const runs = progress.completedRuns ?? (progress.status === 'fertig' ? 1 : 0)
+  if (runs > 0) next.completedRuns = runs
+  if (progress.lastCompletedAt !== undefined) next.lastCompletedAt = progress.lastCompletedAt
+  return next
+}
+
 /** Eine Wiederholung der aktuellen Reihe zählen; wechselt nie die Reihe. */
 export function incrementRepeat(pattern: PatternRows, progress: Progress): Progress {
   const flat = flatten(pattern)
@@ -83,7 +113,7 @@ export function incrementRepeat(pattern: PatternRows, progress: Progress): Progr
   const cur = flat[currentIndex(flat, progress)]
   const repeatDone = Math.min(repeatOf(cur.row), progress.repeatDone + 1)
   const next = withCursor(progress, cur, repeatDone)
-  return { ...next, status: deriveStatus(flat, next) }
+  return trackCompletion(progress, { ...next, status: deriveStatus(flat, next) })
 }
 
 /**
@@ -131,7 +161,7 @@ const finish = (flat: FlatRow[], next: Progress): Progress => ({
 })
 
 export function nextRow(pattern: PatternRows, progress: Progress, options?: StepOptions): Progress {
-  return withCounter(progress, nextRowCore(pattern, progress), options)
+  return trackCompletion(progress, withCounter(progress, nextRowCore(pattern, progress), options))
 }
 
 /** „Zurück“/„Rückgängig“: macht den letzten Schritt von `nextRow` rückgängig. */
@@ -192,11 +222,15 @@ export function toggleRowDone(pattern: PatternRows, progress: Progress, rowId: s
   if (progress.rowId === rowId) {
     next = { ...next, repeatDone: isDone ? 0 : repeatOf(target.row) }
   }
-  return { ...next, status: deriveStatus(flat, next) }
+  return trackCompletion(progress, { ...next, status: deriveStatus(flat, next) })
 }
 
 export function prevRow(pattern: PatternRows, progress: Progress, options?: StepOptions): Progress {
-  return withCounter(progress, prevRowCore(pattern, progress), options)
+  return trackCompletion(
+    progress,
+    withCounter(progress, prevRowCore(pattern, progress), options),
+    true,
+  )
 }
 
 /** Fortschritt in ganzen Prozent (0–100), gewichtet nach Wiederholungen und Durchgängen. */

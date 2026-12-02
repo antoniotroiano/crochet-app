@@ -35,7 +35,8 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
       ) : (
         <ol className="mt-3 divide-y divide-stone-100 dark:divide-stone-800">
           {section.rows.map((row) => {
-            const done = progress.doneRowIds.includes(row.id)
+            // Nach einem fertigen Durchgang bleibt die Anleitung sauber lesbar (ohne Haken).
+            const done = progress.status !== 'fertig' && progress.doneRowIds.includes(row.id)
             const current = progress.rowId === row.id && !done
             const content = (
               <>

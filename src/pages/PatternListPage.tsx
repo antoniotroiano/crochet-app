@@ -193,7 +193,7 @@ export default function PatternListPage() {
       <Link
         to="/new"
         aria-label="Neue Anleitung"
-        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg sm:hidden"
+        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 typing:hidden items-center justify-center rounded-full bg-brand-600 text-white shadow-lg sm:hidden"
       >
         <Plus size={28} aria-hidden="true" />
       </Link>

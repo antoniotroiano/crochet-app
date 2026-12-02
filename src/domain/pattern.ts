@@ -36,6 +36,10 @@ export const progressSchema = z.object({
   doneRowIds: z.array(z.string()),
   freeCounter: z.number().int(),
   status: progressStatusSchema,
+  /** Wie oft die Anleitung schon ganz gehäkelt wurde; fehlt = 0. */
+  completedRuns: z.number().int().nonnegative().optional(),
+  /** Wann der letzte Durchgang fertig wurde (ms seit 1970). */
+  lastCompletedAt: z.number().optional(),
 })
 export type Progress = z.infer<typeof progressSchema>
 

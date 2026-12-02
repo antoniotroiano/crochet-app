@@ -77,48 +77,58 @@ export default function SectionEditor({
 
   return (
     <Card as="section" aria-label={`Abschnitt ${n}`} className="space-y-3">
-      <div className="flex items-end gap-2">
-        <label className="min-w-0 flex-1 text-sm font-medium text-stone-700 dark:text-stone-300">
-          {`Abschnitt ${n} Titel`}
-          <Input
-            value={section.title}
-            onChange={(e) => onChange({ ...section, title: e.target.value })}
-            placeholder="z. B. Kopf, Arme (2x)"
-            className="mt-1"
-          />
+      <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
+        {`Abschnitt ${n} Titel`}
+        <Input
+          value={section.title}
+          onChange={(e) => onChange({ ...section, title: e.target.value })}
+          placeholder="z. B. Kopf, Arme"
+          className="mt-1"
+        />
+      </label>
+      <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
+        <label className="block text-sm font-medium text-stone-700 dark:text-stone-300">
+          Wie oft häkeln?
+          <span className="mt-1 flex items-center gap-2 font-normal">
+            <span className="w-20">
+              <Input
+                type="number"
+                min={1}
+                inputMode="numeric"
+                aria-label={`Abschnitt ${n} Durchgänge`}
+                placeholder="1"
+                aria-invalid={errors[`sections.${index}.repeat`] ? true : undefined}
+                value={section.repeat ?? ''}
+                onChange={(e) => onChange({ ...section, repeat: toInt(e.target.value) })}
+                className="px-2 sm:px-3"
+              />
+            </span>
+            Mal
+          </span>
         </label>
-        <label className="w-20 shrink-0 text-sm font-medium text-stone-700 dark:text-stone-300">
-          <span className="sr-only">{`Abschnitt ${n} Durchgänge`}</span>
-          <Input
-            type="number"
-            min={1}
-            inputMode="numeric"
-            title="Wie oft wird der ganze Abschnitt gehäkelt? (z. B. 2 für zwei Arme)"
-            placeholder="Mal"
-            aria-invalid={errors[`sections.${index}.repeat`] ? true : undefined}
-            value={section.repeat ?? ''}
-            onChange={(e) => onChange({ ...section, repeat: toInt(e.target.value) })}
-            className="px-2 sm:px-3"
-          />
-        </label>
-        <IconButton
-          aria-label={`Abschnitt ${n} nach oben`}
-          disabled={index === 0}
-          onClick={() => onMove(-1)}
-        >
-          <ArrowUp size={18} aria-hidden="true" />
-        </IconButton>
-        <IconButton
-          aria-label={`Abschnitt ${n} nach unten`}
-          disabled={index === count - 1}
-          onClick={() => onMove(1)}
-        >
-          <ArrowDown size={18} aria-hidden="true" />
-        </IconButton>
-        <IconButton aria-label={`Abschnitt ${n} löschen`} onClick={remove}>
-          <X size={18} aria-hidden="true" />
-        </IconButton>
+        <div className="ml-auto flex gap-1">
+          <IconButton
+            aria-label={`Abschnitt ${n} nach oben`}
+            disabled={index === 0}
+            onClick={() => onMove(-1)}
+          >
+            <ArrowUp size={18} aria-hidden="true" />
+          </IconButton>
+          <IconButton
+            aria-label={`Abschnitt ${n} nach unten`}
+            disabled={index === count - 1}
+            onClick={() => onMove(1)}
+          >
+            <ArrowDown size={18} aria-hidden="true" />
+          </IconButton>
+          <IconButton aria-label={`Abschnitt ${n} löschen`} onClick={remove}>
+            <X size={18} aria-hidden="true" />
+          </IconButton>
+        </div>
       </div>
+      <p className="text-xs text-stone-600 dark:text-stone-400">
+        Leer lassen heißt einmal. Für zwei gleiche Arme trägst du 2 ein.
+      </p>
 
       <ConfirmDialog
         open={confirmRemove}
@@ -186,10 +196,13 @@ export default function SectionEditor({
 
       <details className="rounded-lg border border-dashed border-stone-300 dark:border-stone-600 p-3">
         <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-stone-700 dark:text-stone-300">
-          Schnell-Eingabe
+          Mehrere Reihen auf einmal einfügen
         </summary>
-        <label className="block text-xs text-stone-600 dark:text-stone-400">
-          {`Abschnitt ${n} Schnell-Eingabe`}
+        <p className="text-sm text-stone-700 dark:text-stone-300">
+          Hast du die Anleitung schon als Text? Füge sie hier ein: Jede Zeile wird eine Reihe.
+        </p>
+        <label className="mt-2 block text-xs text-stone-600 dark:text-stone-400">
+          {`Abschnitt ${n} Reihen als Text`}
           <Textarea
             rows={4}
             value={quick}
@@ -199,10 +212,10 @@ export default function SectionEditor({
           />
         </label>
         <p className="mt-1 text-xs text-stone-600 dark:text-stone-400">
-          Eine Reihe pro Zeile: „Label: Anweisung (Maschen) x3“.
+          Aufbau: „Label: Anweisung (Maschen)“. Mit „x3“ am Ende wird die Reihe dreimal gehäkelt.
         </p>
         <Button disabled={quick.trim() === ''} onClick={addQuickRows} className="mt-2">
-          Reihen übernehmen
+          Als Reihen einfügen
         </Button>
       </details>
     </Card>

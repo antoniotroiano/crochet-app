@@ -40,25 +40,29 @@ export default function AbbreviationsInput({ initial, onChange }: Props) {
           return (
             <li key={row.id}>
               <div className="flex gap-2">
-                <Input
-                  aria-label={`Abkürzung ${i + 1}`}
-                  aria-invalid={duplicate ? true : undefined}
-                  value={row.key}
-                  placeholder="fM"
-                  onChange={(e) =>
-                    update(rows.map((x) => (x.id === row.id ? { ...x, key: e.target.value } : x)))
-                  }
-                  className="w-24 shrink-0"
-                />
-                <Input
-                  aria-label={`Bedeutung ${i + 1}`}
-                  value={row.value}
-                  placeholder="feste Masche"
-                  onChange={(e) =>
-                    update(rows.map((x) => (x.id === row.id ? { ...x, value: e.target.value } : x)))
-                  }
-                  className="min-w-0 flex-1"
-                />
+                <div className="w-24 shrink-0">
+                  <Input
+                    aria-label={`Abkürzung ${i + 1}`}
+                    aria-invalid={duplicate ? true : undefined}
+                    value={row.key}
+                    placeholder="fM"
+                    onChange={(e) =>
+                      update(rows.map((x) => (x.id === row.id ? { ...x, key: e.target.value } : x)))
+                    }
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <Input
+                    aria-label={`Bedeutung ${i + 1}`}
+                    value={row.value}
+                    placeholder="feste Masche"
+                    onChange={(e) =>
+                      update(
+                        rows.map((x) => (x.id === row.id ? { ...x, value: e.target.value } : x)),
+                      )
+                    }
+                  />
+                </div>
                 <IconButton
                   aria-label={`Abkürzung ${i + 1} entfernen`}
                   onClick={() => update(rows.filter((x) => x.id !== row.id))}

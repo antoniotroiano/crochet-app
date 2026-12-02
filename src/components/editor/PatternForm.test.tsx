@@ -87,11 +87,11 @@ describe('PatternForm', () => {
     }
   })
 
-  it('wandelt die Schnell-Eingabe in Reihen um', () => {
+  it('wandelt eingefügten Text in Reihen um', () => {
     setup()
-    fireEvent.click(screen.getByText('Schnell-Eingabe'))
-    type('Abschnitt 1 Schnell-Eingabe', 'R1: 6 fM (6)\nR2: 6 zun (12) x2')
-    fireEvent.click(screen.getByRole('button', { name: 'Reihen übernehmen' }))
+    fireEvent.click(screen.getByText('Mehrere Reihen auf einmal einfügen'))
+    type('Abschnitt 1 Reihen als Text', 'R1: 6 fM (6)\nR2: 6 zun (12) x2')
+    fireEvent.click(screen.getByRole('button', { name: 'Als Reihen einfügen' }))
     expect(screen.getByLabelText('Reihe 1 Anweisung')).toHaveValue('6 fM')
     expect(screen.getByLabelText('Reihe 2 Wiederholungen')).toHaveValue(2)
   })

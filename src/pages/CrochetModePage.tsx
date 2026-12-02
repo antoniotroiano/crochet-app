@@ -28,8 +28,8 @@ import {
   percentDone,
   prevRow,
   setRowNote,
+  startNewRun,
 } from '@/domain/progress'
-import { emptyProgress } from '@/domain/pattern'
 import { useCrochetShortcuts } from '@/hooks/useCrochetShortcuts'
 import { useOnline } from '@/hooks/useOnline'
 import { usePattern } from '@/hooks/usePattern'
@@ -201,7 +201,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
     toggleHelp: () => (helpOpen ? setHelpOpen(false) : openHelp()),
   })
   function reset() {
-    act({ ...emptyProgress(), rowNotes: progress.rowNotes }) // Notizen bleiben
+    act(startNewRun(progress)) // Notizen und bisherige Durchgänge bleiben
     setConfirmReset(false)
   }
 
@@ -233,7 +233,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-paper text-stone-900 short:grid short:max-w-4xl short:grid-cols-[minmax(0,1fr)_18rem] short:grid-rows-[auto_1fr] dark:bg-stone-950 dark:text-stone-100">
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white px-2 py-1 short:col-span-2 dark:border-stone-700 dark:bg-stone-900">
+      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white px-2 py-1 pt-[calc(0.25rem+env(safe-area-inset-top))] short:col-span-2 dark:border-stone-700 dark:bg-stone-900">
         <h1 className="sr-only">{pattern.title}</h1>
         <div className="flex items-center gap-1">
           <Link

@@ -5,7 +5,7 @@ import { parseRowLine } from './importMarkdown'
 const LIST_MARKER = /^\s*(?:[-*+]|\d+[.)])\s+/
 
 /**
- * „Schnell-Eingabe“ im Editor: mehrere Zeilen im Markdown-Reihenformat (`R1: 6 fM (6)`, `x3` = Wiederholung)
+ * „Mehrere Reihen auf einmal einfügen“ im Editor: mehrere Zeilen im Markdown-Reihenformat (`R1: 6 fM (6)`, `x3` = Wiederholung)
  * → Reihen. Fehlende Labels werden ab `startIndex + 1` als `R<n>` vergeben; Leerzeilen entfallen.
  */
 export function parseQuickRows(text: string, startIndex = 0): Row[] {

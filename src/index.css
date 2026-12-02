@@ -17,6 +17,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 /* Niedrige Fenster (Handy im Querformat): Zähler und Buttons wandern in eine Seitenspalte */
 @custom-variant short (@media (max-height: 30rem));
+/* Gesetzt, solange ein Textfeld Fokus hat (Bildschirmtastatur offen), siehe Layout. */
+@custom-variant typing (:where([data-typing]) &);
 
 @theme static {
   /* Wärmere Flächen: leicht cremiger Grund statt kaltem Grau */
@@ -102,6 +104,19 @@
   button {
     -webkit-user-select: none;
     user-select: none;
+  }
+  /* Standalone (PWA) mit viewport-fit=cover: Inhalt scrollt sonst unscharf unter der Statusleiste durch. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: env(safe-area-inset-top);
+    background: #fff;
+    z-index: 60;
+    pointer-events: none;
+  }
+  .dark body::before {
+    background: #1c1917;
   }
   body {
     @apply bg-paper text-stone-900 dark:bg-stone-950 dark:text-stone-100;

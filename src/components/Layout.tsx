@@ -2,6 +2,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BookOpen, Download, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnline } from '@/hooks/useOnline'
+import { useTypingAttribute } from '@/hooks/useTypingAttribute'
 
 const topNavClass = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
@@ -29,6 +30,7 @@ const ITEMS: {
 export default function Layout() {
   const { user } = useAuth()
   const online = useOnline()
+  useTypingAttribute()
   const { pathname } = useLocation()
   return (
     <div className="min-h-screen bg-paper dark:bg-stone-950 text-stone-900 dark:text-stone-100">
@@ -71,7 +73,7 @@ export default function Layout() {
       {user && (
         <nav
           aria-label="Tab-Leiste"
-          className="fixed inset-x-0 bottom-0 z-40 flex border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 pb-[env(safe-area-inset-bottom)] sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 flex typing:hidden border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 pb-[env(safe-area-inset-bottom)] sm:hidden"
         >
           {ITEMS.map(({ to, label, end, icon: Icon }) => (
             <NavLink key={to} to={to} end={end} className={tabClass}>

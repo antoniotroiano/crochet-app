@@ -12,6 +12,7 @@ import {
   prevRow,
   setCurrentRow,
   setRowNote,
+  startNewRun,
   toggleRowDone,
 } from './progress'
 
@@ -360,5 +361,49 @@ describe('cleanProgress und Reihennotizen', () => {
       sectionPass: undefined,
       rowNotes: undefined,
     })
+  })
+})
+
+describe('Durchgänge einer Anleitung', () => {
+  const one = {
+    sections: [{ id: 's', title: '', rows: [{ id: 'a', label: 'R1', instruction: 'x' }] }],
+  }
+
+  it('zählt das Fertigwerden als Durchgang und merkt sich das Datum', () => {
+    const done = nextRow(one, emptyProgress())
+    expect(done.status).toBe('fertig')
+    expect(done.completedRuns).toBe(1)
+    expect(done.lastCompletedAt).toBeTypeOf('number')
+    expect(nextRow(one, done).completedRuns).toBe(1) // weiter drücken zählt nicht doppelt
+  })
+
+  it('nimmt den Durchgang zurück, wenn man aus „fertig“ einen Schritt zurückgeht', () => {
+    const done = nextRow(one, emptyProgress())
+    const back = prevRow(one, done)
+    expect(back.status).not.toBe('fertig')
+    expect(back.completedRuns).toBeUndefined()
+    expect(back.lastCompletedAt).toBeUndefined()
+  })
+
+  it('startNewRun leert den Fortschritt, behält Notizen und Durchgänge', () => {
+    const done = {
+      ...nextRow(one, emptyProgress()),
+      rowNotes: { a: 'Notiz' },
+      freeCounter: 5,
+    }
+    const fresh = startNewRun(done)
+    expect(fresh).toMatchObject({
+      status: 'offen',
+      doneRowIds: [],
+      freeCounter: 0,
+      completedRuns: 1,
+      rowNotes: { a: 'Notiz' },
+    })
+    expect(fresh.lastCompletedAt).toBe(done.lastCompletedAt)
+  })
+
+  it('zählt einen älteren fertigen Stand ohne Zähler als einen Durchgang', () => {
+    const old = { ...emptyProgress(), status: 'fertig' as const, doneRowIds: ['a'] }
+    expect(startNewRun(old).completedRuns).toBe(1)
   })
 })
