@@ -58,6 +58,16 @@ beforeEach(() => {
 })
 
 describe('Häkelmodus', () => {
+  it('fasst Durchgang, Wiederholung und Maschen in einer Pillenreihe zusammen', () => {
+    renderPage()
+    click('Fertig / Weiter')
+    const chips = row().querySelectorAll('div.flex-wrap > p')
+    expect(Array.from(chips).map((c) => c.textContent)).toEqual([
+      'Wiederholung 1 von 3',
+      '= 12 Maschen',
+    ])
+  })
+
   it('zeigt Abschnitt, aktuelle Reihe groß, Maschenzahl und die nächste Reihe', () => {
     renderPage()
     expect(row()).toHaveTextContent('Körper')
@@ -92,23 +102,28 @@ describe('Häkelmodus', () => {
     click('Fertig / Weiter')
     click('Fertig / Weiter')
     expect(row()).toHaveTextContent('Wiederholung 2 von 3')
-    click('Zurück')
+    click('Reihe zurück')
     expect(row()).toHaveTextContent('Wiederholung 1 von 3')
-    click('Rückgängig') // zurück auf den Stand vor „Zurück“
+    click('Aktion rückgängig') // zurück auf den Stand vor „Zurück“
     expect(row()).toHaveTextContent('Wiederholung 2 von 3')
-    click('Rückgängig')
-    click('Rückgängig')
+    click('Aktion rückgängig')
+    click('Aktion rückgängig')
     expect(row()).toHaveTextContent('R1')
-    expect(screen.getByRole('button', { name: 'Rückgängig' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Aktion rückgängig' })).toBeDisabled()
   })
 
-  it('zeigt am Ende eine Glückwunsch-Meldung und sperrt „Weiter“', () => {
+  it('zeigt am Ende eine Glückwunsch-Meldung und ersetzt „Weiter“ durch „Zur Anleitung“', () => {
     renderPage()
     for (let i = 0; i < 5; i++) click('Fertig / Weiter')
     expect(screen.getByText(/Geschafft/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Fertig / Weiter' })).toBeDisabled()
-    click('Zurück')
+    expect(screen.queryByRole('button', { name: 'Fertig / Weiter' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Zur Anleitung' })).toHaveAttribute(
+      'href',
+      '/pattern/p1',
+    )
+    click('Reihe zurück')
     expect(screen.queryByText(/Geschafft/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fertig / Weiter' })).toBeEnabled()
   })
 
   it('freier Zähler: plus, minus, zurücksetzen – und nicht Teil von „Rückgängig“', () => {
@@ -121,7 +136,7 @@ describe('Häkelmodus', () => {
     click('Zähler minus eins')
     expect(value()).toHaveTextContent('2')
     click('Fertig / Weiter')
-    click('Rückgängig')
+    click('Aktion rückgängig')
     expect(value()).toHaveTextContent('2')
     expect(row()).toHaveTextContent('R1')
     click('Zähler zurücksetzen')
@@ -140,7 +155,7 @@ describe('Häkelmodus', () => {
     click('Ja, zurücksetzen')
     expect(row()).toHaveTextContent('R1')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    click('Rückgängig')
+    click('Aktion rückgängig')
     expect(row()).toHaveTextContent('Wiederholung 1 von 3')
   })
 
@@ -169,6 +184,34 @@ describe('Häkelmodus', () => {
       '/pattern/p1/edit',
     )
   })
+  it('Speicherfehler bietet „Erneut versuchen“ an und sendet den Stand noch einmal', async () => {
+    vi.mocked(updateProgress).mockRejectedValueOnce(new Error('offline-test'))
+    renderPage()
+    click('Fertig / Weiter')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Speichern fehlgeschlagen')
+    vi.mocked(updateProgress).mockClear()
+    fireEvent.click(within(alert).getByRole('button', { name: 'Erneut versuchen' }))
+    await waitFor(() => expect(updateProgress).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('Ladefehler hat einen Ausweg', () => {
+    current = { pattern: null, loading: false, error: 'kaputt' }
+    const router = createMemoryRouter(
+      [{ path: '/pattern/:id/crochet', element: <CrochetModePage /> }],
+      { initialEntries: ['/pattern/p1/crochet'] },
+    )
+    render(
+      <AuthContext.Provider value={auth}>
+        <RouterProvider router={router} />
+      </AuthContext.Provider>,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('konnte nicht geladen werden')
+    expect(screen.getByRole('button', { name: 'Erneut versuchen' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Zur Liste' })).toBeInTheDocument()
+  })
+
   it('Nicht gefunden', () => {
     renderPage(null)
     expect(screen.getByRole('heading', { name: 'Nicht gefunden' })).toBeInTheDocument()
@@ -230,7 +273,7 @@ describe('Häkelmodus: Zähler pro Reihe', () => {
     renderPage()
     const slot = () =>
       screen.getByRole('region', { name: 'Zähler' }).querySelector('p[role="status"]')!
-    expect(slot()).toBeEmptyDOMElement()
+    expect(slot()).toHaveTextContent('Maschen')
     expect(slot().className).toContain('min-h-6')
     plus(6)
     expect(slot()).toHaveTextContent('Ziel erreicht: 6 Maschen.')
@@ -248,11 +291,11 @@ describe('Häkelmodus: Zähler pro Reihe', () => {
     plus(6)
     click('Fertig / Weiter')
     expect(value()).toHaveTextContent('0 / 12')
-    click('Rückgängig')
+    click('Aktion rückgängig')
     expect(value()).toHaveTextContent('6 / 6')
     click('Fertig / Weiter')
     plus(3)
-    click('Zurück')
+    click('Reihe zurück')
     expect(value()).toHaveTextContent('0 / 6')
   })
 
@@ -264,7 +307,7 @@ describe('Häkelmodus: Zähler pro Reihe', () => {
     plus(4)
     click('Fertig / Weiter')
     expect(value()).toHaveTextContent('4 / 12')
-    click('Rückgängig') // freier Zähler behält seinen aktuellen Stand
+    click('Aktion rückgängig') // freier Zähler behält seinen aktuellen Stand
     expect(value()).toHaveTextContent('4 / 6')
   })
 
@@ -311,7 +354,7 @@ describe('Häkelmodus: Tastenkürzel', () => {
     openSettings()
     const box = screen.getByRole('checkbox', { name: /auf 0 setzen/ })
     fireEvent.keyDown(box, { key: ' ' })
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Zurück' }), { key: 'Enter' })
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Reihe zurück' }), { key: 'Enter' })
     press(' ', { repeat: true })
     expect(row()).toHaveTextContent('R1')
     expect(value()).toHaveTextContent('0')
@@ -411,9 +454,9 @@ describe('Häkelmodus: Reihenwechsel', () => {
 describe('Häkelmodus: Zurück', () => {
   it('ist auf der ersten Reihe deaktiviert und danach wieder aktiv', () => {
     renderPage()
-    expect(screen.getByRole('button', { name: 'Zurück' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Reihe zurück' })).toBeDisabled()
     click('Fertig / Weiter')
-    expect(screen.getByRole('button', { name: 'Zurück' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Reihe zurück' })).toBeEnabled()
   })
 })
 

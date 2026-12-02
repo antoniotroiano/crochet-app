@@ -39,7 +39,7 @@ export default function InstructionText({ text, abbreviations, className = 'text
               type="button"
               aria-expanded={open === part.abbreviation}
               onClick={() => setOpen((o) => (o === part.abbreviation ? null : part.abbreviation!))}
-              className="select-text rounded underline decoration-brand-400 decoration-dotted decoration-2 underline-offset-4"
+              className="select-text rounded px-0.5 py-1.5 underline decoration-brand-400 decoration-dotted decoration-2 underline-offset-4"
             >
               {part.text}
             </button>

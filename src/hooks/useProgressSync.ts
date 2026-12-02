@@ -71,5 +71,11 @@ export function useProgressSync(pattern: Pattern) {
   }, [])
 
   const setProgress = useCallback((progress: Progress) => setLocal({ progress, pending: true }), [])
-  return { progress: local.progress, setProgress, saving: local.pending, error }
+  /** Den aktuellen Stand erneut senden (nach einem Fehler). */
+  const latest = useRef(local.progress)
+  useEffect(() => {
+    latest.current = local.progress
+  })
+  const retry = useCallback(() => void send(latest.current), [send])
+  return { progress: local.progress, setProgress, saving: local.pending, error, retry }
 }
