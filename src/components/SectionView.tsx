@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Check, Play } from 'lucide-react'
 import type { Progress, Section } from '@/domain/pattern'
 import { Button } from '@/components/ui/Button'
@@ -12,14 +12,36 @@ interface Props {
   onSelectRow?: (rowId: string) => void
 }
 
-/** Gemeinsame Spalten: Reihe · Anweisung · Maschen. */
-const COLS = 'grid grid-cols-[minmax(3.25rem,auto)_minmax(0,1fr)_3.5rem] items-start gap-x-3'
+/**
+ * Gemeinsame Spalten: Reihe · Anweisung · Maschen. Jede Reihe ist ein eigenes Grid, daher
+ * richtet sich die Label-Spalte nach dem längsten Label der Sektion (--label-col), damit
+ * lange Labels wie „Anschlag“ nicht in die Anweisung ragen und alle Reihen bündig bleiben.
+ */
+const COLS = 'grid grid-cols-[var(--label-col)_minmax(0,1fr)_var(--count-col)] items-start gap-x-3'
+
+/** Breite der Label-Spalte: passt sich dem längsten Label an, höchstens rund ein Drittel. */
+function labelColumn(section: Section): string {
+  const longest = Math.max(0, ...section.rows.map((r) => r.label.trim().length))
+  return `clamp(3.25rem, ${longest + 1}ch, 35%)`
+}
 
 export default function SectionView({ section, progress, onSelectRow }: Props) {
   /** Angetippte Reihe: erst „Hier weiter“ ändert den Fortschritt. */
   const [picked, setPicked] = useState<string>()
+  // Ohne Maschenzahlen (z. B. Näh- oder Fertigstellungsschritte) bleibt nur Platz fürs Häkchen,
+  // damit die Anweisung auf dem Handy nicht unnötig schmal wird.
+  const hasCounts = section.rows.some((r) => r.stitchCount !== undefined)
   return (
-    <Card as="section" className="px-3 sm:px-5">
+    <Card
+      as="section"
+      className="px-3 sm:px-5"
+      style={
+        {
+          '--label-col': labelColumn(section),
+          '--count-col': hasCounts ? '3.5rem' : '1rem',
+        } as CSSProperties
+      }
+    >
       <h2 className="flex flex-wrap items-center gap-2 px-2 text-xl">
         {section.title || 'Ohne Titel'}
         {section.repeat && section.repeat > 1 && (
@@ -43,7 +65,7 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
           >
             <span>Reihe</span>
             <span>Anweisung</span>
-            <span className="text-right">Maschen</span>
+            <span className="text-right">{hasCounts && 'Maschen'}</span>
           </div>
           <ol className="divide-y divide-stone-100 dark:divide-stone-800">
             {section.rows.map((row) => {
@@ -52,7 +74,9 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
               const current = progress.rowId === row.id && !done
               const content = (
                 <>
-                  <span className={`break-words font-bold ${done ? 'line-through' : ''}`}>
+                  <span
+                    className={`min-w-0 font-bold [overflow-wrap:anywhere] ${done ? 'line-through' : ''}`}
+                  >
                     {row.label}
                   </span>
                   <span className="min-w-0">

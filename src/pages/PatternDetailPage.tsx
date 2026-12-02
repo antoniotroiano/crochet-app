@@ -335,10 +335,12 @@ export default function PatternDetailPage() {
           wiederherstellen.
         </ConfirmDialog>
 
+        {/* Eckdaten: Spalten nach verfügbarem Platz statt nach Breakpoint, damit lange
+            Garnangaben in der schmalen Seitenspalte nicht zerquetscht werden. */}
         {(hasKey || hasMore) && (
           <Card as="div" className="text-sm">
             {hasKey && (
-              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
                 {keyMeta.map(
                   ({ label, value, tone, icon }) =>
                     value && (

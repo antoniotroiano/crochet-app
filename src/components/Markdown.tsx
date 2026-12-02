@@ -10,6 +10,10 @@ const CLASSES = [
   '[&_blockquote]:border-l-4 [&_blockquote]:border-stone-300 dark:[&_blockquote]:border-stone-600 [&_blockquote]:pl-3 [&_blockquote]:italic',
   '[&_code]:rounded [&_code]:bg-stone-100 dark:[&_code]:bg-stone-800 [&_code]:px-1 [&_code]:font-mono [&_code]:text-[0.9em]',
   '[&_pre]:overflow-x-auto [&_pre_code]:bg-transparent [&_pre_code]:px-0',
+  // Tabellen (z. B. Maße): linksbündig, mit Abstand und feinen Linien statt aneinanderklebender Zellen.
+  '[&_table]:w-full [&_table]:border-collapse [&_th]:text-left [&_th]:font-semibold [&_th]:align-bottom [&_td]:align-top',
+  '[&_th]:py-1.5 [&_td]:py-1.5 [&_th]:pr-4 [&_td]:pr-4 [&_th:last-child]:pr-0 [&_td:last-child]:pr-0',
+  '[&_th]:border-b [&_th]:border-stone-300 dark:[&_th]:border-stone-600 [&_td]:border-b [&_td]:border-stone-100 dark:[&_td]:border-stone-800',
   '[&_strong]:font-semibold [&_hr]:border-stone-200 dark:[&_hr]:border-stone-700',
 ].join(' ')
 
