@@ -196,7 +196,7 @@ P2 muss vor P3 fertig sein, weil P3 sich auf die neuen Regeln (Foto nur mit vorh
 - [x] **P3** Löschen und Backup-Wiederherstellung konsistent machen
 - [x] **P4** Fortschritt: „Weiter“ hängt (B1) und Speicherfehler (B5)
 - [x] **P5** Kleinere Fehler und Abmelden ohne Datenreste
-- [ ] **P6** Härtung: Content-Security-Policy, Actions, optional App Check
+- [x] **P6** (App Check optional, nicht umgesetzt) Härtung: Content-Security-Policy, Actions, optional App Check
 
 ### P1 – Firebase-Konsole härten (von Hand)
 Diese Schritte macht der Mensch in der Konsole. Eine Session kann hier nur beraten.
@@ -485,3 +485,26 @@ Die bestehenden Progress-Tests sind unverändert.
 - **Offen / zu prüfen:** Nach dem Abmelden die IndexedDB `firestore/…` in den DevTools ansehen (Abnahme-Punkt).
   Bei zwei offenen Tabs kann das Leeren scheitern (nur Log-Warnung); der andere Tab muss dann geschlossen werden.
   Der Hinweis „Neue Konten legt der Betreiber an.“ steht jetzt unter den Anmelde-Schaltflächen.
+
+**2026-12-02 – P6 (Härtung):** `scripts/csp.ts` (neu, mit Test), `vite.config.ts`, `tsconfig.node.json` und
+`.github/workflows/deploy.yml` geändert. `npm run lint`, `npx tsc -b`, `npm test` (458) und `npm run build` grün.
+- **CSP:** Ein Vite-Plugin (`apply: 'build'`, nicht im Dev-Server) setzt die Policy als `<meta>` direkt nach dem
+  Zeichensatz. Der Hash des Inline-Theme-Skripts wird beim Build aus dem fertigen HTML berechnet, das Skript
+  bleibt also unverändert. `frame-src` kommt aus `VITE_FIREBASE_AUTH_DOMAIN` (ohne Wert: `'none'`). Policy wie im
+  Plan; `style-src` braucht `'unsafe-inline'` (React-Inline-Styles).
+- **Geprüft** (gebaute App, `npm run preview`, Browser): Anmeldeseite lädt ohne CSP-Meldung in der Konsole, das
+  Theme-Skript läuft (Hash passt), ein per JavaScript eingefügtes Inline-Skript wird blockiert
+  (`script-src-elem`).
+- **Actions gepinnt:** checkout, setup-node, configure-pages, upload-pages-artifact und deploy-pages auf die
+  Commit-SHAs der bisherigen Major-Tags (`# v4` usw.), per `git ls-remote` am 02.12.2026 gelesen. Dependabot
+  für Actions ist nicht eingerichtet; die SHAs ziehen nicht mehr automatisch nach.
+- **Nicht geprüft (braucht echtes Konto):** Login per E-Mail und Google-Popup, Fotos, Häkelmodus, Markdown-Link,
+  PWA-Update **unter der CSP**. Besonders das Google-Popup: Firebase lädt `apis.google.com/js/api.js` und bindet
+  `https://<authDomain>/__/auth/iframe` ein. Falls dort Verstöße in der Konsole stehen, die gemeldete Quelle
+  in `scripts/csp.ts` ergänzen (z. B. `frame-src`).
+- **API-Schlüssel und Preview:** `npm run preview` läuft auf Port 4173, der laut P1 nicht für den Schlüssel
+  freigegeben ist. Für einen Login-Test unter Preview entweder `http://localhost:4173/*` in der Konsole ergänzen
+  oder den Build mit dem Dev-Port testen.
+- **App Check (optional):** nicht umgesetzt. Es braucht Schritte in der Konsole (reCAPTCHA-Schlüssel, Enforcement)
+  und würde die CSP um `https://www.google.com` und `https://www.gstatic.com` erweitern. Mit geschlossener
+  Registrierung (P1) ist der Nutzen geringer.

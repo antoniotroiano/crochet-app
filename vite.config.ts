@@ -2,13 +2,16 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { cspPlugin } from './scripts/csp.ts'
 
 // base './' funktioniert auf GitHub Pages unabhängig vom Repo-Namen
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
     react(),
+    cspPlugin(loadEnv(mode, process.cwd(), 'VITE_').VITE_FIREBASE_AUTH_DOMAIN?.trim() || undefined),
     tailwindcss(),
     VitePWA({
       // Service Worker aktualisiert sich selbst; der Hinweis „Neue Version verfügbar“ kommt aus
@@ -72,4 +75,4 @@ export default defineConfig({
     css: false,
     exclude: ['**/node_modules/**', 'rules-tests/**'],
   },
-})
+}))
