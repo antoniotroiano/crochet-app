@@ -10,7 +10,7 @@ interface Props extends HTMLAttributes<HTMLElement> {
 export default function Card({ as = 'div', padded = true, className = '', ...rest }: Props) {
   return createElement(as, {
     className:
-      `rounded-3xl bg-white shadow-soft dark:bg-stone-900 dark:shadow-none dark:ring-1 dark:ring-stone-800 ${padded ? 'p-5' : ''} ${className}`.trim(),
+      `rounded-3xl bg-white shadow-soft ring-1 ring-stone-900/5 dark:bg-stone-900 dark:shadow-none dark:ring-1 dark:ring-stone-800 ${padded ? 'p-5' : ''} ${className}`.trim(),
     ...rest,
   })
 }

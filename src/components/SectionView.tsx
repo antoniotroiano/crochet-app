@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** Gemeinsame Spalten: Reihe · Anweisung · Maschen. */
-const COLS = 'grid grid-cols-[3.25rem_minmax(0,1fr)_3.5rem] items-start gap-x-3'
+const COLS = 'grid grid-cols-[minmax(3.25rem,auto)_minmax(0,1fr)_3.5rem] items-start gap-x-3'
 
 export default function SectionView({ section, progress, onSelectRow }: Props) {
   /** Angetippte Reihe: erst „Hier weiter“ ändert den Fortschritt. */
@@ -39,7 +39,7 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
         <>
           <div
             aria-hidden="true"
-            className={`${COLS} mt-4 border-b border-stone-200 px-2 pb-2 text-xs font-bold uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-400`}
+            className={`${COLS} mt-4 border-b border-stone-200 px-2 pb-2 text-xs font-bold tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-400`}
           >
             <span>Reihe</span>
             <span>Anweisung</span>
@@ -52,7 +52,9 @@ export default function SectionView({ section, progress, onSelectRow }: Props) {
               const current = progress.rowId === row.id && !done
               const content = (
                 <>
-                  <span className={`font-bold ${done ? 'line-through' : ''}`}>{row.label}</span>
+                  <span className={`break-words font-bold ${done ? 'line-through' : ''}`}>
+                    {row.label}
+                  </span>
                   <span className="min-w-0">
                     <span className={`break-words ${done ? 'line-through' : ''}`}>
                       {row.instruction}

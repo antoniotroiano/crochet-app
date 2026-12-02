@@ -85,7 +85,7 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
             </p>
           ) : pattern.progress.status === 'offen' ? (
             <p className="mt-3 text-xs text-stone-600 dark:text-stone-400">
-              {new Date(pattern.updatedAt).toLocaleDateString('de-DE')}
+              Geändert {new Date(pattern.updatedAt).toLocaleDateString('de-DE')}
             </p>
           ) : (
             <div className="mt-3 flex items-center gap-3 text-xs text-stone-600 dark:text-stone-400">
@@ -103,7 +103,7 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
                 />
               </div>
               <span>{percent} %</span>
-              <span>{new Date(pattern.updatedAt).toLocaleDateString('de-DE')}</span>
+              <span>Geändert {new Date(pattern.updatedAt).toLocaleDateString('de-DE')}</span>
             </div>
           )}
         </div>

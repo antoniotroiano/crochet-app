@@ -40,7 +40,7 @@ export function ToggleChip({
       className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 text-sm transition-colors duration-150 ${
         pressed
           ? 'border-brand-600 bg-brand-600 text-white'
-          : 'border-transparent bg-white text-stone-700 shadow-soft hover:bg-stone-50 dark:border-stone-600 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
+          : 'border-stone-300 bg-white text-stone-700 shadow-soft hover:bg-stone-50 dark:border-stone-600 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
       } ${className}`}
       {...rest}
     />

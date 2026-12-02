@@ -134,7 +134,8 @@ export default function ToolsPage() {
           Garnstärken
         </h2>
         <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
-          Welche Nadel meistens zum Garn passt. Die Banderole des Garns hat Vorrang.
+          Welche Nadel meistens zum Garn passt. Die Angabe auf der Banderole hat Vorrang. Die Namen
+          folgen dem internationalen Standard.
         </p>
         <ul className="mt-3 divide-y divide-stone-100 dark:divide-stone-800">
           {YARN_WEIGHTS.map((y) => (

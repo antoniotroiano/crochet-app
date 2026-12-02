@@ -1,18 +1,18 @@
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { BookOpen, Download, SlidersHorizontal, Wrench, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnline } from '@/hooks/useOnline'
 import { useTypingAttribute } from '@/hooks/useTypingAttribute'
 
-const topNavClass = ({ isActive }: { isActive: boolean }) =>
+const topNavClass = (isActive: boolean) =>
   `inline-flex min-h-11 items-center rounded-2xl px-3 text-sm font-semibold ${
     isActive
       ? 'bg-brand-100 dark:bg-brand-900 text-brand-800 dark:text-brand-200'
       : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
   }`
 
-const tabClass = ({ isActive }: { isActive: boolean }) =>
-  `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs ${
+const tabClass = (isActive: boolean) =>
+  `relative flex min-h-14 min-w-0 flex-1 flex-col px-1 items-center justify-center gap-0.5 text-xs ${
     isActive
       ? 'font-bold text-brand-700 before:absolute before:inset-x-6 before:top-0 before:h-1 before:rounded-b-full before:bg-brand-600 dark:text-brand-300 dark:before:bg-brand-400'
       : 'font-semibold text-stone-600 dark:text-stone-400'
@@ -21,13 +21,29 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
 const ITEMS: {
   to: string
   label: string
-  end?: boolean
+  /** Pfade, bei denen dieser Punkt als aktiv gilt (auch Unterseiten). */
+  active: (pathname: string) => boolean
   icon: LucideIcon
 }[] = [
-  { to: '/', label: 'Anleitungen', end: true, icon: BookOpen },
-  { to: '/tools', label: 'Werkzeuge', icon: Wrench },
-  { to: '/import', label: 'Import', icon: Download },
-  { to: '/settings', label: 'Einstellungen', icon: SlidersHorizontal },
+  {
+    to: '/',
+    label: 'Anleitungen',
+    active: (p) => p === '/' || p.startsWith('/pattern/') || p === '/new' || p === '/trash',
+    icon: BookOpen,
+  },
+  {
+    to: '/tools',
+    label: 'Werkzeuge',
+    active: (p) => p === '/tools' || p === '/counter',
+    icon: Wrench,
+  },
+  { to: '/import', label: 'Import', active: (p) => p === '/import', icon: Download },
+  {
+    to: '/settings',
+    label: 'Einstellungen',
+    active: (p) => p === '/settings',
+    icon: SlidersHorizontal,
+  },
 ]
 
 export default function Layout() {
@@ -49,10 +65,15 @@ export default function Layout() {
           </Link>
           {user && (
             <nav aria-label="Hauptnavigation" className="hidden items-center gap-1 sm:flex">
-              {ITEMS.map(({ to, label, end }) => (
-                <NavLink key={to} to={to} end={end} className={topNavClass}>
+              {ITEMS.map(({ to, label, active }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  aria-current={active(pathname) ? 'page' : undefined}
+                  className={topNavClass(active(pathname))}
+                >
                   {label}
-                </NavLink>
+                </Link>
               ))}
             </nav>
           )}
@@ -80,11 +101,16 @@ export default function Layout() {
           aria-label="Tab-Leiste"
           className="fixed inset-x-0 bottom-0 z-40 flex typing:hidden bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_-8px_rgb(60_45_25/0.18)] dark:border-t dark:border-stone-700 dark:bg-stone-900 dark:shadow-none sm:hidden"
         >
-          {ITEMS.map(({ to, label, end, icon: Icon }) => (
-            <NavLink key={to} to={to} end={end} className={tabClass}>
+          {ITEMS.map(({ to, label, active, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              aria-current={active(pathname) ? 'page' : undefined}
+              className={tabClass(active(pathname))}
+            >
               <Icon size={22} aria-hidden="true" />
-              {label}
-            </NavLink>
+              <span className="max-w-full truncate">{label}</span>
+            </Link>
           ))}
         </nav>
       )}

@@ -34,12 +34,14 @@ export interface YarnWeight {
 }
 
 export const YARN_WEIGHTS: YarnWeight[] = [
+  { name: 'Spitzengarn', alias: 'Lace', hook: '1,5 bis 2,25 mm' },
   { name: 'Sehr dünn', alias: 'Sockengarn, Fingering', hook: '2,25 bis 3,5 mm' },
   { name: 'Dünn', alias: 'Sport', hook: '3,5 bis 4,5 mm' },
-  { name: 'Leicht', alias: 'DK, Baumwolle', hook: '4,5 bis 5,5 mm' },
+  { name: 'Leicht', alias: 'DK', hook: '4,5 bis 5,5 mm' },
   { name: 'Mittel', alias: 'Worsted, Aran', hook: '5,5 bis 6,5 mm' },
   { name: 'Dick', alias: 'Bulky, Chunky', hook: '6,5 bis 9 mm' },
-  { name: 'Sehr dick', alias: 'Super Bulky', hook: 'ab 9 mm' },
+  { name: 'Sehr dick', alias: 'Super Bulky', hook: '9 bis 15 mm' },
+  { name: 'Riesig', alias: 'Jumbo', hook: 'ab 15 mm' },
 ]
 
 export interface Gauge {

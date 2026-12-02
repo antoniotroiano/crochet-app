@@ -216,7 +216,7 @@ export default function PatternDetailPage() {
 
   return (
     <article className="space-y-4 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
-      <div className="space-y-4">
+      <div className="space-y-4 lg:sticky lg:top-4">
         <header>
           <Link
             to="/"
@@ -246,7 +246,7 @@ export default function PatternDetailPage() {
 
         {current && (
           <p className="rounded-3xl bg-brand-100 p-4 dark:bg-brand-950" aria-label="Aktuelle Reihe">
-            <span className="font-display text-lg font-bold text-brand-800 dark:text-brand-200">
+            <span className="text-lg font-extrabold text-brand-800 dark:text-brand-200">
               {current.row.label}
             </span>
             <span className="ml-2">{current.row.instruction}</span>
@@ -269,15 +269,20 @@ export default function PatternDetailPage() {
               {pattern.progress.status === 'in_arbeit' ? 'Weiter häkeln' : 'Häkelmodus starten'}
             </ButtonLink>
           ) : (
-            <Button
-              variant="primary"
-              size="lg"
-              disabled
-              title="Die Anleitung hat noch keine Reihen"
-            >
-              <Play size={20} aria-hidden="true" />
-              Häkelmodus starten
-            </Button>
+            <>
+              <Button
+                variant="primary"
+                size="lg"
+                disabled
+                title="Die Anleitung hat noch keine Reihen"
+              >
+                <Play size={20} aria-hidden="true" />
+                Häkelmodus starten
+              </Button>
+              <span className="basis-full text-sm text-stone-600 dark:text-stone-400">
+                Füge zuerst Reihen hinzu, dann kannst du loslegen.
+              </span>
+            </>
           )}
           <ButtonLink to={`/pattern/${pattern.id}/edit`} size="lg">
             <Pencil size={18} aria-hidden="true" />
@@ -376,6 +381,17 @@ export default function PatternDetailPage() {
             )}
           </Card>
         )}
+      </div>
+
+      <div className="space-y-4">
+        {pattern.sections.map((s) => (
+          <SectionView
+            key={s.id}
+            section={s}
+            progress={pattern.progress}
+            onSelectRow={(rowId) => void selectRow(rowId)}
+          />
+        ))}
 
         <ImageGallery patternId={pattern.id} coverImageId={pattern.coverImageId} />
 
@@ -396,18 +412,6 @@ export default function PatternDetailPage() {
             </details>
           </Card>
         )}
-      </div>
-
-      <div className="space-y-4">
-        {pattern.sections.map((s) => (
-          <SectionView
-            key={s.id}
-            section={s}
-            progress={pattern.progress}
-            onSelectRow={(rowId) => void selectRow(rowId)}
-          />
-        ))}
-
         {pattern.notes && (
           <Card as="section">
             <h2 className="text-xl">Notizen</h2>

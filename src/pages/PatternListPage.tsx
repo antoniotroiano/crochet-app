@@ -68,7 +68,7 @@ export default function PatternListPage() {
         </p>
       </header>
 
-      <nav aria-label="Neue Anleitung anlegen" className="mt-5 grid grid-cols-3 gap-3">
+      <nav aria-label="Schnellzugriff" className="mt-5 grid grid-cols-3 gap-3">
         {QUICK_ADD.map(({ to, label, tone, icon: Icon }) => (
           <Link
             key={label}
