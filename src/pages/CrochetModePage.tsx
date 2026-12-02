@@ -39,7 +39,7 @@ import { useWakeLock } from '@/hooks/useWakeLock'
 
 const MAX_UNDO = 50
 /** Schriftgrößen der Anweisung (Stufe 1 = bisherige Größe). */
-const FONT_STEPS = ['text-xl', 'text-2xl', 'text-3xl', 'text-4xl']
+const FONT_STEPS = ['text-2xl', 'text-3xl', 'text-4xl', 'text-5xl']
 const SHORTCUTS: [string, string][] = [
   ['Leertaste / Enter', 'Fertig / Weiter'],
   ['Rücktaste', 'Zurück'],
@@ -379,7 +379,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
             <p className="text-sm text-stone-600 dark:text-stone-400">
               {section.title || 'Ohne Titel'}
             </p>
-            <p className="font-display mt-2 text-5xl font-bold text-brand-700 dark:text-brand-300">
+            <p className="font-display mt-2 text-balance break-words text-2xl font-bold text-brand-700 dark:text-brand-300">
               {row.label}
             </p>
             <InstructionText
@@ -388,7 +388,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
               className={FONT_STEPS[fontStep]}
             />
             {row.stitchCount !== undefined && (
-              <p className="mt-3 text-lg text-stone-600 dark:text-stone-400">
+              <p className="mt-3 inline-block rounded-full bg-brand-50 px-4 py-1 text-lg font-semibold text-brand-800 dark:bg-brand-950 dark:text-brand-200">
                 = {row.stitchCount} Maschen
               </p>
             )}
@@ -424,9 +424,9 @@ function Counter({ pattern }: { pattern: Pattern }) {
           aria-label="Zähler"
           className={`rounded-2xl border p-2 transition-colors duration-150 ${
             counter === 'reached'
-              ? 'border-emerald-500 dark:border-emerald-400'
+              ? 'border-emerald-500 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-950'
               : counter === 'over'
-                ? 'border-red-400 dark:border-red-500'
+                ? 'border-red-400 bg-red-50 dark:border-red-500 dark:bg-red-950'
                 : 'border-stone-200 dark:border-stone-700'
           }`}
         >
@@ -479,38 +479,37 @@ function Counter({ pattern }: { pattern: Pattern }) {
               <Plus size={26} aria-hidden="true" />
             </Button>
           </div>
-          {counter === 'reached' && (
-            <p
-              role="status"
-              className="mt-1 text-center text-sm font-medium text-emerald-800 dark:text-emerald-300"
-            >
-              Ziel erreicht: {target} Maschen.
-            </p>
-          )}
-          {counter === 'over' && target !== undefined && (
-            <p
-              role="status"
-              className="mt-1 text-center text-sm font-medium text-red-800 dark:text-red-300"
-            >
-              Das sind {progress.freeCounter - target} Maschen zu viel (Ziel: {target}). Noch mal
-              nachzählen?
-            </p>
-          )}
-          {clearedCounter !== null && progress.freeCounter === 0 && (
-            <p
-              role="status"
-              className="mt-1 text-center text-sm text-stone-700 dark:text-stone-300"
-            >
-              Zähler war bei {clearedCounter}.{' '}
-              <button
-                type="button"
-                onClick={restoreCounter}
-                className="inline-flex min-h-11 items-center px-2 font-medium text-brand-700 underline dark:text-brand-300"
-              >
-                Zurückholen
-              </button>
-            </p>
-          )}
+          {/* Feste Höhe: der Hauptbutton darf nicht springen, wenn eine Meldung erscheint. */}
+          <p
+            role="status"
+            className={`mt-1 flex min-h-6 items-center justify-center gap-1 text-center text-sm font-medium ${
+              counter === 'reached'
+                ? 'text-emerald-800 dark:text-emerald-300'
+                : counter === 'over'
+                  ? 'text-red-800 dark:text-red-300'
+                  : 'text-stone-700 dark:text-stone-300'
+            }`}
+          >
+            {counter === 'reached' && `Ziel erreicht: ${target} Maschen.`}
+            {counter === 'over' &&
+              target !== undefined &&
+              `${progress.freeCounter - target} Maschen zu viel (Ziel: ${target}). Nachzählen?`}
+            {counter !== 'reached' &&
+              counter !== 'over' &&
+              clearedCounter !== null &&
+              progress.freeCounter === 0 && (
+                <>
+                  Zähler war bei {clearedCounter}.
+                  <button
+                    type="button"
+                    onClick={restoreCounter}
+                    className="relative px-1 font-medium text-brand-700 underline after:absolute after:-inset-x-1 after:-inset-y-2 dark:text-brand-300"
+                  >
+                    Zurückholen
+                  </button>
+                </>
+              )}
+          </p>
         </section>
         <Button variant="primary" size="xl" block disabled={finished} onClick={goNext}>
           Fertig / Weiter

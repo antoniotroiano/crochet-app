@@ -226,6 +226,17 @@ describe('Häkelmodus: Zähler pro Reihe', () => {
     expect(screen.queryByText(/Zähler war bei/)).not.toBeInTheDocument()
   })
 
+  it('hält die Meldungszeile im Footer immer im Layout (kein Springen des Hauptbuttons)', () => {
+    renderPage()
+    const slot = () =>
+      screen.getByRole('region', { name: 'Zähler' }).querySelector('p[role="status"]')!
+    expect(slot()).toBeEmptyDOMElement()
+    expect(slot().className).toContain('min-h-6')
+    plus(6)
+    expect(slot()).toHaveTextContent('Ziel erreicht: 6 Maschen.')
+    expect(slot().className).toContain('min-h-6')
+  })
+
   it('läuft ohne Vibrations-API weiter', () => {
     renderPage()
     expect(() => plus(6)).not.toThrow()
@@ -362,28 +373,28 @@ describe('Häkelmodus: Schriftgröße', () => {
     renderPage()
     openSettings()
     const instruction = () => row().querySelector('p.leading-snug')!
-    expect(instruction().className).toContain('text-2xl')
-    click('Schrift größer')
     expect(instruction().className).toContain('text-3xl')
     click('Schrift größer')
     expect(instruction().className).toContain('text-4xl')
+    click('Schrift größer')
+    expect(instruction().className).toContain('text-5xl')
     expect(screen.getByRole('button', { name: 'Schrift größer' })).toBeDisabled()
     expect(localStorage.getItem('maschenwerk.crochet.fontStep')).toBe('3')
     click('Schrift kleiner')
     click('Schrift kleiner')
     click('Schrift kleiner')
-    expect(instruction().className).toContain('text-xl')
+    expect(instruction().className).toContain('text-2xl')
     expect(screen.getByRole('button', { name: 'Schrift kleiner' })).toBeDisabled()
   })
 
   it('liest die gespeicherte Größe und ignoriert ungültige Werte', () => {
     localStorage.setItem('maschenwerk.crochet.fontStep', '3')
     renderPage()
-    expect(row().querySelector('p.leading-snug')!.className).toContain('text-4xl')
+    expect(row().querySelector('p.leading-snug')!.className).toContain('text-5xl')
     cleanup()
     localStorage.setItem('maschenwerk.crochet.fontStep', '99')
     renderPage()
-    expect(row().querySelector('p.leading-snug')!.className).toContain('text-2xl')
+    expect(row().querySelector('p.leading-snug')!.className).toContain('text-3xl')
   })
 })
 
