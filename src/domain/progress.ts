@@ -127,8 +127,9 @@ function nextRowCore(pattern: PatternRows, progress: Progress): Progress {
   const cur = flat[idx]
   const repeat = repeatOf(cur.row)
   if (progress.repeatDone >= repeat && progress.doneRowIds.includes(cur.row.id)) {
-    const last = !flat[idx + 1] || flat[idx + 1].sectionId !== cur.sectionId
-    if (!last || passIn(progress, cur.section) >= sectionRepeatOf(cur.section) - 1) {
+    // Nur die allerletzte Reihe im letzten Durchgang bleibt stehen; gibt es dahinter eine Reihe
+    // (z. B. nach dem Erweitern einer fertigen Anleitung), geht es normal weiter.
+    if (!flat[idx + 1] && passIn(progress, cur.section) >= sectionRepeatOf(cur.section) - 1) {
       return progress // letzte Reihe bereits abgeschlossen
     }
   }
@@ -257,6 +258,7 @@ export function percentDone(pattern: PatternRows, progress: Progress): number {
 /**
  * Bereinigt den Fortschritt nach dem Bearbeiten: entfernt abgehakte Reihen, die es nicht mehr gibt,
  * setzt den Cursor zurück, wenn die aktuelle Reihe gelöscht wurde, und leitet den Status neu ab.
+ * Fällt der Status dabei von „fertig“ zurück, wird der Durchgang wieder abgezogen (wie bei `prevRow`).
  */
 export function cleanProgress(pattern: PatternRows, progress: Progress): Progress {
   const flat = flatten(pattern)
@@ -282,7 +284,8 @@ export function cleanProgress(pattern: PatternRows, progress: Progress): Progres
       }
   const notes = Object.entries(progress.rowNotes ?? {}).filter(([id]) => ids.has(id))
   next.rowNotes = notes.length > 0 ? Object.fromEntries(notes) : undefined
-  return { ...next, status: deriveStatus(flat, next) }
+  // Wird eine fertige Anleitung erweitert, zählt der Durchgang erst beim erneuten Fertigwerden.
+  return trackCompletion(progress, { ...next, status: deriveStatus(flat, next) }, true)
 }
 
 /**

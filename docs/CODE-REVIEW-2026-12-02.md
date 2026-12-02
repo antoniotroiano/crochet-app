@@ -194,7 +194,7 @@ P2 muss vor P3 fertig sein, weil P3 sich auf die neuen Regeln (Foto nur mit vorh
 - [x] **P1** Firebase-Konsole härten (von Hand, kein Code)
 - [x] **P2** Firestore-Regeln härten
 - [x] **P3** Löschen und Backup-Wiederherstellung konsistent machen
-- [ ] **P4** Fortschritt: „Weiter“ hängt (B1) und Speicherfehler (B5)
+- [x] **P4** Fortschritt: „Weiter“ hängt (B1) und Speicherfehler (B5)
 - [ ] **P5** Kleinere Fehler und Abmelden ohne Datenreste
 - [ ] **P6** Härtung: Content-Security-Policy, Actions, optional App Check
 
@@ -440,3 +440,22 @@ Tests geändert. `npm run lint`, `npx tsc -b`, `npm test` (420) und `npm run bui
 - **Offen:** Ein erneuter Versuch nach Abbruch mit „Überspringen“ überspringt die teilweise wiederhergestellte
   Anleitung samt fehlender Fotos (die Anleitung existiert ja). Der Meldungstext weist darauf nicht eigens hin;
   dann die Anleitung löschen und das Backup erneut einspielen.
+
+**2026-12-02 – P4 (Fortschritt):** `progress.ts`, `useProgressSync.ts` und Tests geändert. `npm run lint`,
+`npx tsc -b`, `npm test` (432) und `npm run build` grün. Neue Tests waren vorher rot (B1, `completedRuns`).
+Die bestehenden Progress-Tests sind unverändert.
+- **B1:** Variante 1 gewählt: In `nextRowCore` bleibt der Ausstieg nur bei der allerletzten Reihe
+  (`!flat[idx + 1]`) im letzten Durchgang. Sonst geht es normal weiter. Tests für angehängte Reihe, angehängten
+  Abschnitt und `repeat: 2`.
+- **`completedRuns`:** `cleanProgress` zieht den Durchgang ab, wenn der Status von „fertig“ zurückfällt
+  (`trackCompletion(..., undo = true)`), damit das erneute Fertigwerden ihn nur einmal zählt. Bei mehreren
+  früheren Durchgängen wird nur einer abgezogen. `lastCompletedAt` bleibt dann stehen, solange es Durchgänge gibt.
+- **B5:** Bei einem Fehler bleibt `pending` gesetzt, ein Flag `failed` stoppt das automatische Wiederholen.
+  `retry` sendet den lokalen Stand; erst Erfolg setzt `pending` und `failed` zurück. Jede neue lokale Änderung
+  setzt `failed` zurück. Ein dauerhaft abgelehnter Stand (z. B. Anleitung gelöscht) bleibt lokal „ausstehend“
+  und blendet keinen Snapshot ein, bis die Person es erneut versucht oder die Seite verlässt.
+- **B6.5 (optional):** Das sofortige Senden bei `pagehide`/`visibilitychange` löscht den entprellten Timer.
+  Bei einem Fehlerstand sendet das Ausblenden nicht automatisch.
+- **Hinweis:** Der Test „geht nach dem letzten Durchgang weiter…“ in `progress.test.ts` schlug einmal zufällig
+  fehl (`steps(9)` gegen `steps(8)` vergleicht `lastCompletedAt: Date.now()`; kippt die Millisekunde dazwischen,
+  sind sie ungleich). Das ist vorbestehend, nicht Teil von P4, und im Wiederholungslauf grün.

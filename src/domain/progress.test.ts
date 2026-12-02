@@ -407,3 +407,86 @@ describe('Durchgänge einer Anleitung', () => {
     expect(startNewRun(old).completedRuns).toBe(1)
   })
 })
+
+describe('Fertige Anleitung erweitern (B1)', () => {
+  const row = (id: string, repeat?: number) => ({ id, label: id, instruction: 'x', repeat })
+  const finishAll = (pattern: Pick<Pattern, 'sections'>): Progress => {
+    let s = emptyProgress()
+    for (let i = 0; i < 30 && s.status !== 'fertig'; i++) s = nextRow(pattern, s)
+    return s
+  }
+
+  it('„Weiter“ geht nach angehängter Reihe in die neue Reihe', () => {
+    const before = { sections: [{ id: 's', title: '', rows: [row('a'), row('b')] }] }
+    const done = finishAll(before)
+    expect(done).toMatchObject({ status: 'fertig', rowId: 'b' })
+    const after = { sections: [{ id: 's', title: '', rows: [row('a'), row('b'), row('c')] }] }
+    const cleaned = cleanProgress(after, done)
+    expect(cleaned.status).toBe('in_arbeit')
+    expect(nextRow(after, cleaned)).toMatchObject({ rowId: 'c', doneRowIds: ['a', 'b'] })
+  })
+
+  it('„Weiter“ geht nach angehängtem Abschnitt in den neuen Abschnitt', () => {
+    const before = { sections: [{ id: 's', title: '', rows: [row('a'), row('b')] }] }
+    const done = finishAll(before)
+    const after = {
+      sections: [...before.sections, { id: 't', title: '', rows: [row('c')] }],
+    }
+    const next = nextRow(after, cleanProgress(after, done))
+    expect(next).toMatchObject({ sectionId: 't', rowId: 'c' })
+    expect(nextRow(after, next).status).toBe('fertig')
+  })
+
+  it('funktioniert auch bei wiederholtem Abschnitt (repeat: 2)', () => {
+    const before = { sections: [{ id: 's', title: '', repeat: 2, rows: [row('a'), row('b')] }] }
+    const done = finishAll(before)
+    expect(done.status).toBe('fertig')
+    const after = {
+      sections: [{ id: 's', title: '', repeat: 2, rows: [row('a'), row('b'), row('c')] }],
+    }
+    const cleaned = cleanProgress(after, done)
+    expect(nextRow(after, cleaned)).toMatchObject({ rowId: 'c', sectionPass: 1 })
+    const again = {
+      sections: [...before.sections, { id: 't', title: '', rows: [row('c')] }],
+    }
+    expect(nextRow(again, cleanProgress(again, done))).toMatchObject({ sectionId: 't', rowId: 'c' })
+  })
+
+  it('die allerletzte Reihe bleibt nach „fertig“ stehen', () => {
+    const only = { sections: [{ id: 's', title: '', rows: [row('a'), row('b')] }] }
+    const done = finishAll(only)
+    expect(nextRow(only, done)).toBe(done)
+  })
+
+  it('zählt einen Durchgang nur einmal, auch wenn die fertige Anleitung erweitert wird', () => {
+    const before = { sections: [{ id: 's', title: '', rows: [row('a'), row('b')] }] }
+    const done = finishAll(before)
+    expect(done.completedRuns).toBe(1)
+    const after = { sections: [{ id: 's', title: '', rows: [row('a'), row('b'), row('c')] }] }
+    const cleaned = cleanProgress(after, done)
+    expect(cleaned.completedRuns).toBeUndefined()
+    const second = finishAll2(after, cleaned)
+    expect(second).toMatchObject({ status: 'fertig', completedRuns: 1 })
+  })
+
+  it('zieht bei früheren Durchgängen nur den zuletzt gezählten ab', () => {
+    const before = { sections: [{ id: 's', title: '', rows: [row('a')] }] }
+    const done = { ...finishAll(before), completedRuns: 3 }
+    const after = { sections: [{ id: 's', title: '', rows: [row('a'), row('b')] }] }
+    const cleaned = cleanProgress(after, done)
+    expect(cleaned.completedRuns).toBe(2)
+    expect(finishAll2(after, cleaned).completedRuns).toBe(3)
+  })
+
+  it('cleanProgress ohne Änderung an der Anleitung lässt die Zählung unberührt', () => {
+    const only = { sections: [{ id: 's', title: '', rows: [row('a'), row('b')] }] }
+    const done = finishAll(only)
+    expect(cleanProgress(only, done).completedRuns).toBe(1)
+  })
+
+  function finishAll2(pattern: Pick<Pattern, 'sections'>, from: Progress): Progress {
+    let s = from
+    for (let i = 0; i < 30 && s.status !== 'fertig'; i++) s = nextRow(pattern, s)
+    return s
+  }
+})

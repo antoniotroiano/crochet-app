@@ -89,4 +89,85 @@ describe('useProgressSync', () => {
     await act(() => vi.advanceTimersByTimeAsync(300))
     expect(result.current.error).toBe('Keine Berechtigung.')
   })
+
+  describe('nach einem Speicherfehler (B5)', () => {
+    const failOnce = () =>
+      vi.mocked(updateProgress).mockRejectedValueOnce(new Error('Keine Berechtigung.'))
+
+    it('behält den lokalen Stand und übernimmt keinen Snapshot, bis erfolgreich gesendet wurde', async () => {
+      failOnce()
+      const { result, rerender } = renderHook(({ p }) => useProgressSync(p), {
+        wrapper,
+        initialProps: { p: pattern(at(0)) },
+      })
+      act(() => result.current.setProgress(at(3)))
+      await act(() => vi.advanceTimersByTimeAsync(300))
+      expect(result.current.error).toBe('Keine Berechtigung.')
+      expect(result.current.saving).toBe(true) // weiter ausstehend
+      // Firestore rollt zurück und meldet den alten Stand
+      rerender({ p: pattern(at(0)) })
+      rerender({ p: { ...pattern(at(0)), progress: { ...at(0) } } })
+      expect(result.current.progress.freeCounter).toBe(3)
+    })
+
+    it('sendet nach einem Fehler nicht von selbst erneut', async () => {
+      failOnce()
+      const { result } = renderHook(({ p }) => useProgressSync(p), {
+        wrapper,
+        initialProps: { p: pattern(at(0)) },
+      })
+      act(() => result.current.setProgress(at(3)))
+      await act(() => vi.advanceTimersByTimeAsync(300))
+      await act(() => vi.advanceTimersByTimeAsync(5000))
+      expect(updateProgress).toHaveBeenCalledOnce()
+    })
+
+    it('„Erneut versuchen“ sendet den lokalen Stand; Erfolg beendet das Ausstehen', async () => {
+      failOnce()
+      const { result } = renderHook(({ p }) => useProgressSync(p), {
+        wrapper,
+        initialProps: { p: pattern(at(0)) },
+      })
+      act(() => result.current.setProgress(at(3)))
+      await act(() => vi.advanceTimersByTimeAsync(300))
+      await act(async () => result.current.retry())
+      expect(updateProgress).toHaveBeenCalledTimes(2)
+      expect(updateProgress).toHaveBeenLastCalledWith('u1', 'p1', at(3))
+      expect(result.current.error).toBeNull()
+      expect(result.current.saving).toBe(false)
+    })
+
+    it('die nächste lokale Änderung wird wieder entprellt gesendet', async () => {
+      failOnce()
+      const { result } = renderHook(({ p }) => useProgressSync(p), {
+        wrapper,
+        initialProps: { p: pattern(at(0)) },
+      })
+      act(() => result.current.setProgress(at(3)))
+      await act(() => vi.advanceTimersByTimeAsync(300))
+      act(() => result.current.setProgress(at(4)))
+      await act(() => vi.advanceTimersByTimeAsync(300))
+      expect(updateProgress).toHaveBeenCalledTimes(2)
+      expect(updateProgress).toHaveBeenLastCalledWith('u1', 'p1', at(4))
+      expect(result.current.saving).toBe(false)
+    })
+  })
+
+  it('sendet beim Ausblenden sofort und verwirft den entprellten Timer (kein Doppelsenden)', async () => {
+    let release = () => {}
+    vi.mocked(updateProgress).mockImplementationOnce(
+      () => new Promise<void>((resolve) => (release = resolve)),
+    )
+    const { result } = renderHook(({ p }) => useProgressSync(p), {
+      wrapper,
+      initialProps: { p: pattern(at(0)) },
+    })
+    act(() => result.current.setProgress(at(2)))
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'))
+    })
+    await act(() => vi.advanceTimersByTimeAsync(1000)) // Senden läuft noch (Antwort steht aus)
+    expect(updateProgress).toHaveBeenCalledOnce()
+    await act(async () => release())
+  })
 })
