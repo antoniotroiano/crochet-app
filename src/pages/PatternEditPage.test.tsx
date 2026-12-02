@@ -17,6 +17,8 @@ let existing: Pattern | null = null
 vi.mock('@/hooks/usePattern', () => ({
   usePattern: () => ({ pattern: existing, loading: false, error: null }),
 }))
+// Die Bildergalerie spricht sonst Firebase an (in CI ohne .env.local nicht konfiguriert).
+vi.mock('@/components/ImageGallery', () => ({ default: () => null }))
 vi.mock('@/hooks/usePatterns', () => ({
   usePatterns: () => ({ patterns: [], loading: false, error: null }),
 }))
