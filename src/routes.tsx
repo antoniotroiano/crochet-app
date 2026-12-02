@@ -13,6 +13,7 @@ const PatternEditPage = lazy(() => import('@/pages/PatternEditPage'))
 const ImportPage = lazy(() => import('@/pages/ImportPage'))
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'))
 const TrashPage = lazy(() => import('@/pages/TrashPage'))
+const ToolsPage = lazy(() => import('@/pages/ToolsPage'))
 const CounterPage = lazy(() => import('@/pages/CounterPage'))
 const CrochetModePage = lazy(() => import('@/pages/CrochetModePage'))
 
@@ -28,6 +29,7 @@ export default function AppRoutes() {
           <Route path="/pattern/:id" element={<PatternDetailPage />} />
           <Route path="/pattern/:id/edit" element={later(<PatternEditPage />)} />
           <Route path="/new" element={later(<PatternEditPage />)} />
+          <Route path="/tools" element={later(<ToolsPage />)} />
           <Route path="/counter" element={later(<CounterPage />)} />
           <Route path="/import" element={later(<ImportPage />)} />
           <Route path="/settings" element={later(<SettingsPage />)} />

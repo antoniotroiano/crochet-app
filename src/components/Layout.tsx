@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BookOpen, Download, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { BookOpen, Download, SlidersHorizontal, Wrench, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useOnline } from '@/hooks/useOnline'
 import { useTypingAttribute } from '@/hooks/useTypingAttribute'
@@ -25,6 +25,7 @@ const ITEMS: {
   icon: LucideIcon
 }[] = [
   { to: '/', label: 'Anleitungen', end: true, icon: BookOpen },
+  { to: '/tools', label: 'Werkzeuge', icon: Wrench },
   { to: '/import', label: 'Import', icon: Download },
   { to: '/settings', label: 'Einstellungen', icon: SlidersHorizontal },
 ]
