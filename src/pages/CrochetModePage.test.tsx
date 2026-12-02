@@ -49,6 +49,7 @@ function renderPage(pattern: Pattern | null = base) {
 }
 
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+const openSettings = () => click('Anzeige und Einstellungen')
 const row = () => screen.getByRole('region', { name: 'Aktuelle Reihe' })
 
 beforeEach(() => {
@@ -130,10 +131,12 @@ describe('Häkelmodus', () => {
   it('„Zurücksetzen“ fragt nach, setzt dann alles zurück und lässt sich rückgängig machen', () => {
     renderPage()
     click('Fertig / Weiter')
-    click('Zurücksetzen')
+    openSettings()
+    click('Fortschritt zurücksetzen')
     click('Abbrechen')
     expect(row()).toHaveTextContent('Wiederholung 1 von 3')
-    click('Zurücksetzen')
+    openSettings()
+    click('Fortschritt zurücksetzen')
     click('Ja, zurücksetzen')
     expect(row()).toHaveTextContent('R1')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -209,6 +212,20 @@ describe('Häkelmodus: Zähler pro Reihe', () => {
     delete (navigator as { vibrate?: unknown }).vibrate
   })
 
+  it('„Zähler zurücksetzen“ lässt sich mit „Zurückholen“ rückgängig machen', () => {
+    renderPage()
+    plus(4)
+    click('Zähler zurücksetzen')
+    expect(value()).toHaveTextContent('0 / 6')
+    expect(screen.getByText(/Zähler war bei 4/)).toBeInTheDocument()
+    click('Zurückholen')
+    expect(value()).toHaveTextContent('4 / 6')
+    expect(screen.queryByText(/Zähler war bei/)).not.toBeInTheDocument()
+    click('Zähler zurücksetzen')
+    click('Zähler plus eins') // weiterzählen verwirft das Angebot
+    expect(screen.queryByText(/Zähler war bei/)).not.toBeInTheDocument()
+  })
+
   it('läuft ohne Vibrations-API weiter', () => {
     renderPage()
     expect(() => plus(6)).not.toThrow()
@@ -230,6 +247,7 @@ describe('Häkelmodus: Zähler pro Reihe', () => {
 
   it('lässt sich abschalten (und merkt sich das)', () => {
     renderPage()
+    openSettings()
     fireEvent.click(screen.getByRole('checkbox', { name: /auf 0 setzen/ }))
     expect(localStorage.getItem('maschenwerk.crochet.autoResetCounter')).toBe('false')
     plus(4)
@@ -242,6 +260,7 @@ describe('Häkelmodus: Zähler pro Reihe', () => {
   it('liest die gespeicherte Einstellung', () => {
     localStorage.setItem('maschenwerk.crochet.autoResetCounter', 'false')
     renderPage()
+    openSettings()
     expect(screen.getByRole('checkbox', { name: /auf 0 setzen/ })).not.toBeChecked()
   })
 })
@@ -278,6 +297,7 @@ describe('Häkelmodus: Tastenkürzel', () => {
 
   it('ignoriert Tasten in Feldern, auf Buttons (Leertaste/Enter) und bei gedrückter Wiederholung', () => {
     renderPage()
+    openSettings()
     const box = screen.getByRole('checkbox', { name: /auf 0 setzen/ })
     fireEvent.keyDown(box, { key: ' ' })
     fireEvent.keyDown(screen.getByRole('button', { name: 'Zurück' }), { key: 'Enter' })
@@ -297,6 +317,7 @@ describe('Häkelmodus: Tastenkürzel', () => {
     expect(row()).toHaveTextContent('R1')
     press('?')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    openSettings()
     click('Tastenkürzel (?)')
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Schließen' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -339,6 +360,7 @@ describe('Häkelmodus: Abkürzungen', () => {
 describe('Häkelmodus: Schriftgröße', () => {
   it('A−/A+ ändern die Größe der Anweisung, merken sie sich und sperren an den Grenzen', () => {
     renderPage()
+    openSettings()
     const instruction = () => row().querySelector('p.leading-snug')!
     expect(instruction().className).toContain('text-2xl')
     click('Schrift größer')
@@ -449,7 +471,8 @@ describe('Häkelmodus: Reihennotizen', () => {
         expect.objectContaining({ rowNotes: { a: 'Rot' } }),
       ),
     )
-    click('Zurücksetzen')
+    openSettings()
+    click('Fortschritt zurücksetzen')
     click('Ja, zurücksetzen')
     expect(within(row()).getByText('Rot')).toBeInTheDocument()
   })

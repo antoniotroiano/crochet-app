@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronLeft, Keyboard, Minus, Plus, Undo2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Check,
+  ChevronLeft,
+  Keyboard,
+  Minus,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+  Undo2,
+} from 'lucide-react'
 import InstructionText from '@/components/crochet/InstructionText'
 import RowNote from '@/components/crochet/RowNote'
 import InfoDialog from '@/components/ui/InfoDialog'
-import { Button, ButtonLink } from '@/components/ui/Button'
+import { Button, ButtonLink, IconButton } from '@/components/ui/Button'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 import Loading from '@/components/ui/Loading'
@@ -92,6 +102,9 @@ function Counter({ pattern }: { pattern: Pattern }) {
   const [history, setHistory] = useState<Progress[]>([])
   const [confirmReset, setConfirmReset] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  /** Zählerstand vor „Zähler zurücksetzen“: erlaubt, ihn mit einem Tipp zurückzuholen. */
+  const [clearedCounter, setClearedCounter] = useState<number | null>(null)
   /** Zählt hoch, wenn „Weiter“ gedrückt wurde: lässt das Häkchen kurz aufblitzen. */
   const [flash, setFlash] = useState(0)
   const [autoReset, setAutoReset] = useStoredState(
@@ -118,6 +131,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
     const last = history[history.length - 1]
     if (!last) return
     setHistory(history.slice(0, -1))
+    setClearedCounter(null)
     // Mit automatischem Zurücksetzen gehört der Zählerstand zum Schritt (sonst ginge das Gezählte
     // verloren); ohne gilt der Zähler als frei und behält seinen aktuellen Stand.
     setProgress({ ...last, freeCounter: autoReset ? last.freeCounter : progress.freeCounter })
@@ -128,28 +142,49 @@ function Counter({ pattern }: { pattern: Pattern }) {
     const next = nextRow(pattern, progress, stepOptions)
     if (next === progress) return
     act(next)
+    setClearedCounter(null)
     setFlash((n) => n + 1)
   }
   function goPrev() {
     act(prevRow(pattern, progress, stepOptions))
+    setClearedCounter(null)
   }
   /** Zähler ändern; am Ziel kurz vibrieren (wo das Gerät es kann). */
   function bump(delta: number) {
     const next = adjustFreeCounter(progress, delta)
     if (next.freeCounter === progress.freeCounter) return
+    setClearedCounter(null)
     if (justReachedTarget(progress.freeCounter, next.freeCounter, position?.row.stitchCount)) {
       navigator.vibrate?.(30)
     }
     setProgress(next)
   }
-  const dialogOpen = confirmReset || helpOpen
+  function clearCounter() {
+    if (progress.freeCounter === 0) return
+    setClearedCounter(progress.freeCounter)
+    setProgress({ ...progress, freeCounter: 0 })
+  }
+  function restoreCounter() {
+    if (clearedCounter === null) return
+    setProgress({ ...progress, freeCounter: clearedCounter })
+    setClearedCounter(null)
+  }
+  function openHelp() {
+    setSettingsOpen(false)
+    setHelpOpen(true)
+  }
+  function askReset() {
+    setSettingsOpen(false)
+    setConfirmReset(true)
+  }
+  const dialogOpen = confirmReset || helpOpen || settingsOpen
   useCrochetShortcuts({
     next: () => !dialogOpen && goNext(),
     prev: () => !dialogOpen && goPrev(),
     counterUp: () => !dialogOpen && bump(1),
     counterDown: () => !dialogOpen && bump(-1),
     undo: () => !dialogOpen && undo(),
-    toggleHelp: () => setHelpOpen((o) => !o),
+    toggleHelp: () => (helpOpen ? setHelpOpen(false) : openHelp()),
   })
   function reset() {
     act({ ...emptyProgress(), rowNotes: progress.rowNotes }) // Notizen bleiben
@@ -194,11 +229,15 @@ function Counter({ pattern }: { pattern: Pattern }) {
             <ArrowLeft size={22} aria-hidden="true" />
           </Link>
           <p className="min-w-0 truncate text-sm font-medium">{pattern.title}</p>
-          <Button variant="ghost" onClick={() => setConfirmReset(true)}>
-            Zurücksetzen
-          </Button>
+          <IconButton
+            variant="ghost"
+            aria-label="Anzeige und Einstellungen"
+            onClick={() => setSettingsOpen(true)}
+          >
+            <SlidersHorizontal size={22} aria-hidden="true" />
+          </IconButton>
         </div>
-        <div className="flex items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
+        <div className="flex items-center gap-3 text-xs text-stone-600 dark:text-stone-400">
           <div
             role="progressbar"
             aria-label="Fortschritt"
@@ -217,6 +256,9 @@ function Counter({ pattern }: { pattern: Pattern }) {
             Reihe {index + 1} von {total}
           </span>
         </div>
+        <p className="text-xs text-stone-600 dark:text-stone-400" aria-live="polite">
+          {saving ? 'Speichere …' : 'Gespeichert'}
+        </p>
         {!online && (
           <p
             role="status"
@@ -245,6 +287,54 @@ function Counter({ pattern }: { pattern: Pattern }) {
         Alle Reihen und der Zähler beginnen von vorn, deine Reihennotizen bleiben. Mit „Rückgängig“
         lässt sich das zurücknehmen.
       </ConfirmDialog>
+
+      <InfoDialog open={settingsOpen} title="Anzeige" onClose={() => setSettingsOpen(false)}>
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-stone-700 dark:text-stone-300">Schriftgröße</span>
+            <div className="flex gap-2">
+              <Button
+                aria-label="Schrift kleiner"
+                className="size-11 px-0"
+                disabled={fontStep === 0}
+                onClick={() => setFontStep(fontStep - 1)}
+              >
+                <span aria-hidden="true" className="text-sm">
+                  A
+                </span>
+              </Button>
+              <Button
+                aria-label="Schrift größer"
+                className="size-11 px-0"
+                disabled={fontStep === FONT_STEPS.length - 1}
+                onClick={() => setFontStep(fontStep + 1)}
+              >
+                <span aria-hidden="true" className="text-xl">
+                  A
+                </span>
+              </Button>
+            </div>
+          </div>
+          <label className="flex min-h-11 items-center gap-3 text-sm text-stone-700 dark:text-stone-300">
+            <input
+              type="checkbox"
+              checked={autoReset}
+              onChange={(e) => setAutoReset(e.target.checked)}
+              className="size-5 accent-rose-600"
+            />
+            Zähler bei „Fertig / Weiter“ auf 0 setzen
+          </label>
+          <Button variant="ghost" className="hidden md:inline-flex" onClick={openHelp}>
+            <Keyboard size={18} aria-hidden="true" />
+            Tastenkürzel (?)
+          </Button>
+          <div className="border-t border-stone-200 pt-3 dark:border-stone-700">
+            <Button variant="ghost" block onClick={askReset}>
+              Fortschritt zurücksetzen
+            </Button>
+          </div>
+        </div>
+      </InfoDialog>
 
       <InfoDialog open={helpOpen} title="Tastenkürzel" onClose={() => setHelpOpen(false)}>
         <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">
@@ -286,7 +376,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
             aria-label="Aktuelle Reihe"
             className="animate-row-in rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-5 text-center"
           >
-            <p className="text-sm text-stone-500 dark:text-stone-400">
+            <p className="text-sm text-stone-600 dark:text-stone-400">
               {section.title || 'Ohne Titel'}
             </p>
             <p className="mt-2 text-4xl font-bold text-rose-700 dark:text-rose-300">{row.label}</p>
@@ -318,17 +408,19 @@ function Counter({ pattern }: { pattern: Pattern }) {
         </div>
 
         {next && !finished && (
-          <p className="text-center text-sm text-stone-500 dark:text-stone-400">
+          <p className="text-center text-sm text-stone-600 dark:text-stone-400">
             Danach:{' '}
             <span className="font-medium text-stone-700 dark:text-stone-300">{next.row.label}</span>{' '}
             – {next.row.instruction}
             {next.section.id !== section.id && ` (${next.section.title || 'nächster Abschnitt'})`}
           </p>
         )}
+      </main>
 
+      <footer className="sticky bottom-0 space-y-2 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <section
           aria-label="Zähler"
-          className={`rounded-2xl border bg-white p-4 transition-colors duration-150 dark:bg-stone-900 ${
+          className={`rounded-2xl border p-2 transition-colors duration-150 ${
             counter === 'reached'
               ? 'border-emerald-500 dark:border-emerald-400'
               : counter === 'over'
@@ -336,32 +428,40 @@ function Counter({ pattern }: { pattern: Pattern }) {
                 : 'border-stone-200 dark:border-stone-700'
           }`}
         >
-          <p className="text-center text-sm text-stone-500 dark:text-stone-400">
+          <span className="sr-only">
             {target ? `Maschen zählen (Ziel ${target})` : 'Maschen zählen'}
-          </p>
-          <div className="mt-2 flex items-center justify-between gap-3">
+          </span>
+          <div className="flex items-center gap-2">
+            <IconButton
+              variant="ghost"
+              aria-label="Zähler zurücksetzen"
+              disabled={progress.freeCounter === 0}
+              onClick={clearCounter}
+            >
+              <RotateCcw size={20} aria-hidden="true" />
+            </IconButton>
             <Button
               aria-label="Zähler minus eins"
               size="lg"
-              className="size-16 rounded-2xl px-0"
+              className="size-14 shrink-0 rounded-2xl px-0"
               disabled={progress.freeCounter === 0}
               onClick={() => bump(-1)}
             >
-              <Minus size={28} aria-hidden="true" />
+              <Minus size={26} aria-hidden="true" />
             </Button>
             <output
               aria-label="Zählerstand"
-              className={`text-5xl font-bold tabular-nums transition-colors duration-150 ${
+              className={`min-w-0 flex-1 text-center text-4xl font-bold tabular-nums transition-colors duration-150 ${
                 counter === 'reached'
-                  ? 'text-emerald-600 dark:text-emerald-400'
+                  ? 'text-emerald-700 dark:text-emerald-400'
                   : counter === 'over'
-                    ? 'text-red-600 dark:text-red-400'
+                    ? 'text-red-700 dark:text-red-400'
                     : ''
               }`}
             >
               {progress.freeCounter}
               {target ? (
-                <span className="text-2xl font-semibold text-stone-400 dark:text-stone-500">
+                <span className="text-xl font-semibold text-stone-600 dark:text-stone-400">
                   {' '}
                   / {target}
                 </span>
@@ -371,25 +471,16 @@ function Counter({ pattern }: { pattern: Pattern }) {
               aria-label="Zähler plus eins"
               variant="primary"
               size="lg"
-              className="size-16 rounded-2xl px-0"
+              className="size-14 shrink-0 rounded-2xl px-0"
               onClick={() => bump(1)}
             >
-              <Plus size={28} aria-hidden="true" />
+              <Plus size={26} aria-hidden="true" />
             </Button>
           </div>
-          <Button
-            variant="ghost"
-            block
-            className="mt-2"
-            disabled={progress.freeCounter === 0}
-            onClick={() => setProgress({ ...progress, freeCounter: 0 })}
-          >
-            Zähler zurücksetzen
-          </Button>
           {counter === 'reached' && (
             <p
               role="status"
-              className="mt-2 text-center text-sm font-medium text-emerald-700 dark:text-emerald-300"
+              className="mt-1 text-center text-sm font-medium text-emerald-800 dark:text-emerald-300"
             >
               Ziel erreicht: {target} Maschen.
             </p>
@@ -397,70 +488,33 @@ function Counter({ pattern }: { pattern: Pattern }) {
           {counter === 'over' && target !== undefined && (
             <p
               role="status"
-              className="mt-2 text-center text-sm font-medium text-red-700 dark:text-red-300"
+              className="mt-1 text-center text-sm font-medium text-red-800 dark:text-red-300"
             >
               Das sind {progress.freeCounter - target} Maschen zu viel (Ziel: {target}). Noch mal
               nachzählen?
             </p>
           )}
-        </section>
-
-        <section
-          aria-label="Anzeige"
-          className="space-y-1 rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-700 dark:bg-stone-900"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-stone-600 dark:text-stone-400">Schriftgröße</span>
-            <div className="flex gap-2">
-              <Button
-                aria-label="Schrift kleiner"
-                className="size-11 px-0"
-                disabled={fontStep === 0}
-                onClick={() => setFontStep(fontStep - 1)}
+          {clearedCounter !== null && progress.freeCounter === 0 && (
+            <p
+              role="status"
+              className="mt-1 text-center text-sm text-stone-700 dark:text-stone-300"
+            >
+              Zähler war bei {clearedCounter}.{' '}
+              <button
+                type="button"
+                onClick={restoreCounter}
+                className="inline-flex min-h-11 items-center px-2 font-medium text-rose-700 underline dark:text-rose-300"
               >
-                <span aria-hidden="true" className="text-sm">
-                  A
-                </span>
-              </Button>
-              <Button
-                aria-label="Schrift größer"
-                className="size-11 px-0"
-                disabled={fontStep === FONT_STEPS.length - 1}
-                onClick={() => setFontStep(fontStep + 1)}
-              >
-                <span aria-hidden="true" className="text-xl">
-                  A
-                </span>
-              </Button>
-            </div>
-          </div>
-          <label className="flex min-h-11 items-center gap-3 text-sm text-stone-700 dark:text-stone-300">
-            <input
-              type="checkbox"
-              checked={autoReset}
-              onChange={(e) => setAutoReset(e.target.checked)}
-              className="size-5 accent-rose-600"
-            />
-            Zähler bei „Fertig / Weiter“ auf 0 setzen
-          </label>
-          <Button
-            variant="ghost"
-            className="hidden md:inline-flex"
-            onClick={() => setHelpOpen(true)}
-          >
-            <Keyboard size={18} aria-hidden="true" />
-            Tastenkürzel (?)
-          </Button>
+                Zurückholen
+              </button>
+            </p>
+          )}
         </section>
-      </main>
-
-      <footer className="sticky bottom-0 space-y-2 border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <Button variant="primary" size="xl" block disabled={finished} onClick={goNext}>
           Fertig / Weiter
         </Button>
         <div className="flex gap-2">
           <Button
-            size="lg"
             className="flex-1"
             disabled={prevRow(pattern, progress) === progress}
             onClick={goPrev}
@@ -468,14 +522,11 @@ function Counter({ pattern }: { pattern: Pattern }) {
             <ChevronLeft size={20} aria-hidden="true" />
             Zurück
           </Button>
-          <Button size="lg" className="flex-1" disabled={history.length === 0} onClick={undo}>
+          <Button className="flex-1" disabled={history.length === 0} onClick={undo}>
             <Undo2 size={20} aria-hidden="true" />
             Rückgängig
           </Button>
         </div>
-        <p className="text-center text-xs text-stone-400 dark:text-stone-500" aria-live="polite">
-          {saving ? 'Speichere …' : 'Gespeichert'}
-        </p>
       </footer>
     </div>
   )
