@@ -11,7 +11,7 @@ import ErrorNotice from '@/components/ui/ErrorNotice'
 import Loading from '@/components/ui/Loading'
 import { useToast } from '@/components/ui/toast-context'
 import Markdown from '@/components/Markdown'
-import { lastCompletedText, runsText, STATUS_LABEL } from '@/components/PatternCard'
+import { lastCompletedText, STATUS_LABEL } from '@/components/PatternCard'
 import SectionView from '@/components/SectionView'
 import { countRows, type Difficulty } from '@/domain/pattern'
 import { locateCurrent, percentDone, setCurrentRow, startNewRun } from '@/domain/progress'
@@ -155,9 +155,17 @@ export default function PatternDetailPage() {
   }
 
   const percent = Math.round(percentDone(pattern, pattern.progress))
+  const finished = pattern.progress.status === 'fertig'
+  const lastDone = lastCompletedText(pattern.progress)
+  const hasRuns = finished || (pattern.progress.completedRuns ?? 0) > 0
+  /** Ruhige Angabe statt Banner: „2× · zuletzt am 3.12.2026“. */
+  const crocheted = hasRuns
+    ? `${pattern.progress.completedRuns ?? 1}×${lastDone ? ` · zuletzt am ${lastDone}` : ''}`
+    : undefined
   const keyMeta: [string, string | undefined][] = [
     ['Nadelstärke', pattern.hookSize],
     ['Garn', pattern.yarn],
+    ['Gehäkelt', crocheted],
   ]
   const moreMeta: [string, string | undefined][] = [
     ['Kategorie', pattern.category],
@@ -165,16 +173,14 @@ export default function PatternDetailPage() {
     ['Maschenprobe', pattern.gauge],
     [
       'Status',
-      pattern.progress.status === 'fertig'
-        ? runsText(pattern.progress)
-        : `${STATUS_LABEL[pattern.progress.status]} (${percent} %)`,
+      pattern.progress.status === 'in_arbeit'
+        ? `${STATUS_LABEL.in_arbeit} (${percent} %)`
+        : undefined,
     ],
   ]
   const hasMore = moreMeta.some(([, v]) => v) || pattern.materials.length > 0
   const current =
     pattern.progress.status === 'in_arbeit' ? locateCurrent(pattern, pattern.progress) : null
-  const finished = pattern.progress.status === 'fertig'
-  const lastDone = lastCompletedText(pattern.progress)
   const abbreviations = Object.entries(pattern.abbreviations ?? {})
 
   const fileBase = safeFileName(pattern.title)
@@ -217,21 +223,6 @@ export default function PatternDetailPage() {
           <span className="mt-0.5 block text-sm text-stone-600 dark:text-stone-400">
             {current.section.title || 'Ohne Titel'} · Reihe {current.index + 1} von {current.total}
           </span>
-        </p>
-      )}
-
-      {(finished || (pattern.progress.completedRuns ?? 0) > 0) && (
-        <p
-          role="status"
-          className="rounded-xl bg-accent-50 p-3 text-accent-900 dark:bg-accent-950 dark:text-accent-100"
-        >
-          <span className="font-display text-lg font-bold">{runsText(pattern.progress)}</span>
-          {lastDone && <span className="ml-2 text-sm">zuletzt am {lastDone}</span>}
-          {finished && (
-            <span className="mt-0.5 block text-sm">
-              Die Anleitung bleibt jederzeit offen: lesen, ansehen, später nochmal häkeln.
-            </span>
-          )}
         </p>
       )}
 

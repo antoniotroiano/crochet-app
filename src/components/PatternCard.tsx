@@ -57,9 +57,11 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
         <div className="min-w-0 flex-1 lg:p-4">
           <div className="flex items-start justify-between gap-2">
             <h2 className="min-w-0 break-words text-lg font-semibold">{pattern.title}</h2>
-            <Chip tone={STATUS_TONE[pattern.progress.status]} className="shrink-0">
-              {STATUS_LABEL[pattern.progress.status]}
-            </Chip>
+            {pattern.progress.status !== 'offen' && (
+              <Chip tone={STATUS_TONE[pattern.progress.status]} className="shrink-0">
+                {STATUS_LABEL[pattern.progress.status]}
+              </Chip>
+            )}
           </div>
           {pattern.category && (
             <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-400">{pattern.category}</p>
@@ -78,6 +80,10 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
               {runsText(pattern.progress)}
               {lastCompletedText(pattern.progress) &&
                 ` · zuletzt ${lastCompletedText(pattern.progress)}`}
+            </p>
+          ) : pattern.progress.status === 'offen' ? (
+            <p className="mt-3 text-xs text-stone-600 dark:text-stone-400">
+              {new Date(pattern.updatedAt).toLocaleDateString('de-DE')}
             </p>
           ) : (
             <div className="mt-3 flex items-center gap-3 text-xs text-stone-600 dark:text-stone-400">

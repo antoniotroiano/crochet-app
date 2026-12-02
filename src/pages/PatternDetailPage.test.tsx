@@ -250,11 +250,12 @@ describe('Detailansicht: Anleitung mehrmals häkeln', () => {
     rowNotes: { a: 'Fester ziehen' },
   }
 
-  it('zeigt eine fertige Anleitung ohne Haken, mit Durchgängen und „Nochmal häkeln“', () => {
+  it('zeigt eine fertige Anleitung ohne Haken, mit Durchgängen in den Angaben und „Nochmal häkeln“', () => {
     pattern = { ...pattern, progress: finishedProgress }
     renderPage()
-    expect(screen.getByRole('status')).toHaveTextContent('2× gehäkelt')
-    expect(screen.getByRole('status')).toHaveTextContent('zuletzt am 3.12.2026')
+    expect(screen.getByText('Gehäkelt')).toBeInTheDocument()
+    expect(screen.getByText('2× · zuletzt am 3.12.2026')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument() // kein Banner
     expect(screen.queryByText('erledigt')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Weiter häkeln' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Nochmal häkeln' })).toBeInTheDocument()
