@@ -33,7 +33,7 @@ export function IconButton({
   return (
     <button
       type={type}
-      className={buttonClass({ variant, className: `size-11 shrink-0 rounded-lg ${className}` })}
+      className={buttonClass({ variant, className: `size-11 shrink-0 rounded-2xl ${className}` })}
       {...rest}
     />
   )

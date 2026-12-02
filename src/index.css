@@ -13,6 +13,19 @@
     U+2000-206F, U+20AC, U+2122;
 }
 
+/* Fließtext- und Bedienschrift: freundlich gerundet, selbst gehostet. */
+@font-face {
+  font-family: 'Nunito Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url('../node_modules/@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122;
+}
+
 /* Dunkles Design über die Klasse `dark` auf <html> (System/Hell/Dunkel wählbar), siehe src/lib/theme.ts */
 @custom-variant dark (&:where(.dark, .dark *));
 /* Niedrige Fenster (Handy im Querformat): Zähler und Buttons wandern in eine Seitenspalte */
@@ -46,6 +59,18 @@
   --color-accent-800: #70371d;
   --color-accent-900: #5a2e19;
   --color-accent-950: #2f1609;
+  /* Zusatztöne für Symbol-Kacheln: gedämpft, aus derselben Wärme wie Salbei und Terrakotta */
+  --color-sand-50: #faf3e3;
+  --color-sand-100: #f4e6c6;
+  --color-sand-700: #7a5c1e;
+  --color-dusk-50: #eef3f7;
+  --color-dusk-100: #dce7ef;
+  --color-dusk-700: #3d5a73;
+  --shadow-soft: 0 1px 2px rgb(60 45 25 / 0.05), 0 6px 18px -6px rgb(60 45 25 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(60 45 25 / 0.06), 0 12px 28px -8px rgb(60 45 25 / 0.18);
+  --font-sans:
+    'Nunito Variable', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
   --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --animate-fade-in: fade-in 180ms ease-out;
   --animate-pop: pop 150ms ease-out;
@@ -123,7 +148,8 @@
   }
   h1,
   h2 {
-    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.01em;
   }
   /* Modale Dialoge: sanftes Einblenden */
   dialog[open] {

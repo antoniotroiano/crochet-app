@@ -6,11 +6,11 @@ interface Props extends HTMLAttributes<HTMLElement> {
   padded?: boolean
 }
 
-/** Flächen-Baustein: Rahmen, weißer Grund, Dark-Variante. */
+/** Flächen-Baustein: weißer Grund, weicher Schatten statt Rahmen, große Rundung. */
 export default function Card({ as = 'div', padded = true, className = '', ...rest }: Props) {
   return createElement(as, {
     className:
-      `rounded-xl border border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-900 ${padded ? 'p-4' : ''} ${className}`.trim(),
+      `rounded-3xl bg-white shadow-soft dark:bg-stone-900 dark:shadow-none dark:ring-1 dark:ring-stone-800 ${padded ? 'p-5' : ''} ${className}`.trim(),
     ...rest,
   })
 }

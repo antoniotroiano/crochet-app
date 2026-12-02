@@ -5,15 +5,17 @@ import { useOnline } from '@/hooks/useOnline'
 import { useTypingAttribute } from '@/hooks/useTypingAttribute'
 
 const topNavClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium ${
+  `inline-flex min-h-11 items-center rounded-2xl px-3 text-sm font-semibold ${
     isActive
       ? 'bg-brand-100 dark:bg-brand-900 text-brand-800 dark:text-brand-200'
       : 'text-stone-600 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800'
   }`
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
-  `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium ${
-    isActive ? 'text-brand-700 dark:text-brand-300' : 'text-stone-600 dark:text-stone-400'
+  `relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs ${
+    isActive
+      ? 'font-bold text-brand-700 before:absolute before:inset-x-6 before:top-0 before:h-1 before:rounded-b-full before:bg-brand-600 dark:text-brand-300 dark:before:bg-brand-400'
+      : 'font-semibold text-stone-600 dark:text-stone-400'
   }`
 
 const ITEMS: {
@@ -34,7 +36,7 @@ export default function Layout() {
   const { pathname } = useLocation()
   return (
     <div className="min-h-screen bg-paper dark:bg-stone-950 text-stone-900 dark:text-stone-100">
-      <header className="border-b border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 pt-[env(safe-area-inset-top)]">
+      <header className="bg-white pt-[env(safe-area-inset-top)] shadow-soft dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
         <div className="mx-auto flex max-w-3xl lg:max-w-5xl items-center justify-between gap-2 px-4 py-2">
           <Link
             to="/"
@@ -73,7 +75,7 @@ export default function Layout() {
       {user && (
         <nav
           aria-label="Tab-Leiste"
-          className="fixed inset-x-0 bottom-0 z-40 flex typing:hidden border-t border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 pb-[env(safe-area-inset-bottom)] sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 flex typing:hidden bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_18px_-8px_rgb(60_45_25/0.18)] dark:border-t dark:border-stone-700 dark:bg-stone-900 dark:shadow-none sm:hidden"
         >
           {ITEMS.map(({ to, label, end, icon: Icon }) => (
             <NavLink key={to} to={to} end={end} className={tabClass}>

@@ -233,13 +233,13 @@ function Counter({ pattern }: { pattern: Pattern }) {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-paper text-stone-900 short:grid short:max-w-4xl short:grid-cols-[minmax(0,1fr)_18rem] short:grid-rows-[auto_1fr] dark:bg-stone-950 dark:text-stone-100">
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white px-2 py-1 pt-[calc(0.25rem+env(safe-area-inset-top))] short:col-span-2 dark:border-stone-700 dark:bg-stone-900">
+      <header className="sticky top-0 z-20 bg-white px-2 py-1 shadow-soft pt-[calc(0.25rem+env(safe-area-inset-top))] short:col-span-2 dark:border-b dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
         <h1 className="sr-only">{pattern.title}</h1>
         <div className="flex items-center gap-1">
           <Link
             to={`/pattern/${pattern.id}`}
             aria-label="Beenden"
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-brand-700 dark:text-brand-300"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-2xl text-brand-700 dark:text-brand-300"
           >
             <ArrowLeft size={22} aria-hidden="true" />
           </Link>
@@ -375,7 +375,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
         {finished && (
           <p
             role="status"
-            className="rounded-2xl bg-accent-50 p-4 text-center text-accent-900 dark:bg-accent-950 dark:text-accent-100"
+            className="rounded-3xl bg-accent-50 p-4 text-center text-accent-900 dark:bg-accent-950 dark:text-accent-100"
           >
             <span className="font-display text-3xl font-bold text-accent-800 dark:text-accent-200">
               Geschafft!
@@ -399,7 +399,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
           <section
             key={`${row.id}:${repeatDone}`}
             aria-label="Aktuelle Reihe"
-            className="animate-row-in rounded-2xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-5 text-center"
+            className="animate-row-in rounded-3xl bg-white p-6 text-center shadow-lift dark:bg-stone-900 dark:shadow-none dark:ring-1 dark:ring-stone-700"
           >
             {section.title && (
               <p className="text-sm text-stone-600 dark:text-stone-400">{section.title}</p>
@@ -446,10 +446,10 @@ function Counter({ pattern }: { pattern: Pattern }) {
         )}
       </main>
 
-      <footer className="sticky bottom-0 space-y-2 border-t border-stone-200 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] short:sticky short:top-16 short:col-start-2 short:row-start-2 short:self-start short:border-l short:border-t-0 dark:border-stone-700 dark:bg-stone-900">
+      <footer className="sticky bottom-0 space-y-2 bg-white p-3 shadow-[0_-4px_18px_-8px_rgb(60_45_25/0.18)] pb-[calc(0.75rem+env(safe-area-inset-bottom))] short:sticky short:top-16 short:col-start-2 short:row-start-2 short:self-start short:shadow-none short:border-l short:border-stone-200 dark:border-t dark:border-stone-700 dark:bg-stone-900 dark:shadow-none">
         <section
           aria-label="Zähler"
-          className={`rounded-2xl border p-2 transition-colors duration-150 ${
+          className={`rounded-3xl border p-2 transition-colors duration-150 ${
             counter === 'reached'
               ? 'border-emerald-500 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-950'
               : counter === 'over'

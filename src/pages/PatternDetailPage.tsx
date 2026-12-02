@@ -1,9 +1,22 @@
-import { useState } from 'react'
-import { ArrowLeft, Download, FileText, Pencil, Play, RotateCcw, Trash2, Undo2 } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import {
+  ArrowLeft,
+  Download,
+  FileText,
+  History,
+  Pencil,
+  Play,
+  Ruler,
+  RotateCcw,
+  Trash2,
+  Undo2,
+} from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ImageGallery from '@/components/ImageGallery'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
+import { IconTile, type TileTone } from '@/components/ui/IconTile'
+import YarnBall from '@/components/ui/YarnBall'
 import { Chip } from '@/components/ui/Chip'
 import Menu from '@/components/ui/Menu'
 import ConfirmDialog from '@/components/ui/ConfirmDialog'
@@ -162,11 +175,27 @@ export default function PatternDetailPage() {
   const crocheted = hasRuns
     ? `${pattern.progress.completedRuns ?? 1}×${lastDone ? ` · zuletzt am ${lastDone}` : ''}`
     : undefined
-  const keyMeta: [string, string | undefined][] = [
-    ['Nadelstärke', pattern.hookSize],
-    ['Garn', pattern.yarn],
-    ['Gehäkelt', crocheted],
+  const keyMeta: { label: string; value: string | undefined; tone: TileTone; icon: ReactNode }[] = [
+    {
+      label: 'Nadelstärke',
+      value: pattern.hookSize,
+      tone: 'brand',
+      icon: <Ruler size={20} aria-hidden="true" />,
+    },
+    {
+      label: 'Garn',
+      value: pattern.yarn,
+      tone: 'accent',
+      icon: <YarnBall size={20} />,
+    },
+    {
+      label: 'Gehäkelt',
+      value: crocheted,
+      tone: 'sand',
+      icon: <History size={20} aria-hidden="true" />,
+    },
   ]
+  const hasKey = keyMeta.some((k) => k.value)
   const moreMeta: [string, string | undefined][] = [
     ['Kategorie', pattern.category],
     ['Schwierigkeit', pattern.difficulty ? DIFFICULTY_LABEL[pattern.difficulty] : undefined],
@@ -199,10 +228,10 @@ export default function PatternDetailPage() {
           <img
             src={coverData ?? cover.thumb}
             alt={cover.caption ?? 'Titelbild'}
-            className="mt-1 aspect-video w-full rounded-xl bg-stone-100 object-cover dark:bg-stone-800"
+            className="mt-1 aspect-video w-full rounded-3xl bg-stone-100 object-cover dark:bg-stone-800"
           />
         )}
-        <h1 className="mt-2 break-words text-2xl font-bold">{pattern.title}</h1>
+        <h1 className="mt-2 break-words text-3xl">{pattern.title}</h1>
         {pattern.tags.length > 0 && (
           <ul className="mt-2 flex flex-wrap gap-1" aria-label="Tags">
             {pattern.tags.map((t) => (
@@ -215,7 +244,7 @@ export default function PatternDetailPage() {
       </header>
 
       {current && (
-        <p className="rounded-xl bg-brand-50 p-3 dark:bg-brand-950" aria-label="Aktuelle Reihe">
+        <p className="rounded-3xl bg-brand-100 p-4 dark:bg-brand-950" aria-label="Aktuelle Reihe">
           <span className="font-display text-lg font-bold text-brand-800 dark:text-brand-200">
             {current.row.label}
           </span>
@@ -286,22 +315,31 @@ export default function PatternDetailPage() {
         wiederherstellen.
       </ConfirmDialog>
 
-      {(keyMeta.some(([, v]) => v) || hasMore) && (
+      {(hasKey || hasMore) && (
         <Card as="div" className="text-sm">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            {keyMeta.map(
-              ([label, value]) =>
-                value && (
-                  <div key={label} className="contents">
-                    <dt className="text-stone-600 dark:text-stone-400">{label}</dt>
-                    <dd className="break-words">{value}</dd>
-                  </div>
-                ),
-            )}
-          </dl>
+          {hasKey && (
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {keyMeta.map(
+                ({ label, value, tone, icon }) =>
+                  value && (
+                    <div key={label} className="flex min-w-0 items-center gap-3">
+                      <IconTile tone={tone}>{icon}</IconTile>
+                      <div className="min-w-0">
+                        <dt className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                          {label}
+                        </dt>
+                        <dd className="break-words font-bold">{value}</dd>
+                      </div>
+                    </div>
+                  ),
+              )}
+            </dl>
+          )}
           {hasMore && (
-            <details className={keyMeta.some(([, v]) => v) ? 'mt-2' : ''}>
-              <summary className="min-h-11 cursor-pointer py-2 font-medium">Mehr Angaben</summary>
+            <details
+              className={hasKey ? 'mt-3 border-t border-stone-100 pt-1 dark:border-stone-800' : ''}
+            >
+              <summary className="min-h-11 cursor-pointer py-2 font-bold">Mehr Angaben</summary>
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                 {moreMeta.map(
                   ([label, value]) =>
@@ -337,7 +375,7 @@ export default function PatternDetailPage() {
       {abbreviations.length > 0 && (
         <Card as="div">
           <details>
-            <summary className="min-h-11 cursor-pointer font-medium">Abkürzungen</summary>
+            <summary className="min-h-11 cursor-pointer font-bold">Abkürzungen</summary>
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               {abbreviations.map(([short, long]) => (
                 <div key={short} className="contents">
@@ -361,7 +399,7 @@ export default function PatternDetailPage() {
 
       {pattern.notes && (
         <Card as="section">
-          <h2 className="text-lg font-semibold">Notizen</h2>
+          <h2 className="text-xl">Notizen</h2>
           <div className="mt-2">
             <Markdown source={pattern.notes} />
           </div>

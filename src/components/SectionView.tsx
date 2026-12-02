@@ -12,105 +12,124 @@ interface Props {
   onSelectRow?: (rowId: string) => void
 }
 
+/** Gemeinsame Spalten: Reihe · Anweisung · Maschen. */
+const COLS = 'grid grid-cols-[3.25rem_minmax(0,1fr)_3.5rem] items-start gap-x-3'
+
 export default function SectionView({ section, progress, onSelectRow }: Props) {
   /** Angetippte Reihe: erst „Hier weiter“ ändert den Fortschritt. */
   const [picked, setPicked] = useState<string>()
   return (
-    <Card as="section">
-      <h2 className="text-lg font-semibold">
+    <Card as="section" className="px-3 sm:px-5">
+      <h2 className="flex flex-wrap items-center gap-2 px-2 text-xl">
         {section.title || 'Ohne Titel'}
         {section.repeat && section.repeat > 1 && (
-          <span className="ml-2 text-sm font-normal text-stone-600 dark:text-stone-400">
+          <span className="rounded-full bg-accent-100 px-2.5 py-0.5 text-xs font-bold text-accent-800 dark:bg-accent-900 dark:text-accent-200">
             {section.repeat}× häkeln
           </span>
         )}
       </h2>
       {section.notes && (
-        <div className="mt-2 text-sm text-stone-700 dark:text-stone-300">
+        <div className="mt-2 px-2 text-sm text-stone-700 dark:text-stone-300">
           <Markdown source={section.notes} />
         </div>
       )}
       {section.rows.length === 0 ? (
-        <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">Keine Reihen.</p>
+        <p className="mt-2 px-2 text-sm text-stone-600 dark:text-stone-400">Keine Reihen.</p>
       ) : (
-        <ol className="mt-3 divide-y divide-stone-100 dark:divide-stone-800">
-          {section.rows.map((row) => {
-            // Nach einem fertigen Durchgang bleibt die Anleitung sauber lesbar (ohne Haken).
-            const done = progress.status !== 'fertig' && progress.doneRowIds.includes(row.id)
-            const current = progress.rowId === row.id && !done
-            const content = (
-              <>
-                <span className={`w-16 shrink-0 font-semibold ${done ? 'line-through' : ''}`}>
-                  {row.label}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className={`break-words ${done ? 'line-through' : ''}`}>
-                    {row.instruction}
-                  </span>
-                  <span className="mt-0.5 block text-xs text-stone-600 dark:text-stone-400">
-                    {row.repeat && row.repeat > 1 && <span>{row.repeat}× wiederholen</span>}
-                    {row.repeat && row.repeat > 1 && row.stitchCount !== undefined && ' · '}
-                    {row.stitchCount !== undefined && <span>{row.stitchCount} Maschen</span>}
-                  </span>
-                  {progress.rowNotes?.[row.id] && (
-                    <span className="mt-1 block break-words text-xs italic text-accent-800 dark:text-accent-200">
-                      Notiz: {progress.rowNotes[row.id]}
+        <>
+          <div
+            aria-hidden="true"
+            className={`${COLS} mt-4 border-b border-stone-200 px-2 pb-2 text-xs font-bold uppercase tracking-wide text-stone-600 dark:border-stone-700 dark:text-stone-400`}
+          >
+            <span>Reihe</span>
+            <span>Anweisung</span>
+            <span className="text-right">Maschen</span>
+          </div>
+          <ol className="divide-y divide-stone-100 dark:divide-stone-800">
+            {section.rows.map((row) => {
+              // Nach einem fertigen Durchgang bleibt die Anleitung sauber lesbar (ohne Haken).
+              const done = progress.status !== 'fertig' && progress.doneRowIds.includes(row.id)
+              const current = progress.rowId === row.id && !done
+              const content = (
+                <>
+                  <span className={`font-bold ${done ? 'line-through' : ''}`}>{row.label}</span>
+                  <span className="min-w-0">
+                    <span className={`break-words ${done ? 'line-through' : ''}`}>
+                      {row.instruction}
                     </span>
-                  )}
-                </span>
-                {done && (
-                  <>
-                    <Check
-                      size={18}
-                      aria-hidden="true"
-                      className="mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-400"
-                    />
-                    <span className="sr-only">erledigt</span>
-                  </>
-                )}
-              </>
-            )
-            return (
-              <li
-                key={row.id}
-                aria-current={current ? 'step' : undefined}
-                className={`rounded-lg px-2 py-1 ${done ? 'text-stone-600 dark:text-stone-400' : ''} ${
-                  current ? 'bg-brand-50 dark:bg-brand-950' : ''
-                }`}
-              >
-                {onSelectRow ? (
-                  <>
-                    <button
-                      type="button"
-                      aria-expanded={picked === row.id}
-                      onClick={() => setPicked(picked === row.id ? undefined : row.id)}
-                      className="flex min-h-11 w-full gap-3 py-1 text-left"
-                    >
-                      <span className="sr-only">Reihe wählen: </span>
-                      {content}
-                    </button>
-                    {picked === row.id && (
-                      <Button
-                        variant="primary"
-                        block
-                        className="mb-1"
-                        onClick={() => {
-                          setPicked(undefined)
-                          onSelectRow(row.id)
-                        }}
-                      >
-                        <Play size={18} aria-hidden="true" />
-                        Hier weiter häkeln
-                      </Button>
+                    {row.repeat && row.repeat > 1 && (
+                      <span className="mt-0.5 block text-xs font-semibold text-accent-800 dark:text-accent-200">
+                        {row.repeat}× wiederholen
+                      </span>
                     )}
-                  </>
-                ) : (
-                  <div className="flex gap-3 py-1">{content}</div>
-                )}
-              </li>
-            )
-          })}
-        </ol>
+                    {progress.rowNotes?.[row.id] && (
+                      <span className="mt-1 block break-words text-xs italic text-accent-800 dark:text-accent-200">
+                        Notiz: {progress.rowNotes[row.id]}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-right tabular-nums text-stone-700 dark:text-stone-300">
+                    {row.stitchCount !== undefined && (
+                      <>
+                        {row.stitchCount}
+                        <span className="sr-only"> Maschen</span>
+                      </>
+                    )}
+                    {done && (
+                      <>
+                        <Check
+                          size={16}
+                          aria-hidden="true"
+                          className="ml-auto mt-1 text-emerald-700 dark:text-emerald-400"
+                        />
+                        <span className="sr-only">erledigt</span>
+                      </>
+                    )}
+                  </span>
+                </>
+              )
+              return (
+                <li
+                  key={row.id}
+                  aria-current={current ? 'step' : undefined}
+                  className={`rounded-2xl px-2 ${
+                    done ? 'text-stone-600 dark:text-stone-400' : ''
+                  } ${current ? 'bg-brand-100 dark:bg-brand-950' : ''}`}
+                >
+                  {onSelectRow ? (
+                    <>
+                      <button
+                        type="button"
+                        aria-expanded={picked === row.id}
+                        onClick={() => setPicked(picked === row.id ? undefined : row.id)}
+                        className={`${COLS} min-h-11 w-full py-2.5 text-left`}
+                      >
+                        <span className="sr-only">Reihe wählen: </span>
+                        {content}
+                      </button>
+                      {picked === row.id && (
+                        <Button
+                          variant="primary"
+                          block
+                          className="mb-2"
+                          onClick={() => {
+                            setPicked(undefined)
+                            onSelectRow(row.id)
+                          }}
+                        >
+                          <Play size={18} aria-hidden="true" />
+                          Hier weiter häkeln
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <div className={`${COLS} py-2.5`}>{content}</div>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+        </>
       )}
     </Card>
   )
