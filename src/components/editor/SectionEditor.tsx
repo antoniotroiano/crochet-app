@@ -47,6 +47,8 @@ export default function SectionEditor({
   }
 
   const [confirmRemove, setConfirmRemove] = useState(false)
+  /** Zuletzt gelöschte Reihe: lässt sich direkt unter der Liste zurückholen. */
+  const [removed, setRemoved] = useState<{ row: Row; index: number; number: number } | null>(null)
   /** Zuletzt angelegte Reihe: ihre Anweisung bekommt beim Anzeigen den Fokus. */
   const [focusRowId, setFocusRowId] = useState<string | null>(null)
 
@@ -54,6 +56,18 @@ export default function SectionEditor({
     const created = emptyRow(position)
     setFocusRowId(created.id)
     setRows(insertAfter(rows, position - 1, created))
+  }
+
+  function removeRow(ri: number) {
+    setRemoved({ row: rows[ri], index: ri, number: ri + 1 })
+    setRows(rows.filter((_, j) => j !== ri))
+  }
+
+  function restoreRow() {
+    if (!removed) return
+    const at = Math.min(removed.index, rows.length)
+    setRows([...rows.slice(0, at), removed.row, ...rows.slice(at)])
+    setRemoved(null)
   }
 
   function remove() {
@@ -147,10 +161,22 @@ export default function SectionEditor({
               onChange={(r) => setRows(rows.map((x, j) => (j === ri ? r : x)))}
               onMove={(d) => setRows(moveItem(rows, ri, d))}
               onDuplicate={() => setRows(insertAfter(rows, ri, duplicateRow(row)))}
-              onRemove={() => setRows(rows.filter((_, j) => j !== ri))}
+              onRemove={() => removeRow(ri)}
             />
           ))}
         </ol>
+      )}
+
+      {removed && (
+        <p
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-stone-100 px-3 py-1 text-sm text-stone-700 dark:bg-stone-800 dark:text-stone-300"
+        >
+          Reihe {removed.number} gelöscht.
+          <Button variant="ghost" onClick={restoreRow}>
+            Rückgängig
+          </Button>
+        </p>
       )}
 
       <Button onClick={() => addRowAt(rows.length)}>

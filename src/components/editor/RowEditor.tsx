@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, Copy, X } from 'lucide-react'
 import { IconButton } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -26,6 +26,31 @@ function toInt(value: string): number | undefined {
   if (value.trim() === '') return undefined
   const n = Number(value)
   return Number.isFinite(n) ? Math.trunc(n) : undefined
+}
+
+/** Sichtbare Beschriftung über einem Feld (das Feld behält sein eigenes `aria-label`). */
+function LabeledField({
+  label,
+  className,
+  hideFromSm,
+  children,
+}: {
+  label: string
+  className: string
+  /** Ab `sm` nur für Screenreader (die erste Reihe zeigt die Beschriftung immer). */
+  hideFromSm?: boolean
+  children: ReactNode
+}) {
+  return (
+    <label className={`block ${className}`}>
+      <span
+        className={`mb-0.5 block text-xs text-stone-600 dark:text-stone-400 ${hideFromSm ? 'sm:sr-only' : ''}`}
+      >
+        {label}
+      </span>
+      {children}
+    </label>
+  )
 }
 
 /**
@@ -56,37 +81,39 @@ export default function RowEditor(props: Props) {
 
   return (
     <li className="rounded-lg border border-stone-200 bg-stone-50 p-2 dark:border-stone-700 dark:bg-stone-950">
-      <div className="flex flex-wrap items-start gap-2">
-        <Input
-          aria-label={`Reihe ${number} Label`}
-          title="Label"
-          value={row.label}
-          onChange={(e) => onChange({ ...row, label: e.target.value })}
-          className="w-16 shrink-0 px-2 sm:w-20 sm:px-3"
-        />
-        <Input
-          ref={instructionRef}
-          aria-label={`Reihe ${number} Anweisung`}
-          aria-invalid={instructionError ? true : undefined}
-          value={row.instruction}
-          onChange={(e) => onChange({ ...row, instruction: e.target.value })}
-          onKeyDown={onKeyDown}
-          enterKeyHint="next"
-          placeholder="Anweisung"
-          className="min-w-0 flex-1"
-        />
-        <Input
-          type="number"
-          min={0}
-          inputMode="numeric"
-          aria-label={`Reihe ${number} Maschenzahl`}
-          aria-invalid={stitchError ? true : undefined}
-          title="Maschen"
-          placeholder="M."
-          value={row.stitchCount ?? ''}
-          onChange={(e) => onChange({ ...row, stitchCount: toInt(e.target.value) })}
-          className="w-16 shrink-0 px-2 sm:w-20 sm:px-3"
-        />
+      <div className="flex flex-wrap items-end gap-2">
+        <LabeledField label="Label" className="w-16 shrink-0 sm:w-20" hideFromSm={!isFirst}>
+          <Input
+            aria-label={`Reihe ${number} Label`}
+            value={row.label}
+            onChange={(e) => onChange({ ...row, label: e.target.value })}
+            className="px-2 sm:px-3"
+          />
+        </LabeledField>
+        <LabeledField label="Anweisung" className="min-w-0 flex-1" hideFromSm={!isFirst}>
+          <Input
+            ref={instructionRef}
+            aria-label={`Reihe ${number} Anweisung`}
+            aria-invalid={instructionError ? true : undefined}
+            value={row.instruction}
+            onChange={(e) => onChange({ ...row, instruction: e.target.value })}
+            onKeyDown={onKeyDown}
+            enterKeyHint="next"
+            placeholder="z. B. 6 fM in Fadenring"
+          />
+        </LabeledField>
+        <LabeledField label="Maschen" className="w-16 shrink-0 sm:w-20" hideFromSm={!isFirst}>
+          <Input
+            type="number"
+            min={0}
+            inputMode="numeric"
+            aria-label={`Reihe ${number} Maschenzahl`}
+            aria-invalid={stitchError ? true : undefined}
+            value={row.stitchCount ?? ''}
+            onChange={(e) => onChange({ ...row, stitchCount: toInt(e.target.value) })}
+            className="px-2 sm:px-3"
+          />
+        </LabeledField>
         <IconButton
           aria-label={`Reihe ${number} Details`}
           aria-expanded={detailsShown}
@@ -102,20 +129,21 @@ export default function RowEditor(props: Props) {
         </IconButton>
         <div
           id={`row-details-${row.id}`}
-          className={`${detailsShown ? 'flex' : 'hidden'} basis-full items-start gap-1 sm:flex sm:basis-auto`}
+          className={`${detailsShown ? 'flex' : 'hidden'} basis-full items-end gap-1 sm:flex sm:basis-auto`}
         >
-          <Input
-            type="number"
-            min={1}
-            inputMode="numeric"
-            aria-label={`Reihe ${number} Wiederholungen`}
-            aria-invalid={repeatError ? true : undefined}
-            title="Wiederholungen"
-            placeholder="Wdh."
-            value={row.repeat ?? ''}
-            onChange={(e) => onChange({ ...row, repeat: toInt(e.target.value) })}
-            className="mr-1 w-20 px-2 sm:px-3"
-          />
+          <LabeledField label="Wdh." className="mr-1 w-20" hideFromSm={!isFirst}>
+            <Input
+              type="number"
+              min={1}
+              inputMode="numeric"
+              aria-label={`Reihe ${number} Wiederholungen`}
+              aria-invalid={repeatError ? true : undefined}
+              title="Wiederholungen"
+              value={row.repeat ?? ''}
+              onChange={(e) => onChange({ ...row, repeat: toInt(e.target.value) })}
+              className="px-2 sm:px-3"
+            />
+          </LabeledField>
           <IconButton
             aria-label={`Reihe ${number} nach oben`}
             disabled={isFirst}

@@ -64,6 +64,29 @@ describe('PatternForm', () => {
     })
   })
 
+  it('gelöschte Reihe lässt sich an ihrer Stelle zurückholen', () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Reihe hinzufügen' }))
+    type('Reihe 1 Anweisung', 'eins')
+    fireEvent.click(screen.getByRole('button', { name: 'Reihe hinzufügen' }))
+    type('Reihe 2 Anweisung', 'zwei')
+    fireEvent.click(screen.getByRole('button', { name: 'Reihe 1 löschen' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Reihe 1 gelöscht.')
+    expect(screen.getByLabelText('Reihe 1 Anweisung')).toHaveValue('zwei')
+    fireEvent.click(screen.getByRole('button', { name: 'Rückgängig' }))
+    expect(screen.getByLabelText('Reihe 1 Anweisung')).toHaveValue('eins')
+    expect(screen.getByLabelText('Reihe 2 Anweisung')).toHaveValue('zwei')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('beschriftet die Reihenfelder sichtbar', () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Reihe hinzufügen' }))
+    for (const text of ['Label', 'Anweisung', 'Maschen', 'Wdh.']) {
+      expect(screen.getByText(text)).toBeInTheDocument()
+    }
+  })
+
   it('wandelt die Schnell-Eingabe in Reihen um', () => {
     setup()
     fireEvent.click(screen.getByText('Schnell-Eingabe'))
