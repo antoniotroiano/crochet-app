@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { newId } from '@/lib/ids'
 
+/** Längster Titel (die Regeln verlangen `size() < 200`). */
+export const MAX_TITLE_LENGTH = 199
+
 /** Grenzen, die auch `firestore.rules` prüft (beide Stellen gemeinsam ändern). */
 export const MAX_TAGS = 50
 export const MAX_MATERIALS = 100
@@ -125,4 +128,43 @@ export function normalizeTags(tags: readonly string[]): string[] {
 /** Anzahl der Reihen über alle Abschnitte (Wiederholungen zählen nicht mehrfach). */
 export function countRows(pattern: Pick<PatternDraft, 'sections'>): number {
   return pattern.sections.reduce((sum, s) => sum + s.rows.length, 0)
+}
+
+/** Eine verletzte Grenze: `path` ist das Feld (`title`, `tags`, …), `message` der deutsche Text. */
+export interface LimitProblem {
+  path: 'title' | 'description' | 'notes' | 'tags' | 'materials' | 'sections'
+  message: string
+}
+
+/**
+ * Prüft die Grenzen, die auch `firestore.rules` erzwingt, damit Editor, Import und Backup vor dem Server
+ * eine verständliche Meldung geben statt „Keine Berechtigung“. Der Titel zählt getrimmt.
+ */
+export function limitProblems(
+  draft: Pick<PatternDraft, 'title' | 'description' | 'notes' | 'tags' | 'materials' | 'sections'>,
+): LimitProblem[] {
+  const problems: LimitProblem[] = []
+  if (draft.title.trim().length > MAX_TITLE_LENGTH) {
+    problems.push({
+      path: 'title',
+      message: `Der Titel ist zu lang (höchstens ${MAX_TITLE_LENGTH} Zeichen).`,
+    })
+  }
+  const text = (path: 'description' | 'notes', label: string) => {
+    if ((draft[path]?.length ?? 0) > MAX_TEXT_LENGTH) {
+      problems.push({
+        path,
+        message: `${label} ist zu lang (höchstens ${MAX_TEXT_LENGTH.toLocaleString('de-DE')} Zeichen).`,
+      })
+    }
+  }
+  text('description', 'Die Beschreibung')
+  text('notes', 'Die Notiz')
+  const count = (path: 'tags' | 'materials' | 'sections', n: number, max: number, what: string) => {
+    if (n > max) problems.push({ path, message: `Zu viele ${what} (höchstens ${max}).` })
+  }
+  count('tags', draft.tags.length, MAX_TAGS, 'Tags')
+  count('materials', draft.materials.length, MAX_MATERIALS, 'Materialien')
+  count('sections', draft.sections.length, MAX_SECTIONS, 'Abschnitte')
+  return problems
 }

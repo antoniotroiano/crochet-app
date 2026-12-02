@@ -51,8 +51,11 @@ interface RestoreGroup {
 /** Pro Schreibvorgang höchstens so viele Zeichen Bilddaten (Firestore: 10 MiB je Commit). */
 const BATCH_CHAR_BUDGET = 4_000_000
 
+/** Puffer für eine vorgehende Geräteuhr: die Regeln lehnen Zeitpunkte nach der Serverzeit ab. */
+const CLOCK_SKEW_MS = 10 * 60_000
+
 /** Zeitpunkte aus dem Backup dürfen nicht in der Zukunft liegen (die Regeln lehnen das ab). */
-const clampPast = (ms: number) => Timestamp.fromMillis(Math.min(ms, Date.now() - 60_000))
+const clampPast = (ms: number) => Timestamp.fromMillis(Math.min(ms, Date.now() - CLOCK_SKEW_MS))
 
 /**
  * Legt Anleitungen samt Fotos aus einem Backup an. Nicht doppelte behalten ihre ID (ein zweites

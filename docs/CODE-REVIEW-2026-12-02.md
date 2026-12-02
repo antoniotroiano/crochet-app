@@ -195,7 +195,7 @@ P2 muss vor P3 fertig sein, weil P3 sich auf die neuen Regeln (Foto nur mit vorh
 - [x] **P2** Firestore-Regeln härten
 - [x] **P3** Löschen und Backup-Wiederherstellung konsistent machen
 - [x] **P4** Fortschritt: „Weiter“ hängt (B1) und Speicherfehler (B5)
-- [ ] **P5** Kleinere Fehler und Abmelden ohne Datenreste
+- [x] **P5** Kleinere Fehler und Abmelden ohne Datenreste
 - [ ] **P6** Härtung: Content-Security-Policy, Actions, optional App Check
 
 ### P1 – Firebase-Konsole härten (von Hand)
@@ -459,3 +459,29 @@ Die bestehenden Progress-Tests sind unverändert.
 - **Hinweis:** Der Test „geht nach dem letzten Durchgang weiter…“ in `progress.test.ts` schlug einmal zufällig
   fehl (`steps(9)` gegen `steps(8)` vergleicht `lastCompletedAt: Date.now()`; kippt die Millisekunde dazwischen,
   sind sie ungleich). Das ist vorbestehend, nicht Teil von P4, und im Wiederholungslauf grün.
+
+**2026-12-02 – P5 (Kleinere Fehler, Abmelden):** `npm run lint`, `npx tsc -b`, `npm test` (453) und
+`npm run build` grün. Im Browser nicht geprüft (Anmeldung braucht das echte Projekt).
+- **Grenzen (B4, P2-Folge):** Neue Funktion `limitProblems` und Konstante `MAX_TITLE_LENGTH = 199` in
+  `src/domain/pattern.ts`. Sie prüft Titel (getrimmt), `description`/`notes`, Anzahl `tags`/`materials`/`sections`.
+  Genutzt von `validateDraft` (Editor), `importJson`, `importMarkdown` (über `limitErrors` in `io/build.ts`) und
+  vom Backup-Import. Titelfeld hat `maxLength={199}`. Beschreibung und Notizen zeigen den Fehler am Feld; zu
+  viele Tags, Materialien oder Abschnitte stehen in der Meldung über „Speichern“. Meldung: „Der Titel ist zu
+  lang (höchstens 199 Zeichen).“
+- **B6.1:** `THEME_COLOR.light` ist `#4a6b41` (Test angepasst).
+- **B6.2:** `EditExisting` zeigt bei Papierkorb-Anleitungen Hinweis und „Wiederherstellen“, kein Formular.
+- **S3 Abmelden:** `signOut()` meldet ab und ruft dann `clearLocalData()` (`app.ts`: `terminate`,
+  `clearIndexedDbPersistence`, `db` zurücksetzen; Fehler nur geloggt, z. B. wenn ein zweiter Tab den Cache hält).
+  Statt eines exportierten `resetDb()` ist das Zurücksetzen in `clearLocalData` enthalten. Dasselbe nach
+  `deleteAccount`. `clearImageDataCache()` rufen die Einstellungs-Karten auf (nicht `auth.ts`, sonst
+  Importzyklus). `hasPendingWrites()` (`waitForPendingWrites` gegen 1,5 s Timeout, Timeout zählt als „ja“) fragt
+  vor dem Abmelden; bei „ja“ erscheint der Dialog „Nicht gespeicherte Änderungen gehen verloren“. Beim Konto
+  löschen entfällt der Dialog, weil dort ohnehin online auf den Server gewartet wird.
+- **B6.3:** `firestoreErrorMessage` kennt `resource-exhausted`, `not-found` und `invalid-argument`.
+- **Punkt 7 (Folgen aus P1):** Registrieren-Modus, Namensfeld und `signUpWithEmail` entfernt, Hinweis „Neue Konten
+  legt der Betreiber an.“; `auth/admin-restricted-operation` und `auth/password-does-not-meet-requirements`
+  ergänzt, `auth/weak-password` nennt jetzt 10 Zeichen; `MIN_PASSWORD_LENGTH = 10`.
+- **B6.4:** `clampPast` mit 10 Minuten Puffer statt 60 Sekunden (für Anleitungen und Fotos).
+- **Offen / zu prüfen:** Nach dem Abmelden die IndexedDB `firestore/…` in den DevTools ansehen (Abnahme-Punkt).
+  Bei zwei offenen Tabs kann das Leeren scheitern (nur Log-Warnung); der andere Tab muss dann geschlossen werden.
+  Der Hinweis „Neue Konten legt der Betreiber an.“ steht jetzt unter den Anmelde-Schaltflächen.

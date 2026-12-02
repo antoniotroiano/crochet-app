@@ -1,7 +1,7 @@
 import fm from 'front-matter'
 import { z } from 'zod'
 import type { PatternDraft } from '@/domain/pattern'
-import { buildDraft, type RowInput, type SectionInput } from './build'
+import { buildDraft, limitErrors, type RowInput, type SectionInput } from './build'
 import { fail, ok, type ImportError, type Result } from './result'
 import { difficultyIn, nn } from './shared'
 import { prepareText } from './text'
@@ -176,20 +176,20 @@ export function importMarkdown(input: string): Result<PatternDraft, ImportError[
     notes: tidy(s.noteLines),
     rows: s.rows,
   }))
-  return ok(
-    buildDraft({
-      title,
-      description: m.description ?? tidy(descLines),
-      category: m.category ?? undefined,
-      tags: m.tags ?? undefined,
-      difficulty: m.difficulty ?? undefined,
-      hookSize: m.hookSize ?? undefined,
-      yarn: m.yarn ?? undefined,
-      materials: m.materials ?? undefined,
-      gauge: m.gauge ?? undefined,
-      abbreviations: m.abbreviations ?? undefined,
-      notes: m.notes ?? (notesLines ? tidy(notesLines) : undefined),
-      sections: sectionInputs,
-    }),
-  )
+  const draft = buildDraft({
+    title,
+    description: m.description ?? tidy(descLines),
+    category: m.category ?? undefined,
+    tags: m.tags ?? undefined,
+    difficulty: m.difficulty ?? undefined,
+    hookSize: m.hookSize ?? undefined,
+    yarn: m.yarn ?? undefined,
+    materials: m.materials ?? undefined,
+    gauge: m.gauge ?? undefined,
+    abbreviations: m.abbreviations ?? undefined,
+    notes: m.notes ?? (notesLines ? tidy(notesLines) : undefined),
+    sections: sectionInputs,
+  })
+  const problems = limitErrors(draft)
+  return problems.length > 0 ? fail(problems) : ok(draft)
 }

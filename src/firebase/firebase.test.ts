@@ -45,6 +45,18 @@ describe('authErrorMessage', () => {
   })
 })
 
+describe('authErrorMessage: geschlossene Registrierung', () => {
+  it('erklärt gesperrte Registrierung und Passwortrichtlinie', () => {
+    expect(authErrorMessage({ code: 'auth/admin-restricted-operation' })).toBe(
+      'Neue Konten können nur vom Betreiber angelegt werden.',
+    )
+    expect(authErrorMessage({ code: 'auth/password-does-not-meet-requirements' })).toBe(
+      'Das Passwort muss mindestens 10 Zeichen haben.',
+    )
+    expect(authErrorMessage({ code: 'auth/weak-password' })).toMatch(/10 Zeichen/)
+  })
+})
+
 describe('authErrorMessage: Google und neue Codes', () => {
   it('erklärt blockierte Popups und nicht unterstützte Umgebungen verständlich', () => {
     expect(authErrorMessage({ code: 'auth/popup-blocked' })).toMatch(/Pop-ups/)

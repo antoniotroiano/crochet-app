@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { PatternDraft } from '@/domain/pattern'
-import { buildDraft } from './build'
+import { buildDraft, limitErrors } from './build'
 import { fail, ok, type ImportError, type Result } from './result'
 import { difficultyIn, nn } from './shared'
 import { extractJsonText } from './text'
@@ -51,30 +51,30 @@ export function importJson(text: string): Result<PatternDraft, ImportError[]> {
   const parsed = patternIn.safeParse(data)
   if (!parsed.success) return fail(zodIssuesToImportErrors(parsed.error))
   const p = parsed.data
-  return ok(
-    buildDraft({
-      title: p.title,
-      description: p.description ?? undefined,
-      category: p.category ?? undefined,
-      tags: p.tags ?? undefined,
-      difficulty: p.difficulty ?? undefined,
-      hookSize: p.hookSize ?? undefined,
-      yarn: p.yarn ?? undefined,
-      materials: p.materials ?? undefined,
-      gauge: p.gauge ?? undefined,
-      abbreviations: p.abbreviations ?? undefined,
-      notes: p.notes ?? undefined,
-      sections: (p.sections ?? []).map((s) => ({
-        title: s.title ?? undefined,
-        notes: s.notes ?? undefined,
-        repeat: s.repeat ?? undefined,
-        rows: (s.rows ?? []).map((r) => ({
-          label: r.label ?? undefined,
-          instruction: r.instruction,
-          stitchCount: r.stitchCount ?? undefined,
-          repeat: r.repeat ?? undefined,
-        })),
+  const draft = buildDraft({
+    title: p.title,
+    description: p.description ?? undefined,
+    category: p.category ?? undefined,
+    tags: p.tags ?? undefined,
+    difficulty: p.difficulty ?? undefined,
+    hookSize: p.hookSize ?? undefined,
+    yarn: p.yarn ?? undefined,
+    materials: p.materials ?? undefined,
+    gauge: p.gauge ?? undefined,
+    abbreviations: p.abbreviations ?? undefined,
+    notes: p.notes ?? undefined,
+    sections: (p.sections ?? []).map((s) => ({
+      title: s.title ?? undefined,
+      notes: s.notes ?? undefined,
+      repeat: s.repeat ?? undefined,
+      rows: (s.rows ?? []).map((r) => ({
+        label: r.label ?? undefined,
+        instruction: r.instruction,
+        stitchCount: r.stitchCount ?? undefined,
+        repeat: r.repeat ?? undefined,
       })),
-    }),
-  )
+    })),
+  })
+  const problems = limitErrors(draft)
+  return problems.length > 0 ? fail(problems) : ok(draft)
 }

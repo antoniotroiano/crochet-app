@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { useBlocker } from 'react-router-dom'
 import { moveItem, prepareForSave, validateDraft, type DraftErrors } from '@/domain/editor'
 import {
+  MAX_TITLE_LENGTH,
   difficultySchema,
   type Difficulty,
   type PatternDraft,
@@ -73,7 +74,9 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
     // Fehler sofort rendern, damit `aria-invalid` gesetzt ist, bevor wir zum ersten Fehler springen.
     flushSync(() => setErrors(found))
     if (Object.keys(found).length > 0) {
-      setSaveError('Bitte korrigiere die markierten Felder.')
+      // Grenzen ohne eigenes Feld (Anzahl Tags, Materialien, Abschnitte) stehen direkt in der Meldung.
+      const limit = (['tags', 'materials', 'sections'] as const).map((k) => found[k]).find(Boolean)
+      setSaveError(limit ?? 'Bitte korrigiere die markierten Felder.')
       focusFirstError()
       return
     }
@@ -94,14 +97,16 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
         <Field label="Titel" error={errors.title}>
           <Input
             value={draft.title}
+            maxLength={MAX_TITLE_LENGTH}
             aria-invalid={errors.title ? true : undefined}
             onChange={(e) => patch({ title: e.target.value })}
             className="mt-1"
           />
         </Field>
-        <Field label="Beschreibung (Markdown)">
+        <Field label="Beschreibung (Markdown)" error={errors.description}>
           <Textarea
             rows={3}
+            aria-invalid={errors.description ? true : undefined}
             value={draft.description ?? ''}
             onChange={(e) => patch({ description: orUndefined(e.target.value) })}
             className="mt-1"
@@ -197,9 +202,10 @@ export default function PatternForm({ initial, existingTags, onSubmit, onCancel 
       </Button>
 
       <Card>
-        <Field label="Notizen (Markdown)">
+        <Field label="Notizen (Markdown)" error={errors.notes}>
           <Textarea
             rows={4}
+            aria-invalid={errors.notes ? true : undefined}
             value={draft.notes ?? ''}
             onChange={(e) => patch({ notes: orUndefined(e.target.value) })}
             className="mt-1"

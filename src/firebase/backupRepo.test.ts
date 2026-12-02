@@ -135,6 +135,18 @@ describe('restoreBackup', () => {
     expect(createdAt.toMillis()).toBeLessThan(Date.now())
   })
 
+  it('lässt 10 Minuten Vorsprung der Geräteuhr zu', () => {
+    const nearFuture = Date.now() + 5 * 60_000
+    restoreBackup(
+      'u1',
+      [item('p1', { createdAt: nearFuture, updatedAt: nearFuture })],
+      new Set(),
+      'skip',
+    )
+    const { createdAt } = m.batches[0].sets[0].data as { createdAt: { toMillis: () => number } }
+    expect(createdAt.toMillis()).toBeLessThanOrEqual(Date.now() - 9 * 60_000)
+  })
+
   it('teilt sehr große Anleitungen auf mehrere Schreibvorgänge auf', async () => {
     const big = (id: string) => ({
       id,

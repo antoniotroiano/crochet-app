@@ -64,7 +64,7 @@ describe('applyTheme', () => {
     applyTheme('light')
     expect(document.head.querySelectorAll('meta[data-theme-override]')).toHaveLength(1)
     expect(document.head.querySelector<HTMLMetaElement>('meta[data-theme-override]')?.content).toBe(
-      '#e11d48',
+      '#4a6b41',
     )
     applyTheme('system')
     expect(document.head.querySelector('meta[data-theme-override]')).toBeNull()

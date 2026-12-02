@@ -64,7 +64,13 @@ vi.mock('firebase/firestore', () => ({
     }
   },
 }))
-vi.mock('./app', () => ({ getDb: () => ({}) }))
+vi.mock('./app', () => ({
+  getDb: () => ({}),
+  clearLocalData: vi.fn(() => {
+    m.calls.push('clearLocal')
+    return Promise.resolve()
+  }),
+}))
 vi.mock('./auth', () => ({ getAuthInstance: () => ({ currentUser: m.currentUser }) }))
 vi.mock('./userProfile', () => ({
   ensureUserProfile: vi.fn(() => {
@@ -172,12 +178,12 @@ describe('deleteAllUserData', () => {
 describe('deleteAccount', () => {
   it('bestätigt die Identität, löscht die Daten und zuletzt das Konto', async () => {
     await deleteAccount('geheim')
-    expect(m.calls).toEqual(['reauth-password', 'commit', 'deleteUser'])
+    expect(m.calls).toEqual(['reauth-password', 'commit', 'deleteUser', 'clearLocal'])
   })
   it('nimmt bei Google-Konten das Google-Popup', async () => {
     m.currentUser = googleUser
     await deleteAccount()
-    expect(m.calls).toEqual(['reauth-google', 'commit', 'deleteUser'])
+    expect(m.calls).toEqual(['reauth-google', 'commit', 'deleteUser', 'clearLocal'])
   })
   it('verlangt bei E-Mail-Konten ein Passwort und löscht dann nichts', async () => {
     await expect(deleteAccount('')).rejects.toMatchObject({ code: 'auth/missing-password' })

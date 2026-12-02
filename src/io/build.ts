@@ -5,8 +5,9 @@ import {
   type Row,
   type Section,
 } from '@/domain/pattern'
-import { normalizeTags } from '@/domain/pattern'
+import { limitProblems, normalizeTags } from '@/domain/pattern'
 import { newId } from '@/lib/ids'
+import type { ImportError } from './result'
 
 /** Zwischenformat der Importer (noch ohne IDs und Standardwerte). */
 export interface RowInput {
@@ -86,4 +87,9 @@ export function buildDraft(input: DraftInput): PatternDraft {
     source: 'import' as const,
     progress: emptyProgress(),
   })
+}
+
+/** Grenzen des Datenspeichers als Importfehler (leer = alles in Ordnung). */
+export function limitErrors(draft: PatternDraft): ImportError[] {
+  return limitProblems(draft).map((p) => ({ path: p.path, message: p.message }))
 }

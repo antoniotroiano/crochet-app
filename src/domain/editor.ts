@@ -1,6 +1,7 @@
 import { newId } from '@/lib/ids'
 import {
   normalizeTags,
+  limitProblems,
   patternDraftSchema,
   type Pattern,
   type PatternDraft,
@@ -114,7 +115,8 @@ export function validateDraft(draft: PatternDraft): DraftErrors {
   const errors: DraftErrors = {}
   const title = draft.title.trim()
   if (!title) errors.title = 'Bitte gib einen Titel ein.'
-  else if (title.length >= 200) errors.title = 'Der Titel ist zu lang (höchstens 199 Zeichen).'
+  const prepared = prepareForSave(draft)
+  for (const problem of limitProblems(prepared)) errors[problem.path] ??= problem.message
   draft.sections.forEach((s, si) =>
     s.rows.forEach((r, ri) => {
       if (!r.instruction.trim()) {
@@ -122,7 +124,7 @@ export function validateDraft(draft: PatternDraft): DraftErrors {
       }
     }),
   )
-  const parsed = patternDraftSchema.safeParse(prepareForSave(draft))
+  const parsed = patternDraftSchema.safeParse(prepared)
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       const key = issue.path.join('.')

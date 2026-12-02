@@ -3,6 +3,9 @@ import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  clearIndexedDbPersistence,
+  terminate,
+  waitForPendingWrites,
   type Firestore,
 } from 'firebase/firestore'
 
@@ -50,10 +53,46 @@ export function getFirebaseApp(): FirebaseApp {
   return app
 }
 
-/** Firestore mit Offline-Cache (mehrere Tabs); wird in P5 genutzt. */
+/** Firestore mit Offline-Cache (mehrere Tabs). */
 export function getDb(): Firestore {
   db ??= initializeFirestore(getFirebaseApp(), {
     localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
   })
   return db
+}
+
+/**
+ * Gibt es lokale Änderungen, die der Server noch nicht bestätigt hat? Ohne Verbindung (oder wenn die
+ * Antwort länger als `timeoutMs` dauert) gilt: ja. Ohne gestartetes Firestore: nein.
+ */
+export async function hasPendingWrites(timeoutMs = 1500): Promise<boolean> {
+  if (!db) return false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      waitForPendingWrites(db).then(() => false),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(true), timeoutMs)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Beendet Firestore und leert den lokalen Cache (IndexedDB), damit nach dem Abmelden keine Daten der
+ * Person auf dem Gerät bleiben. Danach erzeugt `getDb()` bei Bedarf eine neue Instanz. Fehler (z. B. ein
+ * zweiter Tab hält den Cache offen) werden geloggt und blockieren das Abmelden nicht.
+ */
+export async function clearLocalData(): Promise<void> {
+  const current = db
+  if (!current) return
+  db = undefined
+  try {
+    await terminate(current)
+    await clearIndexedDbPersistence(current)
+  } catch (e) {
+    console.warn('Lokale Daten konnten nicht gelöscht werden', e)
+  }
 }

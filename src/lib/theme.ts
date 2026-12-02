@@ -6,7 +6,7 @@ export const THEME_LABEL: Record<ThemePref, string> = {
   light: 'Hell',
   dark: 'Dunkel',
 }
-const THEME_COLOR = { light: '#e11d48', dark: '#1c1917' }
+const THEME_COLOR = { light: '#4a6b41', dark: '#1c1917' }
 
 export function parseTheme(raw: string): ThemePref | undefined {
   return raw === 'system' || raw === 'light' || raw === 'dark' ? raw : undefined

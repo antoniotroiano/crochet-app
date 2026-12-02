@@ -5,7 +5,7 @@ import {
   imageSizeProblem,
   type FullImage,
 } from '@/domain/image'
-import { patternSchema, type Pattern } from '@/domain/pattern'
+import { limitProblems, patternSchema, type Pattern } from '@/domain/pattern'
 import { cleanProgress } from '@/domain/progress'
 import { fail, ok, type ImportError, type Result } from './result'
 import { prepareText } from './text'
@@ -50,12 +50,8 @@ const backupPatternSchema = patternSchema
       }
       seenImages.add(img.id)
     })
-    if (p.title.length >= 200) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['title'],
-        message: 'Der Titel ist zu lang (höchstens 199 Zeichen).',
-      })
+    for (const problem of limitProblems(p)) {
+      ctx.addIssue({ code: 'custom', path: [problem.path], message: problem.message })
     }
     if (p.coverThumb !== undefined && p.coverThumb.length >= MAX_THUMB_CHARS) {
       ctx.addIssue({

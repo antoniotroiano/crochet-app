@@ -63,6 +63,28 @@ const expectedWal = {
   progress: { repeatDone: 0, doneRowIds: [], freeCounter: 0, status: 'offen' },
 }
 
+describe('Grenzen des Datenspeichers beim Import', () => {
+  const tooLong = 'Der Titel ist zu lang (höchstens 199 Zeichen).'
+  it('JSON: Titel mit 250 Zeichen wird abgelehnt', () => {
+    const json = JSON.stringify({ title: 'x'.repeat(250) })
+    expect(errors(importJson(json))).toEqual([{ path: 'title', message: tooLong }])
+    expect(importJson(JSON.stringify({ title: 'x'.repeat(199) })).ok).toBe(true)
+  })
+  it('JSON: zu viele Tags und zu lange Notiz', () => {
+    const json = JSON.stringify({
+      title: 'x',
+      tags: Array.from({ length: 60 }, (_, i) => `t${i}`),
+      notes: 'x'.repeat(100_000),
+    })
+    expect(errors(importJson(json)).map((e) => e.path)).toEqual(['notes', 'tags'])
+  })
+  it('Markdown: Titel mit 250 Zeichen wird abgelehnt', () => {
+    expect(errors(importMarkdown(`# ${'x'.repeat(250)}\n`))).toEqual([
+      { path: 'title', message: tooLong },
+    ])
+  })
+})
+
 describe('importJson', () => {
   it('liest die Beispieldatei, erzeugt IDs und gültigen Entwurf', () => {
     const d = value(importJson(walJson))

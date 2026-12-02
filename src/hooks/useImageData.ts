@@ -13,7 +13,7 @@ function remember(key: string, data: string) {
   while (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value as string)
 }
 
-/** Nur für Tests: leert den Zwischenspeicher. */
+/** Leert den Zwischenspeicher (nach dem Abmelden und in Tests). */
 export function clearImageDataCache() {
   cache.clear()
 }

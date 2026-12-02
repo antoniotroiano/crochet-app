@@ -3,6 +3,12 @@ import {
   countRows,
   createEmptyPattern,
   emptyProgress,
+  limitProblems,
+  MAX_MATERIALS,
+  MAX_SECTIONS,
+  MAX_TAGS,
+  MAX_TEXT_LENGTH,
+  MAX_TITLE_LENGTH,
   normalizeTags,
   patternDraftSchema,
   patternSchema,
@@ -94,5 +100,55 @@ describe('Schemas', () => {
       patternSchema.safeParse({ ...draft, id: 'p', ownerId: 'u', createdAt: 1, updatedAt: 2 })
         .success,
     ).toBe(true)
+  })
+})
+
+describe('limitProblems', () => {
+  const ok = () => createEmptyPattern()
+  const paths = (d: Parameters<typeof limitProblems>[0]) => limitProblems(d).map((p) => p.path)
+
+  it('akzeptiert Werte genau an der Grenze', () => {
+    expect(
+      limitProblems({
+        ...ok(),
+        title: 'x'.repeat(MAX_TITLE_LENGTH),
+        description: 'x'.repeat(MAX_TEXT_LENGTH),
+        notes: 'x'.repeat(MAX_TEXT_LENGTH),
+        tags: Array.from({ length: MAX_TAGS }, (_, i) => `t${i}`),
+        materials: Array.from({ length: MAX_MATERIALS }, (_, i) => `m${i}`),
+        sections: Array.from({ length: MAX_SECTIONS }, (_, i) => ({
+          id: `s${i}`,
+          title: '',
+          rows: [],
+        })),
+      }),
+    ).toEqual([])
+  })
+  it('meldet jede Überschreitung mit deutschem Text', () => {
+    const problems = limitProblems({
+      ...ok(),
+      title: 'x'.repeat(MAX_TITLE_LENGTH + 1),
+      description: 'x'.repeat(MAX_TEXT_LENGTH + 1),
+      notes: 'x'.repeat(MAX_TEXT_LENGTH + 1),
+      tags: Array.from({ length: MAX_TAGS + 1 }, (_, i) => `t${i}`),
+      materials: Array.from({ length: MAX_MATERIALS + 1 }, (_, i) => `m${i}`),
+      sections: Array.from({ length: MAX_SECTIONS + 1 }, (_, i) => ({
+        id: `s${i}`,
+        title: '',
+        rows: [],
+      })),
+    })
+    expect(problems.map((p) => p.path)).toEqual([
+      'title',
+      'description',
+      'notes',
+      'tags',
+      'materials',
+      'sections',
+    ])
+    expect(problems[0].message).toBe('Der Titel ist zu lang (höchstens 199 Zeichen).')
+  })
+  it('zählt den Titel getrimmt', () => {
+    expect(paths({ ...ok(), title: ` ${'x'.repeat(MAX_TITLE_LENGTH)} ` })).toEqual([])
   })
 })

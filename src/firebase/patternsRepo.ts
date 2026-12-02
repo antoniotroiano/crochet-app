@@ -38,6 +38,11 @@ export function firestoreErrorMessage(error: unknown): string {
     return 'Keine Berechtigung. Sind die Firestore-Regeln deployt und bist du angemeldet?'
   }
   if (code === 'unavailable') return 'Keine Verbindung zum Server.'
+  if (code === 'resource-exhausted') {
+    return 'Das Tageskontingent der Datenbank ist aufgebraucht. Bitte morgen erneut versuchen.'
+  }
+  if (code === 'not-found') return 'Diese Anleitung gibt es nicht mehr.'
+  if (code === 'invalid-argument') return 'Die Daten sind zu groß oder ungültig.'
   return code
     ? `Fehler beim Zugriff auf die Daten (${code}).`
     : 'Fehler beim Zugriff auf die Daten.'

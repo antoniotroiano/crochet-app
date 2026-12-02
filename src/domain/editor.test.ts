@@ -115,6 +115,26 @@ describe('validateDraft', () => {
   })
 })
 
+describe('validateDraft: Grenzen des Datenspeichers', () => {
+  const base = (): PatternDraft => ({ ...createEmptyPattern(), title: 'Wal' })
+  it('meldet zu langen Titel, zu lange Texte und zu viele Einträge', () => {
+    const errors = validateDraft({
+      ...base(),
+      title: 'x'.repeat(250),
+      description: 'x'.repeat(100_000),
+      notes: 'x'.repeat(100_000),
+      tags: Array.from({ length: 51 }, (_, i) => `t${i}`),
+    })
+    expect(errors.title).toBe('Der Titel ist zu lang (höchstens 199 Zeichen).')
+    expect(errors.description).toMatch(/zu lang/)
+    expect(errors.notes).toMatch(/zu lang/)
+    expect(errors.tags).toMatch(/Zu viele Tags/)
+  })
+  it('lässt Werte an der Grenze durch', () => {
+    expect(validateDraft({ ...base(), title: 'x'.repeat(199) })).toEqual({})
+  })
+})
+
 describe('draftFromPattern', () => {
   it('entfernt id, ownerId und Zeitstempel', () => {
     const pattern: Pattern = {

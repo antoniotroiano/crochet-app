@@ -9,7 +9,7 @@ import {
   type User,
 } from 'firebase/auth'
 import { collection, doc, getDocs, writeBatch } from 'firebase/firestore'
-import { getDb } from './app'
+import { clearLocalData, getDb } from './app'
 import { getAuthInstance } from './auth'
 import { ensureUserProfile } from './userProfile'
 
@@ -101,4 +101,5 @@ export async function deleteAccount(password?: string): Promise<void> {
   await reauthenticate(user, password)
   await deleteAllUserData(user.uid)
   await deleteUser(user)
+  await clearLocalData()
 }

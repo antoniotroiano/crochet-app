@@ -3,10 +3,13 @@ import { Save } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
 import ErrorNotice from '@/components/ui/ErrorNotice'
+import ConfirmDialog from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/components/ui/toast-context'
 import { updateDisplayName } from '@/firebase/account'
+import { hasPendingWrites } from '@/firebase/app'
 import { authErrorMessage, signOut } from '@/firebase/auth'
+import { clearImageDataCache } from '@/hooks/useImageData'
 import { useAuth } from '@/hooks/useAuth'
 
 /** Konto: Anzeigename ändern und abmelden. */
@@ -16,6 +19,7 @@ export default function ProfileCard() {
   const [name, setName] = useState(user?.displayName ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirmSignOut, setConfirmSignOut] = useState(false)
   const unchanged = name.trim() === (user?.displayName ?? '')
 
   async function save(e: FormEvent) {
@@ -30,6 +34,22 @@ export default function ProfileCard() {
     } finally {
       setBusy(false)
     }
+  }
+
+  async function doSignOut() {
+    setConfirmSignOut(false)
+    try {
+      await signOut()
+    } catch (err) {
+      setError(authErrorMessage(err))
+    }
+    clearImageDataCache()
+  }
+
+  /** Abmelden leert den lokalen Cache: ausstehende Änderungen gingen dabei verloren, daher erst fragen. */
+  async function requestSignOut() {
+    if (await hasPendingWrites()) setConfirmSignOut(true)
+    else await doSignOut()
   }
 
   return (
@@ -57,7 +77,17 @@ export default function ProfileCard() {
           Name speichern
         </Button>
       </form>
-      <Button onClick={() => void signOut()}>Abmelden</Button>
+      <Button onClick={() => void requestSignOut()}>Abmelden</Button>
+      <ConfirmDialog
+        open={confirmSignOut}
+        title="Wirklich abmelden?"
+        confirmLabel="Trotzdem abmelden"
+        onConfirm={() => void doSignOut()}
+        onCancel={() => setConfirmSignOut(false)}
+      >
+        Nicht gespeicherte Änderungen gehen verloren. Sie wurden noch nicht an den Server gesendet
+        (vielleicht bist du offline).
+      </ConfirmDialog>
     </Card>
   )
 }

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
+import { Undo2 } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import ImageGallery from '@/components/ImageGallery'
+import { Button, ButtonLink } from '@/components/ui/Button'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 import { useToast } from '@/components/ui/toast-context'
 import Loading from '@/components/ui/Loading'
@@ -14,7 +16,8 @@ import {
 } from '@/domain/pattern'
 import { cleanProgress } from '@/domain/progress'
 import { collectTags } from '@/domain/search'
-import { createPattern, updatePattern } from '@/firebase/patternsRepo'
+import { trashDaysLeft } from '@/domain/trash'
+import { createPattern, restorePattern, updatePattern } from '@/firebase/patternsRepo'
 import { useAuth } from '@/hooks/useAuth'
 import { usePattern } from '@/hooks/usePattern'
 import { usePatterns } from '@/hooks/usePatterns'
@@ -90,7 +93,42 @@ function EditExisting({ id }: { id: string }) {
       </section>
     )
   }
+  if (pattern.deletedAt !== undefined) return <TrashedNotice pattern={pattern} />
   return <EditForm pattern={pattern} />
+}
+
+/** Anleitung im Papierkorb: kein Formular, nur Hinweis und „Wiederherstellen“ (wie in der Detailansicht). */
+function TrashedNotice({ pattern }: { pattern: Pattern }) {
+  const { user } = useAuth()
+  const toast = useToast()
+  async function restore() {
+    if (!user) return
+    try {
+      await awaitIfOnline(restorePattern(user.uid, pattern.id))
+      toast.success('Wiederhergestellt.')
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Wiederherstellen fehlgeschlagen.')
+    }
+  }
+  return (
+    <section className="space-y-3">
+      <h1 className="break-words text-2xl font-bold">{pattern.title}</h1>
+      <p
+        role="status"
+        className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900 dark:bg-amber-900 dark:text-amber-100"
+      >
+        Diese Anleitung liegt im Papierkorb ({trashDaysLeft(pattern)} Tage bis zum endgültigen
+        Löschen). Hole sie zurück, um sie zu bearbeiten.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={() => void restore()}>
+          <Undo2 size={18} aria-hidden="true" />
+          Wiederherstellen
+        </Button>
+        <ButtonLink to="/trash">Zum Papierkorb</ButtonLink>
+      </div>
+    </section>
+  )
 }
 
 function EditForm({ pattern }: { pattern: Pattern }) {

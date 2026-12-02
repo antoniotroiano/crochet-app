@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/toast-context'
 import { deleteAccount, hasPasswordProvider } from '@/firebase/account'
 import { authErrorMessage } from '@/firebase/auth'
 import { useAuth } from '@/hooks/useAuth'
+import { clearImageDataCache } from '@/hooks/useImageData'
 
 /** Konto samt aller Daten löschen (DSGVO). Verlangt eine erneute Bestätigung der Identität. */
 export default function DeleteAccountCard() {
@@ -35,6 +36,7 @@ export default function DeleteAccountCard() {
     setError(null)
     try {
       await deleteAccount(withPassword ? password : undefined)
+      clearImageDataCache()
       toast.success('Dein Konto und alle Daten wurden gelöscht.')
     } catch (err) {
       setError(err instanceof Error && !('code' in err) ? err.message : authErrorMessage(err))

@@ -10,7 +10,6 @@ import AppRoutes from '@/routes'
 vi.mock('@/firebase/auth', () => ({
   signInWithGoogle: vi.fn(),
   signInWithEmail: vi.fn(),
-  signUpWithEmail: vi.fn(),
   sendPasswordReset: vi.fn(),
   signOut: vi.fn(),
   consumeRedirectResult: vi.fn(),
@@ -67,7 +66,7 @@ describe('Zugriffsschutz', () => {
       }),
     )
     fireEvent.click(await screen.findByRole('button', { name: 'Abmelden' }))
-    expect(authApi.signOut).toHaveBeenCalledOnce()
+    await waitFor(() => expect(authApi.signOut).toHaveBeenCalledOnce())
   })
   it('hat eine Tab-Leiste (Handy) und eine obere Navigation (Desktop) mit denselben Zielen', () => {
     renderAt('/', loggedIn)
@@ -119,18 +118,11 @@ describe('Anmeldeseite', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Anmelden' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('E-Mail oder Passwort ist falsch.')
   })
-  it('wechselt zur Registrierung und übergibt den Namen', async () => {
-    vi.mocked(authApi.signUpWithEmail).mockResolvedValue()
+  it('bietet keine Registrierung an, sondern verweist auf den Betreiber', () => {
     renderAt('/login', loggedOut)
-    fireEvent.click(screen.getByRole('button', { name: 'Noch kein Konto? Registrieren' }))
-    expect(screen.getByRole('heading', { name: 'Registrieren' })).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Name (optional)'), { target: { value: 'Anna' } })
-    fireEvent.change(screen.getByLabelText('E-Mail'), { target: { value: 'a@b.de' } })
-    fireEvent.change(screen.getByLabelText('Passwort'), { target: { value: 'geheim12' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Konto erstellen' }))
-    await waitFor(() =>
-      expect(authApi.signUpWithEmail).toHaveBeenCalledWith('a@b.de', 'geheim12', 'Anna'),
-    )
+    expect(screen.queryByRole('button', { name: /Registrieren/ })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Name (optional)')).not.toBeInTheDocument()
+    expect(screen.getByText('Neue Konten legt der Betreiber an.')).toBeInTheDocument()
   })
   it('startet die Google-Anmeldung', async () => {
     vi.mocked(authApi.signInWithGoogle).mockResolvedValue()

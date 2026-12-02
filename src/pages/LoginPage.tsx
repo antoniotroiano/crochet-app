@@ -5,14 +5,11 @@ import {
   sendPasswordReset,
   signInWithEmail,
   signInWithGoogle,
-  signUpWithEmail,
 } from '@/firebase/auth'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/Button'
 import ErrorNotice from '@/components/ui/ErrorNotice'
 import { Input } from '@/components/ui/Input'
-
-type Mode = 'signin' | 'signup'
 
 function GoogleLogo() {
   return (
@@ -40,10 +37,8 @@ function GoogleLogo() {
 export default function LoginPage() {
   const { user, loading, error: redirectError } = useAuth()
   const location = useLocation()
-  const [mode, setMode] = useState<Mode>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [displayName, setDisplayName] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
@@ -67,11 +62,7 @@ export default function LoginPage() {
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    void run(() =>
-      mode === 'signin'
-        ? signInWithEmail(email, password)
-        : signUpWithEmail(email, password, displayName),
-    )
+    void run(() => signInWithEmail(email, password))
   }
 
   function onForgotPassword() {
@@ -103,7 +94,7 @@ export default function LoginPage() {
           abarbeiten.
         </p>
       </div>
-      <h1 className="text-2xl font-bold">{mode === 'signin' ? 'Anmelden' : 'Registrieren'}</h1>
+      <h1 className="text-2xl font-bold">Anmelden</h1>
 
       <Button block className="mt-4" disabled={busy} onClick={() => void run(signInWithGoogle)}>
         <GoogleLogo />
@@ -113,18 +104,6 @@ export default function LoginPage() {
       <p className="my-4 text-center text-sm text-stone-600 dark:text-stone-400">oder mit E-Mail</p>
 
       <form onSubmit={onSubmit} className="space-y-3">
-        {mode === 'signup' && (
-          <label className="block text-sm font-medium">
-            Name (optional)
-            <Input
-              className="mt-1"
-              type="text"
-              autoComplete="name"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-            />
-          </label>
-        )}
         <label className="block text-sm font-medium">
           E-Mail
           <Input
@@ -141,9 +120,8 @@ export default function LoginPage() {
           <Input
             className="mt-1"
             type="password"
-            autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+            autoComplete="current-password"
             required
-            minLength={mode === 'signup' ? 6 : undefined}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
@@ -160,32 +138,20 @@ export default function LoginPage() {
         )}
 
         <Button type="submit" variant="primary" block disabled={busy}>
-          {mode === 'signin' ? 'Anmelden' : 'Konto erstellen'}
+          Anmelden
         </Button>
       </form>
 
       <div className="mt-4 flex flex-col items-start gap-1 text-sm">
-        {mode === 'signin' && (
-          <button
-            type="button"
-            className="min-h-11 text-brand-700 dark:text-brand-300 underline"
-            disabled={busy}
-            onClick={onForgotPassword}
-          >
-            Passwort vergessen?
-          </button>
-        )}
         <button
           type="button"
           className="min-h-11 text-brand-700 dark:text-brand-300 underline"
-          onClick={() => {
-            setMode(mode === 'signin' ? 'signup' : 'signin')
-            setError(null)
-            setInfo(null)
-          }}
+          disabled={busy}
+          onClick={onForgotPassword}
         >
-          {mode === 'signin' ? 'Noch kein Konto? Registrieren' : 'Schon ein Konto? Anmelden'}
+          Passwort vergessen?
         </button>
+        <p className="text-stone-600 dark:text-stone-400">Neue Konten legt der Betreiber an.</p>
       </div>
     </section>
   )

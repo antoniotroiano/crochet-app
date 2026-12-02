@@ -1,6 +1,5 @@
 import {
   browserLocalPersistence,
-  createUserWithEmailAndPassword,
   getAuth,
   getRedirectResult,
   GoogleAuthProvider,
@@ -9,11 +8,9 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
-  updateProfile,
   type Auth,
 } from 'firebase/auth'
-import { getFirebaseApp } from './app'
-import { ensureUserProfile } from './userProfile'
+import { clearLocalData, getFirebaseApp } from './app'
 
 let auth: Auth | undefined
 
@@ -34,7 +31,9 @@ const MESSAGES: Record<string, string> = {
   'auth/user-not-found': 'E-Mail oder Passwort ist falsch.',
   'auth/invalid-login-credentials': 'E-Mail oder Passwort ist falsch.',
   'auth/email-already-in-use': 'Diese E-Mail-Adresse ist bereits registriert.',
-  'auth/weak-password': 'Das Passwort ist zu schwach (mindestens 6 Zeichen).',
+  'auth/weak-password': 'Das Passwort ist zu schwach (mindestens 10 Zeichen).',
+  'auth/password-does-not-meet-requirements': 'Das Passwort muss mindestens 10 Zeichen haben.',
+  'auth/admin-restricted-operation': 'Neue Konten können nur vom Betreiber angelegt werden.',
   'auth/invalid-email': 'Die E-Mail-Adresse ist ungültig.',
   'auth/missing-email': 'Bitte gib eine E-Mail-Adresse ein.',
   'auth/missing-password': 'Bitte gib ein Passwort ein.',
@@ -88,19 +87,6 @@ export async function consumeRedirectResult(): Promise<void> {
   await getRedirectResult(getAuthInstance())
 }
 
-export async function signUpWithEmail(
-  email: string,
-  password: string,
-  displayName?: string,
-): Promise<void> {
-  const cred = await createUserWithEmailAndPassword(getAuthInstance(), email.trim(), password)
-  const name = displayName?.trim()
-  if (name) {
-    await updateProfile(cred.user, { displayName: name })
-    await ensureUserProfile(cred.user, { updateName: true })
-  }
-}
-
 export async function signInWithEmail(email: string, password: string): Promise<void> {
   await signInWithEmailAndPassword(getAuthInstance(), email.trim(), password)
 }
@@ -109,6 +95,8 @@ export async function sendPasswordReset(email: string): Promise<void> {
   await sendPasswordResetEmail(getAuthInstance(), email.trim())
 }
 
+/** Meldet ab und leert den lokalen Firestore-Cache (siehe `clearLocalData`). */
 export async function signOut(): Promise<void> {
   await firebaseSignOut(getAuthInstance())
+  await clearLocalData()
 }

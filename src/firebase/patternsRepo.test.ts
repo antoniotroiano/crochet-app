@@ -202,6 +202,11 @@ describe('Abos', () => {
 describe('firestoreErrorMessage', () => {
   it('übersetzt bekannte Codes', () => {
     expect(firestoreErrorMessage({ code: 'unavailable' })).toMatch(/Verbindung/)
+    expect(firestoreErrorMessage({ code: 'resource-exhausted' })).toMatch(/Tageskontingent/)
+    expect(firestoreErrorMessage({ code: 'not-found' })).toBe('Diese Anleitung gibt es nicht mehr.')
+    expect(firestoreErrorMessage({ code: 'invalid-argument' })).toBe(
+      'Die Daten sind zu groß oder ungültig.',
+    )
     expect(firestoreErrorMessage({ code: 'xyz' })).toMatch(/xyz/)
     expect(firestoreErrorMessage(null)).toMatch(/Fehler/)
   })

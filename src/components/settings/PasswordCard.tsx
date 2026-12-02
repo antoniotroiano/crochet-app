@@ -8,7 +8,7 @@ import { useToast } from '@/components/ui/toast-context'
 import { changePassword } from '@/firebase/account'
 import { authErrorMessage } from '@/firebase/auth'
 
-export const MIN_PASSWORD_LENGTH = 6
+export const MIN_PASSWORD_LENGTH = 10
 
 /** Passwort ändern (nur für E-Mail-Konten, die Seite blendet die Karte sonst aus). */
 export default function PasswordCard() {
