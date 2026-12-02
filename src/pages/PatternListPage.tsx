@@ -2,15 +2,22 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import PatternCard, { STATUS_LABEL } from '@/components/PatternCard'
 import ErrorNotice from '@/components/ui/ErrorNotice'
-import { ListFilter, Plus, Upload } from 'lucide-react'
-import { Button, ButtonLink } from '@/components/ui/Button'
+import { ListFilter, PenLine, Plus, Search, Sparkles, Upload } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
 import Card from '@/components/ui/Card'
+import { IconTile, type TileTone } from '@/components/ui/IconTile'
 import { Input, Select } from '@/components/ui/Input'
 import Loading from '@/components/ui/Loading'
 import TagFilter from '@/components/TagFilter'
 import { progressStatusSchema, type ProgressStatus } from '@/domain/pattern'
 import { collectTags, filterPatterns, sortPatterns, type SortKey } from '@/domain/search'
 import { usePatterns } from '@/hooks/usePatterns'
+
+const QUICK_ADD: { to: string; label: string; tone: TileTone; icon: typeof PenLine }[] = [
+  { to: '/new', label: 'Neu schreiben', tone: 'brand', icon: PenLine },
+  { to: '/import', label: 'Mit KI erstellen', tone: 'accent', icon: Sparkles },
+  { to: '/import', label: 'Importieren', tone: 'dusk', icon: Upload },
+]
 
 export default function PatternListPage() {
   const { patterns, trashed, loading, error } = usePatterns()
@@ -52,47 +59,60 @@ export default function PatternListPage() {
 
   return (
     <section className="pb-20 sm:pb-0">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Meine Anleitungen</h1>
-        <ButtonLink to="/new" variant="primary" className="hidden sm:inline-flex">
-          <Plus size={18} aria-hidden="true" />
-          Neue Anleitung
-        </ButtonLink>
-      </div>
+      <header>
+        <h1 className="text-3xl">Meine Anleitungen</h1>
+        <p className="mt-1 text-stone-600 dark:text-stone-400">
+          {patterns.length > 0
+            ? 'Wähle eine Anleitung oder lege eine neue an.'
+            : 'Hier sammelst du alles, was du häkeln willst.'}
+        </p>
+      </header>
+
+      <nav aria-label="Neue Anleitung anlegen" className="mt-5 grid grid-cols-3 gap-3">
+        {QUICK_ADD.map(({ to, label, tone, icon: Icon }) => (
+          <Link
+            key={label}
+            to={to}
+            className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-3xl bg-white p-3 text-center text-sm font-bold shadow-soft transition-shadow duration-150 hover:shadow-lift dark:bg-stone-900 dark:shadow-none dark:ring-1 dark:ring-stone-800"
+          >
+            <IconTile tone={tone}>
+              <Icon size={22} aria-hidden="true" />
+            </IconTile>
+            {label}
+          </Link>
+        ))}
+      </nav>
 
       {error && <ErrorNotice className="mt-3">{error}</ErrorNotice>}
       {loading && <Loading />}
 
       {!loading && !error && patterns.length === 0 && (
-        <Card className="mt-6 border-dashed p-6 text-center">
-          <p className="text-stone-700 dark:text-stone-300">Noch keine Anleitungen.</p>
+        <Card className="mt-6 p-6 text-center">
+          <p className="font-bold text-stone-700 dark:text-stone-300">Noch keine Anleitungen.</p>
           <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
-            Schreibe eine eigene oder importiere eine Datei.
+            Starte oben mit einer eigenen Anleitung oder importiere eine Datei.
           </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <ButtonLink to="/new" variant="primary">
-              <Plus size={18} aria-hidden="true" />
-              Neue Anleitung
-            </ButtonLink>
-            <ButtonLink to="/import">
-              <Upload size={18} aria-hidden="true" />
-              Importieren
-            </ButtonLink>
-          </div>
         </Card>
       )}
 
       {patterns.length > 0 && (
         <>
-          <div className="mt-4 flex gap-2">
-            <Input
-              type="search"
-              aria-label="Anleitungen durchsuchen"
-              placeholder="Suchen …"
-              value={query}
-              onChange={(e) => update({ q: e.target.value || undefined })}
-              className="min-w-0 flex-1"
-            />
+          <div className="mt-5 flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                size={18}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-stone-500"
+              />
+              <Input
+                type="search"
+                aria-label="Anleitungen durchsuchen"
+                placeholder="Suchen …"
+                value={query}
+                onChange={(e) => update({ q: e.target.value || undefined })}
+                className="rounded-full pl-11 shadow-soft"
+              />
+            </div>
             <Button
               aria-expanded={filtersOpen}
               aria-controls="list-filters"
@@ -193,7 +213,7 @@ export default function PatternListPage() {
       <Link
         to="/new"
         aria-label="Neue Anleitung"
-        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 typing:hidden items-center justify-center rounded-full bg-brand-600 text-white shadow-lg sm:hidden"
+        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 inline-flex size-14 typing:hidden items-center justify-center rounded-full bg-brand-600 text-white shadow-lift sm:hidden"
       >
         <Plus size={28} aria-hidden="true" />
       </Link>

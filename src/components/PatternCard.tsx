@@ -33,12 +33,12 @@ export function lastCompletedText(progress: Pattern['progress']): string | undef
 export default function PatternCard({ pattern }: { pattern: Pattern }) {
   const percent = Math.round(percentDone(pattern, pattern.progress))
   const size =
-    'size-20 shrink-0 rounded-lg lg:aspect-video lg:h-auto lg:w-full lg:rounded-none lg:rounded-t-xl'
+    'size-20 shrink-0 rounded-2xl lg:aspect-video lg:h-auto lg:w-full lg:rounded-none lg:rounded-t-3xl'
   return (
     <li>
       <Link
         to={`/pattern/${pattern.id}`}
-        className="flex h-full gap-3 rounded-xl border border-stone-200 bg-white p-4 transition-colors duration-150 hover:border-brand-300 lg:flex-col lg:gap-0 lg:p-0 dark:border-stone-700 dark:bg-stone-900 dark:hover:border-brand-700"
+        className="flex h-full gap-4 overflow-hidden rounded-3xl bg-white p-3 shadow-soft transition-shadow duration-150 hover:shadow-lift lg:flex-col lg:gap-0 lg:p-0 dark:bg-stone-900 dark:shadow-none dark:ring-1 dark:ring-stone-800 dark:hover:ring-brand-700"
       >
         {pattern.coverThumb ? (
           <img
@@ -54,9 +54,11 @@ export default function PatternCard({ pattern }: { pattern: Pattern }) {
             <YarnBall size={36} />
           </div>
         )}
-        <div className="min-w-0 flex-1 lg:p-4">
+        <div className="min-w-0 flex-1 py-1 pr-1 lg:p-4">
           <div className="flex items-start justify-between gap-2">
-            <h2 className="min-w-0 break-words text-lg font-semibold">{pattern.title}</h2>
+            <h2 className="min-w-0 break-words text-lg font-extrabold leading-snug">
+              {pattern.title}
+            </h2>
             {pattern.progress.status !== 'offen' && (
               <Chip tone={STATUS_TONE[pattern.progress.status]} className="shrink-0">
                 {STATUS_LABEL[pattern.progress.status]}

@@ -1,9 +1,8 @@
 const TONES = [
+  'bg-brand-100 text-brand-600 dark:bg-brand-900 dark:text-brand-300',
   'bg-accent-100 text-accent-600 dark:bg-accent-950 dark:text-accent-400',
-  'bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400',
-  'bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400',
-  'bg-sky-100 text-sky-600 dark:bg-sky-950 dark:text-sky-400',
-  'bg-violet-100 text-violet-500 dark:bg-violet-950 dark:text-violet-400',
+  'bg-sand-100 text-sand-700 dark:bg-stone-800 dark:text-amber-300',
+  'bg-dusk-100 text-dusk-700 dark:bg-stone-800 dark:text-sky-300',
 ]
 const NONE = 'bg-stone-100 text-stone-400 dark:bg-stone-800 dark:text-stone-500'
 
