@@ -254,7 +254,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
           <div className="min-w-0 flex-1 px-1">
             <div className="flex items-baseline justify-between gap-2 text-sm font-medium text-stone-700 dark:text-stone-300">
               <span>
-                Reihe {index + 1} von {total}
+                Schritt {index + 1} von {total}
               </span>
               {/* Immer im Layout, damit nichts springt, wenn gespeichert wird. */}
               <span className={saving ? 'font-normal' : 'invisible'} aria-hidden={!saving}>

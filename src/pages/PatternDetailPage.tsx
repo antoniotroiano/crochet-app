@@ -210,7 +210,10 @@ export default function PatternDetailPage() {
   const hasMore = moreMeta.some(([, v]) => v) || pattern.materials.length > 0
   const current =
     pattern.progress.status === 'in_arbeit' ? locateCurrent(pattern, pattern.progress) : null
-  const abbreviations = Object.entries(pattern.abbreviations ?? {})
+  // Alphabetisch (deutsch, ohne Groß/Klein-Unterschied), damit man beim Nachschlagen schnell findet.
+  const abbreviations = Object.entries(pattern.abbreviations ?? {}).sort(([a], [b]) =>
+    a.localeCompare(b, 'de', { sensitivity: 'base', numeric: true }),
+  )
 
   const fileBase = safeFileName(pattern.title)
 
@@ -282,7 +285,7 @@ export default function PatternDetailPage() {
             </span>
             <span className="ml-2">{current.row.instruction}</span>
             <span className="mt-0.5 block text-sm text-stone-600 dark:text-stone-400">
-              {current.section.title || 'Ohne Titel'} · Reihe {current.index + 1} von{' '}
+              {current.section.title || 'Ohne Titel'} · Schritt {current.index + 1} von{' '}
               {current.total}
             </span>
           </p>

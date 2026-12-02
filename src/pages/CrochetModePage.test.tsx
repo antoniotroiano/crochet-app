@@ -75,7 +75,7 @@ describe('Häkelmodus', () => {
     expect(row()).toHaveTextContent('6 fM in Fadenring')
     expect(row()).toHaveTextContent('= 6 Maschen')
     expect(screen.getByText(/Danach:/)).toHaveTextContent('R2–4')
-    expect(screen.getByText('Reihe 1 von 3')).toBeInTheDocument()
+    expect(screen.getByText('Schritt 1 von 3')).toBeInTheDocument()
   })
 
   it('zählt Wiederholungen (2 von 3) und wechselt erst danach die Reihe, speichert entprellt', async () => {
