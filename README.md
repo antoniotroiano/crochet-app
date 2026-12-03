@@ -1,42 +1,41 @@
 # Maschenwerk
 
-Web-App zum Speichern und Abarbeiten von Häkelanleitungen (React + Vite + Firebase).
-Bauplan und Pakete: [docs/PLAN.md](docs/PLAN.md).
+Meine persönliche Web-App für Häkelanleitungen: Anleitungen an einem Ort sammeln und sie beim Häkeln Reihe für Reihe abarbeiten, ohne den Überblick zu verlieren.
 
-## Lokal starten
+**Zur App:** <https://antoniotroiano.github.io/crochet-app/>
 
-```bash
-npm install
-cp .env.example .env.local   # Firebase-Werte eintragen
-npm run dev
-```
+## Was man machen kann
 
-Weitere Skripte: `npm run build`, `npm test`, `npm run lint`, `npm run format`, `npm run icons` (erzeugt die App-Icons in `public/` neu aus `scripts/icon.svg`).
+### Anleitungen sammeln
 
-## Deployment (GitHub Pages)
+- Eigene Anleitungen im Editor schreiben, mit Abschnitten, Reihen, Abkürzungen und Bildern
+- Anleitungen als JSON oder Markdown importieren, auch mit Hilfe eines mitgelieferten KI-Prompts
+- Material, Nadelstärke, Maschenprobe, Maße und Garnmenge festhalten
+- Anleitungen durchsuchen, filtern und sortieren
 
-Bei jedem Push auf `main` baut `.github/workflows/deploy.yml` die App (nach `npm test`) und veröffentlicht sie unter
-`https://<github-user>.github.io/<repo>/`. Der Build nutzt `base: './'` und den HashRouter, funktioniert also unter jedem Repo-Namen.
+### Häkeln
 
-Einmalig einrichten:
+- Im Häkelmodus Reihe für Reihe vorgehen, mit Zähler und Fortschrittsanzeige
+- Notizen zu einzelnen Reihen speichern
+- Die Schriftgröße anpassen
+- Jederzeit an der letzten Stelle weitermachen
 
-1. GitHub-Repository anlegen und pushen (Branch `main`).
-2. Repo → Settings → Secrets and variables → Actions → **New repository secret**, jeweils mit dem Wert aus `.env.local`:
-   `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`,
-   `VITE_FIREBASE_MESSAGING_SENDER_ID`.
-3. Repo → Settings → Pages → Source: **GitHub Actions**.
-4. Firebase-Konsole → Authentication → Einstellungen → Autorisierte Domains: `<github-user>.github.io` hinzufügen.
-5. Den Workflow unter Actions beobachten bzw. per „Run workflow“ starten.
+### Werkzeuge
 
-Die Firebase-Web-Konfiguration ist kein Geheimnis (Schutz kommt aus den Firestore-Regeln, siehe `firestore.rules`);
-die Secrets dienen nur dazu, das Firebase-Projekt wechseln zu können.
+- Freier Zähler für Maschen oder Reihen
+- Maschenprobe-Rechner
+- Tabellen zu Nadel- und Garnstärken
 
-## App installieren (PWA)
+### Daten und Einstellungen
 
-Die App ist installierbar und startet offline mit den zuletzt geladenen Anleitungen.
+- Anleitungen exportieren
+- Backup erstellen und wiederherstellen
+- Gelöschte Anleitungen aus dem Papierkorb zurückholen
+- Helles oder dunkles Design wählen, oder der Systemeinstellung folgen
 
-- **Android (Chrome):** Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm“.
-- **iPhone/iPad (Safari):** Teilen-Symbol → „Zum Home-Bildschirm“.
-- **Neue Version:** Die App aktualisiert sich im Hintergrund; danach erscheint „Neue Version verfügbar“ mit „Neu laden“.
+## Auf dem Handy installieren
 
-Anzeige: Hell/Dunkel folgt der Systemeinstellung.
+Die App lässt sich wie eine normale App installieren und startet auch offline mit den zuletzt geladenen Anleitungen.
+
+- **Android (Chrome):** Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm“
+- **iPhone/iPad (Safari):** Teilen-Symbol → „Zum Home-Bildschirm“
