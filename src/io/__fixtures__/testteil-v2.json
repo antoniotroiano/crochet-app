@@ -1,0 +1,208 @@
+{
+  "format": "crochet-pattern",
+  "version": 2,
+  "title": "Testteil",
+  "description": "Erfundene Anleitung nur für Tests.",
+  "category": "Test",
+  "tags": [
+    "test"
+  ],
+  "difficulty": "mittel",
+  "hookSize": "5 mm",
+  "yarn": "Testgarn",
+  "yarnAmount": {
+    "weight": 1200,
+    "unit": "g",
+    "skeins": 12,
+    "skeinWeight": 100,
+    "skeinLength": 150,
+    "note": "Testwert."
+  },
+  "gauge": {
+    "stitches": 14,
+    "rows": 11,
+    "width": 10,
+    "height": 10,
+    "unit": "cm",
+    "stitch": "Teststich",
+    "hookSize": "5 mm",
+    "note": "Testwert."
+  },
+  "measurements": [
+    {
+      "name": "Umfang",
+      "body": 90,
+      "finished": 100,
+      "unit": "cm"
+    },
+    {
+      "name": "Höhe",
+      "finished": 40,
+      "unit": "cm"
+    }
+  ],
+  "materials": [
+    "Wollnadel"
+  ],
+  "abbreviations": {
+    "M": "Masche",
+    "R": "Reihe",
+    "zun": "Zunahme",
+    "abn": "Abnahme"
+  },
+  "sections": [
+    {
+      "title": "Grundteil",
+      "description": "Testbeschreibung zum Grundteil.",
+      "dimensions": {
+        "length": 30,
+        "width": 20,
+        "unit": "cm"
+      },
+      "rows": [
+        {
+          "type": "step",
+          "label": "Anschlag",
+          "instruction": "22 Lm anschlagen."
+        },
+        {
+          "type": "row",
+          "label": "R1",
+          "instruction": "hStb in jede Lm",
+          "stitchCount": 20
+        },
+        {
+          "type": "row",
+          "label": "R2–10",
+          "instruction": "glatt häkeln",
+          "stitchCount": 20,
+          "repeat": 9
+        }
+      ]
+    },
+    {
+      "title": "Bündchen",
+      "dimensions": {
+        "length": 25,
+        "width": 5,
+        "unit": "cm"
+      },
+      "repeat": 2,
+      "rows": [
+        {
+          "type": "round",
+          "label": "Rd1",
+          "instruction": "Maschen aufnehmen",
+          "stitchCount": 30
+        },
+        {
+          "type": "round",
+          "label": "Rd2",
+          "instruction": "abnehmen",
+          "stitchCount": 24
+        },
+        {
+          "type": "round",
+          "label": "Rd3–6",
+          "instruction": "glatt häkeln",
+          "stitchCount": 24,
+          "repeat": 4
+        }
+      ]
+    },
+    {
+      "title": "Blende",
+      "dimensions": {
+        "length": 80,
+        "width": 8,
+        "unit": "cm"
+      },
+      "rows": [
+        {
+          "type": "step",
+          "label": "Anschlag",
+          "instruction": "8 Lm anschlagen."
+        },
+        {
+          "type": "row",
+          "label": "R1",
+          "instruction": "hStb in jede Lm",
+          "stitchCount": 6
+        },
+        {
+          "type": "row",
+          "label": "R2–5",
+          "instruction": "glatt häkeln",
+          "stitchCount": 6,
+          "repeat": 4
+        },
+        {
+          "type": "group",
+          "label": "R6–17",
+          "instruction": "Zunahmeteil",
+          "repeat": 4,
+          "stitchCount": 10,
+          "rows": [
+            {
+              "type": "row",
+              "instruction": "glatt häkeln",
+              "repeat": 2,
+              "stitchChange": 0
+            },
+            {
+              "type": "row",
+              "instruction": "1 zun",
+              "stitchChange": 1
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "label": "R18–21",
+          "instruction": "glatt häkeln",
+          "stitchCount": 10,
+          "repeat": 4
+        },
+        {
+          "type": "group",
+          "label": "R22–33",
+          "instruction": "Abnahmeteil",
+          "repeat": 4,
+          "stitchCount": 6,
+          "rows": [
+            {
+              "type": "row",
+              "instruction": "1 abn",
+              "stitchChange": -1
+            },
+            {
+              "type": "row",
+              "instruction": "glatt häkeln",
+              "repeat": 2,
+              "stitchChange": 0
+            }
+          ]
+        },
+        {
+          "type": "row",
+          "label": "R34–38",
+          "instruction": "glatt häkeln",
+          "stitchCount": 6,
+          "repeat": 5
+        },
+        {
+          "type": "step",
+          "label": "Annähen",
+          "instruction": "Blende annähen."
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "title": "Testgarn – Garndaten",
+      "url": "https://example.com/testgarn"
+    }
+  ],
+  "notes": "Nur für Tests."
+}

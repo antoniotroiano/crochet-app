@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import jacke from '../../docs/camel-stitch-jacke-v2.json?raw'
 import { emptyProgress, patternDraftSchema, type PatternDraft } from '@/domain/pattern'
 import { locateCurrent, nextRow, setCurrentRow } from '@/domain/progress'
 import { counterSections, sectionRowTotal } from '@/domain/structure'
@@ -7,6 +6,7 @@ import { exportJson } from './exportJson'
 import { exportMarkdown } from './exportMarkdown'
 import { importJson } from './importJson'
 import { formatImportError, type ImportError, type Result } from './result'
+import testteilJson from './__fixtures__/testteil-v2.json?raw'
 import walJson from './__fixtures__/wal.json?raw'
 
 type R = Result<PatternDraft, ImportError[]>
@@ -38,8 +38,8 @@ function withoutIds(value: unknown): unknown {
 const v2 = (extra: Record<string, unknown>, rows: unknown[] = []) =>
   JSON.stringify({ version: 2, title: 'Test', sections: [{ title: 'A', rows }], ...extra })
 
-describe('Import Version 2: Camel-Stitch-Jacke', () => {
-  const result = importJson(jacke)
+describe('Import Version 2: vollständige Anleitung', () => {
+  const result = importJson(testteilJson)
   const draft = value(result)
 
   it('importiert ohne Fehler und Warnungen, Entwurf ist gültig', () => {
@@ -48,47 +48,47 @@ describe('Import Version 2: Camel-Stitch-Jacke', () => {
   })
 
   it('übernimmt die neuen Felder', () => {
-    expect(draft.gauge).toMatchObject({ stitches: 10, rows: 9, unit: 'cm', stitch: 'Camel Stitch' })
-    expect(draft.measurements).toHaveLength(4)
-    expect(draft.measurements?.[1]).toEqual({ name: 'Länge', finished: 66, unit: 'cm' })
-    expect(draft.yarnAmount).toMatchObject({ weight: 1100, unit: 'g', skeins: 12 })
+    expect(draft.gauge).toMatchObject({ stitches: 14, rows: 11, unit: 'cm', stitch: 'Teststich' })
+    expect(draft.measurements).toHaveLength(2)
+    expect(draft.measurements?.[1]).toEqual({ name: 'Höhe', finished: 40, unit: 'cm' })
+    expect(draft.yarnAmount).toMatchObject({ weight: 1200, unit: 'g', skeins: 12 })
     expect(draft.links?.[0].url).toMatch(/^https:/)
-    const ruecken = draft.sections[0]
-    expect(ruecken.description).toMatch(/Quer gehäkelt/)
-    expect(ruecken.dimensions).toEqual({ length: 60, width: 58, unit: 'cm' })
-    expect(ruecken.rows[0]).toMatchObject({ type: 'step', label: 'Anschlag' })
-    expect(draft.sections[5].rows[0].type).toBe('round')
-    const group = draft.sections[6].rows[3]
-    expect(group).toMatchObject({ type: 'group', label: 'R28–57', repeat: 6, stitchCount: 14 })
+    const grundteil = draft.sections[0]
+    expect(grundteil.description).toMatch(/Testbeschreibung/)
+    expect(grundteil.dimensions).toEqual({ length: 30, width: 20, unit: 'cm' })
+    expect(grundteil.rows[0]).toMatchObject({ type: 'step', label: 'Anschlag' })
+    expect(draft.sections[1].rows[0].type).toBe('round')
+    const group = draft.sections[2].rows[3]
+    expect(group).toMatchObject({ type: 'group', label: 'R6–17', repeat: 4, stitchCount: 10 })
     expect(group.rows).toHaveLength(2)
   })
 
-  it('Reihenzähler: Schalkragen hat 146 Reihen, R32 = 9 M, R57 = 14 M', () => {
-    const kragen = counterSections(draft).find((s) => s.title === 'Schalkragen')!
-    expect(sectionRowTotal(kragen)).toBe(146)
-    const byLabel = (label: string) => kragen.rows.find((r) => r.label === label)!
-    expect(byLabel('R28').stitchCount).toBe(8)
-    expect(byLabel('R32').stitchCount).toBe(9)
-    expect(byLabel('R57').stitchCount).toBe(14)
-    expect(byLabel('R90').stitchCount).toBe(13)
-    expect(byLabel('R119').stitchCount).toBe(8)
-    expect(byLabel('R32').group).toMatchObject({ label: 'R28–57', pass: 1, passes: 6 })
+  it('Reihenzähler: Blende hat 38 Reihen, R11 = 8 M, R17 = 10 M', () => {
+    const blende = counterSections(draft).find((s) => s.title === 'Blende')!
+    expect(sectionRowTotal(blende)).toBe(38)
+    const byLabel = (label: string) => blende.rows.find((r) => r.label === label)!
+    expect(byLabel('R8').stitchCount).toBe(7)
+    expect(byLabel('R11').stitchCount).toBe(8)
+    expect(byLabel('R17').stitchCount).toBe(10)
+    expect(byLabel('R22').stitchCount).toBe(9)
+    expect(byLabel('R31').stitchCount).toBe(6)
+    expect(byLabel('R11').group).toMatchObject({ label: 'R6–17', pass: 2, passes: 4 })
   })
 
   it('Reihenzähler zeigt laufende Reihennummer; Schritte zählen nicht', () => {
-    const kragen = counterSections(draft).find((s) => s.title === 'Schalkragen')!
-    const r32 = kragen.rows.find((r) => r.label === 'R32')!
-    let progress = setCurrentRow(draft, emptyProgress(), r32.id)
+    const blende = counterSections(draft).find((s) => s.title === 'Blende')!
+    const r11 = blende.rows.find((r) => r.label === 'R11')!
+    let progress = setCurrentRow(draft, emptyProgress(), r11.id)
     let pos = locateCurrent(draft, progress)!
-    expect(pos.row.label).toBe('R32')
-    expect(pos.row.stitchCount).toBe(9)
-    expect(pos.rowNumber).toBe(32)
-    expect(pos.rowTotal).toBe(146)
+    expect(pos.row.label).toBe('R11')
+    expect(pos.row.stitchCount).toBe(8)
+    expect(pos.rowNumber).toBe(11)
+    expect(pos.rowTotal).toBe(38)
     progress = nextRow(draft, progress)
     pos = locateCurrent(draft, progress)!
-    expect(pos.row.label).toBe('R33')
+    expect(pos.row.label).toBe('R12')
     // Anschlag ist ein Schritt ohne Reihennummer
-    const anschlag = kragen.rows[0]
+    const anschlag = blende.rows[0]
     progress = setCurrentRow(draft, emptyProgress(), anschlag.id)
     expect(locateCurrent(draft, progress)!.rowNumber).toBeUndefined()
   })
@@ -103,9 +103,9 @@ describe('Import Version 2: Camel-Stitch-Jacke', () => {
 
   it('Markdown-Export enthält Gruppe und Reihen', () => {
     const md = exportMarkdown(draft)
-    expect(md).toContain('- R28–57: Zunahmen: 6-mal 4 R glatt, 1 R mit Zunahme (14) x6')
-    expect(md).toContain('  - hStb wendbar (+0 M) x4')
-    expect(md).toContain('gauge: "10 M × 9 R = 10 × 10 cm')
+    expect(md).toContain('- R6–17: Zunahmeteil (10) x4')
+    expect(md).toContain('  - glatt häkeln (+0 M) x2')
+    expect(md).toContain('gauge: "14 M × 11 R = 10 × 10 cm')
   })
 })
 

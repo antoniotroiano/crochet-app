@@ -60,7 +60,7 @@ aus einem KI-Chat ist erlaubt.
 Mit `"version": 2` sind zusätzlich die folgenden Felder erlaubt (alle optional). Version 2 ist
 **streng**: unbekannte Felder werden mit Pfad abgelehnt (z. B. `sections[0].rows[1].farbe: Unbekanntes Feld.`).
 Version-1-Dateien werden weiter unverändert eingelesen. Der Export schreibt immer Version 2.
-Ein vollständiges Beispiel ist `docs/camel-stitch-jacke-v2.json`.
+Ein vollständiges Beispiel ist `src/io/__fixtures__/testteil-v2.json`.
 
 | Feld                          | Bedeutung                                                                                                                        |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
