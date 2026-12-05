@@ -41,17 +41,20 @@ import { useWakeLock } from '@/hooks/useWakeLock'
 const MAX_UNDO = 50
 /** Orientierungs-Pillen unter dem Reihenlabel (Durchgang, Wiederholung, Maschen). */
 const CHIP =
-  'rounded-full bg-brand-50 px-4 py-1 text-brand-800 dark:bg-brand-950 dark:text-brand-200'
+  'rounded-full bg-brand-50 px-2.5 py-0.5 text-brand-800 lg:px-4 lg:py-1 dark:bg-brand-950 dark:text-brand-200'
 /**
  * Schriftgrößen der Anweisung (Stufe 1 = Standard; groß genug, um sie mit Abstand zu lesen).
- * Am Desktop eine Stufe größer, weil die Reihenkarte dort viel Platz hat.
+ * Am Desktop deutlich größer, weil die Reihenkarte dort viel Platz hat.
  */
 const FONT_STEPS = [
-  'text-3xl lg:text-4xl',
-  'text-4xl lg:text-5xl',
-  'text-5xl lg:text-6xl',
-  'text-6xl lg:text-7xl',
+  'text-2xl lg:text-4xl',
+  'text-3xl lg:text-5xl',
+  'text-4xl lg:text-6xl',
+  'text-5xl lg:text-7xl',
 ]
+/** Große Zählschritte; nur bei Reihen ohne Ziel oder ab dieser Maschenzahl. */
+const BIG_STEPS = [-10, 10, 20]
+const BIG_STEPS_FROM = 20
 const SHORTCUTS: [string, string][] = [
   ['Leertaste / Enter', 'Fertig / Weiter'],
   ['Rücktaste', 'Reihe zurück'],
@@ -241,6 +244,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
   const repeatShown = Math.min(repeatDone + 1, repeat)
   const target = row.stitchCount
   const counter = counterState(progress.freeCounter, target)
+  const bigSteps = !target || target >= BIG_STEPS_FROM
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col bg-paper text-stone-900 short:grid short:max-w-4xl short:grid-cols-[minmax(0,1fr)_18rem] short:grid-rows-[auto_1fr] lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] dark:bg-stone-950 dark:text-stone-100">
@@ -411,12 +415,12 @@ function Counter({ pattern }: { pattern: Pattern }) {
           <section
             key={`${row.id}:${repeatDone}`}
             aria-label="Aktuelle Reihe"
-            className="animate-row-in flex flex-1 flex-col justify-center rounded-3xl bg-white p-6 text-center shadow-lift dark:bg-stone-900 dark:shadow-none dark:ring-1 dark:ring-stone-700"
+            className="animate-row-in flex flex-1 flex-col justify-center rounded-3xl bg-white p-4 text-center shadow-lift lg:p-6 dark:bg-stone-900 dark:shadow-none dark:ring-1 dark:ring-stone-700"
           >
             {section.title && (
               <p className="text-sm text-stone-600 dark:text-stone-400">{section.title}</p>
             )}
-            <p className="font-display mt-2 text-balance break-words text-2xl font-bold text-brand-700 dark:text-brand-300">
+            <p className="font-display mt-1 text-balance break-words text-xl lg:text-2xl font-bold text-brand-700 dark:text-brand-300">
               {row.label || (row.type === 'step' ? 'Arbeitsschritt' : '')}
             </p>
             {row.group && (
@@ -431,7 +435,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
               row.type !== 'row' ||
               (rowNumber !== undefined && rowTotal > 1) ||
               size) && (
-              <div className="mt-2 flex flex-wrap justify-center gap-2 text-base font-medium">
+              <div className="mt-2 flex flex-wrap justify-center gap-1.5 text-sm font-medium lg:gap-2 lg:text-base">
                 {row.type === 'step' && <p className={CHIP}>Arbeitsschritt</p>}
                 {row.type === 'round' && <p className={CHIP}>Runde</p>}
                 {rowNumber !== undefined && rowTotal > 1 && (
@@ -447,7 +451,7 @@ function Counter({ pattern }: { pattern: Pattern }) {
                 )}
                 {repeat > 1 && (
                   <p className={CHIP}>
-                    Wiederholung {repeatShown} von {repeat}
+                    Wdh. {repeatShown} von {repeat}
                   </p>
                 )}
                 {row.stitchCount !== undefined && (
@@ -537,6 +541,21 @@ function Counter({ pattern }: { pattern: Pattern }) {
               <Plus size={26} aria-hidden="true" />
             </Button>
           </div>
+          {bigSteps && (
+            <div className="mt-2 flex gap-2">
+              {BIG_STEPS.map((step) => (
+                <Button
+                  key={step}
+                  aria-label={`Zähler ${step < 0 ? 'minus' : 'plus'} ${Math.abs(step)}`}
+                  className="min-h-12 flex-1 px-0 text-base tabular-nums"
+                  disabled={step < 0 && progress.freeCounter === 0}
+                  onClick={() => bump(step)}
+                >
+                  {step < 0 ? `−${-step}` : `+${step}`}
+                </Button>
+              ))}
+            </div>
+          )}
           {/* Feste Höhe: der Hauptbutton darf nicht springen, wenn eine Meldung erscheint. */}
           <p
             role="status"

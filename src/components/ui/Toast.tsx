@@ -66,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-label="Meldungen"
         role="region"
-        className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2 px-3"
+        className="pointer-events-none fixed inset-x-0 top-[calc(0.75rem+env(safe-area-inset-top))] standalone:top-[calc(1rem+env(safe-area-inset-top))] z-[60] flex flex-col items-center gap-2 px-3"
       >
         {items.map((t) => (
           <div

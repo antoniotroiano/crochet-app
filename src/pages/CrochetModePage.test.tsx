@@ -64,7 +64,7 @@ describe('Häkelmodus', () => {
     const chips = row().querySelectorAll('div.flex-wrap > p')
     expect(Array.from(chips).map((c) => c.textContent)).toEqual([
       'Reihe 2 von 4',
-      'Wiederholung 1 von 3',
+      'Wdh. 1 von 3',
       '= 12 Maschen',
     ])
   })
@@ -82,11 +82,11 @@ describe('Häkelmodus', () => {
   it('zählt Wiederholungen (2 von 3) und wechselt erst danach die Reihe, speichert entprellt', async () => {
     renderPage()
     click('Fertig / Weiter') // R1 → R2–4
-    expect(row()).toHaveTextContent('Wiederholung 1 von 3')
+    expect(row()).toHaveTextContent('Wdh. 1 von 3')
     click('Fertig / Weiter')
-    expect(row()).toHaveTextContent('Wiederholung 2 von 3')
+    expect(row()).toHaveTextContent('Wdh. 2 von 3')
     click('Fertig / Weiter')
-    expect(row()).toHaveTextContent('Wiederholung 3 von 3')
+    expect(row()).toHaveTextContent('Wdh. 3 von 3')
     click('Fertig / Weiter') // R2–4 fertig → Flosse
     expect(row()).toHaveTextContent('Flosse')
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '80')
@@ -102,11 +102,11 @@ describe('Häkelmodus', () => {
     renderPage()
     click('Fertig / Weiter')
     click('Fertig / Weiter')
-    expect(row()).toHaveTextContent('Wiederholung 2 von 3')
+    expect(row()).toHaveTextContent('Wdh. 2 von 3')
     click('Reihe zurück')
-    expect(row()).toHaveTextContent('Wiederholung 1 von 3')
+    expect(row()).toHaveTextContent('Wdh. 1 von 3')
     click('Rückgängig') // zurück auf den Stand vor „Zurück“
-    expect(row()).toHaveTextContent('Wiederholung 2 von 3')
+    expect(row()).toHaveTextContent('Wdh. 2 von 3')
     click('Rückgängig')
     click('Rückgängig')
     expect(row()).toHaveTextContent('R1')
@@ -150,14 +150,14 @@ describe('Häkelmodus', () => {
     openSettings()
     click('Fortschritt zurücksetzen')
     click('Abbrechen')
-    expect(row()).toHaveTextContent('Wiederholung 1 von 3')
+    expect(row()).toHaveTextContent('Wdh. 1 von 3')
     openSettings()
     click('Fortschritt zurücksetzen')
     click('Ja, zurücksetzen')
     expect(row()).toHaveTextContent('R1')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     click('Rückgängig')
-    expect(row()).toHaveTextContent('Wiederholung 1 von 3')
+    expect(row()).toHaveTextContent('Wdh. 1 von 3')
   })
 
   it('übernimmt den gespeicherten Stand beim Öffnen', () => {
@@ -173,7 +173,7 @@ describe('Häkelmodus', () => {
         status: 'in_arbeit',
       },
     })
-    expect(row()).toHaveTextContent('Wiederholung 2 von 3')
+    expect(row()).toHaveTextContent('Wdh. 2 von 3')
     expect(screen.getByLabelText('Zählerstand')).toHaveTextContent('7')
   })
 
@@ -235,6 +235,33 @@ describe('Häkelmodus: Zähler pro Reihe', () => {
       sections: [{ id: 's', title: 'x', rows: [{ id: 'z', label: 'R1', instruction: 'fM' }] }],
     })
     expect(screen.getAllByLabelText('Zählerstand').at(-1)).toHaveTextContent(/^0$/)
+  })
+
+  it('zählt in großen Schritten, nie unter 0', () => {
+    renderPage({
+      ...base,
+      sections: [
+        {
+          id: 's',
+          title: 'x',
+          rows: [{ id: 'z', label: 'R1', instruction: 'hStb', stitchCount: 80 }],
+        },
+      ],
+    })
+    click('Zähler plus 20')
+    click('Zähler plus 10')
+    expect(value()).toHaveTextContent('30 / 80')
+    click('Zähler minus 10')
+    expect(value()).toHaveTextContent('20 / 80')
+    click('Zähler minus eins')
+    click('Zähler minus 10')
+    click('Zähler minus 10')
+    expect(value()).toHaveTextContent('0 / 80')
+  })
+
+  it('blendet die großen Schritte bei kleinen Zielen aus', () => {
+    renderPage()
+    expect(screen.queryByRole('button', { name: 'Zähler plus 10' })).not.toBeInTheDocument()
   })
 
   it('markiert das Ziel (Hinweis, Vibration) und meldet Überzählen', () => {
@@ -327,13 +354,13 @@ describe('Häkelmodus: Tastenkürzel', () => {
   it('Leertaste und Enter = weiter, Rücktaste = zurück, Strg+Z = rückgängig', () => {
     renderPage()
     press(' ')
-    expect(row()).toHaveTextContent('Wiederholung 1 von 3')
+    expect(row()).toHaveTextContent('Wdh. 1 von 3')
     press('Enter')
-    expect(row()).toHaveTextContent('Wiederholung 2 von 3')
+    expect(row()).toHaveTextContent('Wdh. 2 von 3')
     press('Backspace')
-    expect(row()).toHaveTextContent('Wiederholung 1 von 3')
+    expect(row()).toHaveTextContent('Wdh. 1 von 3')
     press('z', { ctrlKey: true })
-    expect(row()).toHaveTextContent('Wiederholung 2 von 3')
+    expect(row()).toHaveTextContent('Wdh. 2 von 3')
     press('z', { metaKey: true })
     press('z', { ctrlKey: true })
     expect(row()).toHaveTextContent('R1')
@@ -417,28 +444,28 @@ describe('Häkelmodus: Schriftgröße', () => {
     renderPage()
     openSettings()
     const instruction = () => row().querySelector('p.leading-snug')!
-    expect(instruction().className).toContain('text-4xl')
+    expect(instruction().className).toContain('text-3xl ')
     click('Schrift größer')
-    expect(instruction().className).toContain('text-5xl')
+    expect(instruction().className).toContain('text-4xl ')
     click('Schrift größer')
-    expect(instruction().className).toContain('text-6xl')
+    expect(instruction().className).toContain('text-5xl ')
     expect(screen.getByRole('button', { name: 'Schrift größer' })).toBeDisabled()
     expect(localStorage.getItem('maschenwerk.crochet.fontStep')).toBe('3')
     click('Schrift kleiner')
     click('Schrift kleiner')
     click('Schrift kleiner')
-    expect(instruction().className).toContain('text-3xl')
+    expect(instruction().className).toContain('text-2xl ')
     expect(screen.getByRole('button', { name: 'Schrift kleiner' })).toBeDisabled()
   })
 
   it('liest die gespeicherte Größe und ignoriert ungültige Werte', () => {
     localStorage.setItem('maschenwerk.crochet.fontStep', '3')
     renderPage()
-    expect(row().querySelector('p.leading-snug')!.className).toContain('text-6xl')
+    expect(row().querySelector('p.leading-snug')!.className).toContain('text-5xl ')
     cleanup()
     localStorage.setItem('maschenwerk.crochet.fontStep', '99')
     renderPage()
-    expect(row().querySelector('p.leading-snug')!.className).toContain('text-4xl')
+    expect(row().querySelector('p.leading-snug')!.className).toContain('text-3xl ')
   })
 })
 

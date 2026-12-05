@@ -251,7 +251,7 @@ function Lightbox({ patternId, images, index, onIndex, onClose }: LightboxProps)
         type="button"
         aria-label="Schließen"
         onClick={onClose}
-        className="absolute right-3 top-3 inline-flex size-12 items-center justify-center rounded-full bg-black/50 text-white"
+        className="absolute right-3 top-[calc(0.75rem+env(safe-area-inset-top))] standalone:top-[calc(1rem+env(safe-area-inset-top))] inline-flex size-12 items-center justify-center rounded-full bg-black/50 text-white"
       >
         <X size={24} aria-hidden="true" />
       </button>
